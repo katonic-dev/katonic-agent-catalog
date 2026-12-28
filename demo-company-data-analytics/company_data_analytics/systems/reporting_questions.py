@@ -9,19 +9,18 @@ only tables an answer may read, and only then runs it on the warehouse. The mode
 Nothing here shares an answer, publishes a metric or writes to anyone.
 """
 
-import ast
-import json
 import re
 from datetime import date, timedelta
 
-from fastapi import HTTPException, Path, Query
+from fastapi import Path, Query
 
 from ..common import Ctx, conflict, listing, not_found, reg
 from ..seed_catalogue_tables import table_words
 from ..seed_common import long_date, long_time, usd
 from ..seed_register import named
 from ..seed_reporting_questions import BREAKDOWNS, PERIODS, WORDS_RULE, rows_of, week_label
-from .shared import draft_operations, join, measure, received_only, worked
+from .shared import (LONGEST_QUOTE, NO_PICKS, draft_operations, join, measure, not_shown, picks_of, plain,
+                     received_only, visible, worked)
 
 MARKS = ("proposed", "check the words", "not a choice", "none fits", "not a breakdown", "written", "not allowed",
          "answered", "not worked out")
@@ -33,18 +32,11 @@ PROPOSALS = ("for the analyst, a pick is missing or not on its list: answer the 
              "for the analyst, check the answer, its query and the tables it read before anyone shares it")
 DRAFTS = {"answer_drafts": "answer_drafts"}
 NONE = "none"
-LONGEST_QUOTE = 200
 ITEMS = ("metric", "breakdown", "period")
 RULE_OF = {"metric": "DT-QA-1", "breakdown": "DT-QA-2", "period": "DT-QA-3"}
 TITLE_OF = {"metric": "Metric", "breakdown": "Breakdown", "period": "Period"}
 ALIAS = re.compile(r"[^A-Za-z]")
 FROM = re.compile(r"\b(?:FROM|JOIN)\s+([A-Za-z_]+\.[A-Za-z_]+)", re.IGNORECASE)
-
-
-def _text(value) -> str:
-    """Words as a reader compares them: lower case, plain quotes, single spaces, no full stop at either end."""
-    text = str(value or "").replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
-    return " ".join(text.lower().split()).strip(" .?\"'")
 
 
 def span_of(period: str, today: date) -> tuple[date, date, str]:
@@ -102,22 +94,6 @@ def install(app, ctx: Ctx):
         return {"question": q["id"], "words": q["words"],
                 "items": [{"item": i, "ask": asks[i], "choices": lists[i]} for i in ITEMS]}
 
-    def parsed(answer: str) -> list:
-        try:
-            value = json.loads(answer)
-        except ValueError:
-            # A workflow builder may send the JSON answer as Python writes it (single quotes, True, None).
-            # Only literal values are read, so nothing in the answer is run.
-            try:
-                value = ast.literal_eval(answer)
-            except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
-                value = None
-        picks = value.get("picks") if isinstance(value, dict) else None
-        if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
-            raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "
-                                     "was measured and nothing was saved.")
-        return picks
-
     def shown(item: str, choice: str) -> str:
         if item == "metric":
             m = metrics()[choice]
@@ -126,7 +102,7 @@ def install(app, ctx: Ctx):
 
     def pick_measure(q: dict, item: str, picks: list) -> tuple[dict, str | None]:
         rule, title = RULE_OF[item], TITLE_OF[item]
-        mine = [p for p in picks if _text(p.get("item")) == item]
+        mine = [p for p in picks if plain(p.get("item")) == item]
         if not mine:
             return measure(rule, title, "not a choice", f"The answer gives no pick for the {item}.", q["id"]), None
         if len(mine) > 1:
@@ -134,20 +110,23 @@ def install(app, ctx: Ctx):
                                                         "asked for.", q["id"]), None
         p = mine[0]
         raw, quote = str(p.get("choice") or "").strip(), " ".join(str(p.get("quote") or "").split())
-        listed = {_text(c["choice"]): c for c in choices()[item]}
+        listed = {plain(c["choice"]): c for c in choices()[item]}
         n = len(listed)
-        if _text(raw) == NONE:
+        if not visible(raw):
+            return measure(rule, title, "not a choice", f"The answer gives no choice for the {item}.", q["id"]), None
+        if plain(raw) == NONE:
             return measure(rule, title, "none fits", f"The answer says that none of the {n} choices for the {item} fits "
                                                      "the question.", q["id"]), None
-        if _text(raw) not in listed:
+        if plain(raw) not in listed:
             return measure(rule, title, "not a choice", f'The answer picks "{raw[:60]}", which is not one of the {n} '
                                                         f"choices for the {item}.", q["id"], picked=raw[:60]), None
-        choice = listed[_text(raw)]["choice"]
+        choice = listed[plain(raw)]["choice"]
         words = shown(item, choice)
-        if not _text(quote) or len(quote) > LONGEST_QUOTE or _text(quote) not in _text(q["words"]):
+        wrong = not_shown(quote, q["words"], "the question does not hold those words")
+        if wrong:
             said = f'from the words "{quote[:LONGEST_QUOTE]}"' if quote else "with no words of the question"
-            return measure(rule, title, "check the words", f"The answer picks {words}, {said}, and the question does "
-                                                           "not hold those words.", q["id"], picked=choice), None
+            return measure(rule, title, "check the words", f"The answer picks {words}, {said}, and {wrong}.", q["id"],
+                           picked=choice), None
         return measure(rule, title, "proposed", f'{words[0].upper()}{words[1:]}, from the words "{quote}".', q["id"],
                        picked=choice, quote=quote), choice
 
@@ -209,7 +188,7 @@ def install(app, ctx: Ctx):
         return f"{round(v):,} {m['unit']}"
 
     def whole(q: dict, answer: str) -> dict:
-        picks = parsed(answer)
+        picks = picks_of(answer)
         rows, taken = [], {}
         for item in ITEMS:
             row, choice = pick_measure(q, item, picks)
@@ -296,7 +275,8 @@ def install(app, ctx: Ctx):
          "(question, asked by, asked, status); and measures, one for each answer rule DT-QA-1 to DT-QA-5 in order, each "
          "with a standing in the words of the marks (proposed, check the words, not a choice, none fits, not a "
          "breakdown, written, not allowed, answered, not worked out), a sentence, a source and the facts. A pick is "
-         "proposed only when its choice is on the list and its words stand in the question. From proposed picks the "
+         "proposed only when its choice is on the list and its words stand in the question "
+         "as whole words, three letters or figures or more. From proposed picks the "
          "system writes the query from the metric's definition and checks that it reads only certified mart tables "
          "classified internal; only then does it run it, and the answer gives the figures with the table read and the "
          "metric's caveat. The read shares nothing. An answer that is not one JSON object with a list of picks answers "
@@ -309,7 +289,8 @@ def install(app, ctx: Ctx):
         return whole(question_or_404(question_id), answer)
 
     draft_operations(app, st, path="/questions/{question_id}/answer-drafts", id_name="question_id",
-                     id_example="DTJ-301", record_or_404=question_or_404, field="answer_drafts",
+                     id_example="DTJ-301", record_or_404=question_or_404, review_of=lambda r: whole(r, NO_PICKS),
+                     field="answer_drafts",
                      label="answer_drafts", what="answer draft", list_op="list_answer_drafts",
                      save_op="save_answer_draft", for_whom="analyst", marks=MARKS, proposals=PROPOSALS,
                      item_words="an answer rule", model_name="AnswerDraft",

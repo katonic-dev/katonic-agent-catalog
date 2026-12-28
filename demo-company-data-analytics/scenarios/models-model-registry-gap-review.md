@@ -1,6 +1,6 @@
 ### Model registry gap reviews
 
-The model operations system holds a registry entry for each model version (DTRG-1 to DTRG-6), the validations (DTVA-1 to DTVA-4) and the deployments (DTDP-1 to DTDP-7) to production, a pilot and staging. A review is opened for one environment. The cases are DTGP-501 to DTGP-503. Model Registry Gap Review works here.
+The model operations system holds a registry entry for each model version (DTRG-1 to DTRG-9), the validations (DTVA-1 to DTVA-4) and the deployments (DTDP-1 to DTDP-7) to production, a pilot and staging. A review is opened for one environment. The cases are DTGP-501 to DTGP-503. Model Registry Gap Review works here.
 
 `get_registry_gap_review` gives the whole case in one call, with one measure for each deployed registry entry under `added_by_the_company`. `get_registry_gap_rules` gives the rules; `list_model_deployments` gives the deployments.
 

@@ -123,13 +123,15 @@ def install(app, ctx: Ctx):
          "Then, under added_by_the_company: the day of the review; the facts the reply opens with (requester, table, "
          "purpose, asked, status); and measures, one for each rule DT-AR-1 to DT-AR-4 in order, each with a standing in "
          "the words of the marks (allowed, not allowed, as asked, narrower, within, too long, listed), a sentence and a "
-         "source. Days exactly at the most the policy allows are within. The read grants nothing. An id the system does "
+         "source. Days exactly at the most the policy allows are within. A request decided "
+         "on also gives approvals, one for each person who approved, and decision, once it is made. The read grants nothing. An id the system does "
          "not hold answers 404 with the id written out.")
     def get_access_request_review(access_request_id: str = rid_p):
         return whole(request_or_404(access_request_id))
 
     draft_operations(app, st, path="/access-requests/{access_request_id}/checks", id_name="access_request_id",
-                     id_example="DTY-801", record_or_404=request_or_404, field="check_drafts", label="access_checks",
+                     id_example="DTY-801", record_or_404=request_or_404, review_of=whole,
+                     field="check_drafts", label="access_checks",
                      what="access request check", list_op="list_access_checks", save_op="save_access_check",
                      for_whom="data owner", marks=MARKS, proposals=PROPOSALS, item_words="a rule of the check",
                      model_name="AccessCheck",

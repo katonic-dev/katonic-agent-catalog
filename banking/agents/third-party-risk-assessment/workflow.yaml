@@ -19,7 +19,7 @@ trigger:
 form:
   - {id: assessment_id, label: Supplier assessment, kind: text, required: true, example: TPA-0000}
 message: "Assess supplier assessment {{assessment_id}}."   # what the Request step receives: the plain message the tests send
-steps: []                    # no change waits for a person: the only save is a draft. No operation approves or rejects a supplier
+steps: []                    # no change waits for a person: the only save is a draft. The agent holds no operation that decides a supplier
 result: workflow             # the reply of the last Code step, step 15 of workflow/README.md, given out by step 16
 # The agent is behind the third-party risk desk. How a run's result reaches the desk (the desk reads the run, or the
 # desk itself sends the message) is set when you build the workflow.

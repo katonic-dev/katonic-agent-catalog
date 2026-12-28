@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from .seed_authority import build_authority
 from .seed_common import long_date, whole_months_between
 
 HOSPITAL = "Halverne General Hospital"
@@ -296,6 +297,7 @@ def build_registry(today: date) -> dict:
         "rg_locations": _keyed(location_records(today)),
         "rg_practitioners": _keyed(practitioner_records(today)),
         "rg_patients": _keyed(patient_records(today)),
+        **build_authority(),
     }
 
 

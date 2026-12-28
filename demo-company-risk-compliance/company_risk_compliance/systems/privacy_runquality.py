@@ -14,7 +14,7 @@ from fastapi import Path, Query
 from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date
 from ..seed_register import named
-from .picking import LONGEST_QUOTE, NONE, one_pick, parsed, text
+from .picking import LONGEST_QUOTE, NONE, not_shown, one_pick, parsed, text
 from .shared import draft_operations, join, measure, plural, received_only, worked
 
 MARKS = ("in line", "outside the rule", "incomplete", "meets the points", "failure found", "words aimed at a model",
@@ -101,7 +101,7 @@ def install(app, ctx: Ctx):
         parts = [run["request"], run["reply"], (run["feedback"] or {}).get("words", "")]
         for s in run["steps"]:
             parts += [s["tool"], s["asked"], s["result"]]
-        return [text(p) for p in parts if p]
+        return [p for p in parts if p]
 
     def question_of(r: dict) -> dict:
         ai = d()["pv_ai_systems"][r["ai_system_id"]]
@@ -178,7 +178,7 @@ def install(app, ctx: Ctx):
         # The whole name of a tool the run called is words of the run, however few: a name such as
         # read-staff-directory is one word, and it is what a reading of tool choice rests on.
         too_few = len(text(quote).split()) < FEWEST_WORDS and text(quote) not in {text(s["tool"]) for s in run["steps"]}
-        if too_few or len(quote) > LONGEST_QUOTE or not any(text(quote) in w for w in words_of(run)):
+        if too_few or all(not_shown(quote, w, "missing") for w in words_of(run)):
             said = f'from the words "{quote[:LONGEST_QUOTE]}"' if quote else "with no words of the run"
             why = (f"which are fewer than {FEWEST_WORDS} words" if quote and too_few
                    else "and the run does not hold those words")

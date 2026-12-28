@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 import sqlite3
 import threading
@@ -10,6 +11,7 @@ from fastapi import HTTPException, Path
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
+from ..fields import FiniteNumber, NameOrAgent
 
 KEY = "finance"
 TITLE = "Finance warehouse"
@@ -27,7 +29,7 @@ class FinanceQuery(BaseModel):
 
 class Figure(BaseModel):
     label: str = Field(..., min_length=1, description="What the figure is, for example Operating cost, October.")
-    value: float = Field(..., description="The figure as a number.")
+    value: FiniteNumber = Field(..., description="The figure as a number.")
     unit: str = Field("USD", description="The unit, for example USD or percent.")
     period: str = Field("", description="The period it covers, for example 2026-10.")
 
@@ -37,7 +39,7 @@ class Commentary(BaseModel):
     query_run: str = Field(..., min_length=1, description="The SQL that was run to get the figures.")
     figures: list[Figure] = Field(default_factory=list, description="The figures that answer the question. Empty if the warehouse cannot answer it.")
     commentary: str = Field(..., min_length=1, description="The answer in plain sentences. If the warehouse cannot answer, say what is missing.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 def scan(sql: str) -> list[str]:
@@ -169,6 +171,11 @@ def build(ctx: Ctx):
             raise HTTPException(400, f"The query could not run: {msg}")
         finally:
             con.close()
+        for row in rows:
+            for col, cell in zip(cols, row):
+                if isinstance(cell, bytes) or (isinstance(cell, float) and not math.isfinite(cell)):
+                    kind = "binary data" if isinstance(cell, bytes) else "a number without an end"
+                    raise HTTPException(400, f"The query could not run: the column {col} gives {kind}, which the answer cannot hold.")
         truncated = len(rows) > body.max_rows
         rows = [list(r) for r in rows[:body.max_rows]]
         return {"columns": cols, "rows": rows, "row_count": len(rows), "truncated": truncated, "row_cap": ROW_CAP}

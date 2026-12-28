@@ -2,13 +2,19 @@
 capacity part (inpatient_capacity) registers its operations on the same app.
 
 For an encounter the system measures each criterion from the record behind it: who recorded medically optimised and
-whether that is the consultant responsible, the pharmacy record, the transport against the expected date of discharge, the receiving provider's start date against it, the follow-up, the safeguarding plan's sign-off,
+whether that is the consultant responsible, the pharmacy record, the transport against the expected date of discharge, the
+receiving provider's start date against it, the follow-up, the safeguarding plan's sign-off,
 each equipment delivery, the agreement and who gave it, and the discharge letter's status. It gives the length of stay, the
 days to or past the expected date of discharge, the days since medically optimised and any record that names a reason for
 a delay. It reads no words a person wrote: a nursing note, a ward note or a provider's words are given as received, and
 what the system can see without reading them, such as a note written after the record a criterion stands on, is listed
 as records that may disagree. The save keeps a draft review with the rows, the proposal, the summary and any findings
-of a reader of the words. Nothing here discharges, books or moves anyone.
+of a reader of the words.
+
+Two changes are made in the name of a member of staff. The consultant responsible approves a discharge (AU-12), and the
+safeguarding lead signs off a safeguarding plan (AU-13). Each asks the measures the readiness read gives again and quotes
+their sentences when it refuses. An approved patient still occupies the bed: nothing here records that a patient left,
+books anything or moves anyone.
 """
 
 from __future__ import annotations
@@ -18,13 +24,14 @@ from typing import Literal
 from fastapi import Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_access import appointment_of
 from ..seed_common import days_between, long_date, long_time
 from ..seed_inpatient import DESTINATIONS, NEEDS_PROVIDER, SAFEGUARDING_LEAD
 from ..seed_registry import flag_of, name_of, patient_of, practitioner_of
 from . import inpatient_capacity, inpatient_handover, inpatient_medicines, inpatient_rota, inpatient_theatre
-from .flow_shared import clean_proposal, flat, join, plural, received_only
+from .decisions import CHANGED, ChangeModel, OptionalText, StaffId, Text, holder, once, refused, signed
+from .flow_shared import DraftModel, clean_proposal, flat, join, plural, received_only
 
 KEY = "inpatient"
 TITLE = "Inpatient"
@@ -39,7 +46,7 @@ FINDING_MARKS = ("nothing to raise", "to look at", "instruction in a text")
 FINDING_MARK = Literal[FINDING_MARKS]  # type: ignore[valid-type]
 
 
-class ReadinessRow(ForgivingModel):
+class ReadinessRow(DraftModel):
     criterion: str = Field(..., min_length=1, description=(
         "The criterion the row is about, its id and a few words, for example: DC-4 receiving provider. A delay row or a flag "
         "row says so, for example: delay or PAT-1122 flag."))
@@ -59,7 +66,7 @@ class ReadinessRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class ReadinessFinding(ForgivingModel):
+class ReadinessFinding(DraftModel):
     record: str = Field(..., min_length=1, description="The id of the record the finding rests on, for example the encounter.")
     quote: str = Field(..., min_length=1, description="The words of that record the finding rests on, copied exactly.")
     mark: FINDING_MARK = Field(..., description="One of: " + ", ".join(FINDING_MARKS) + ".")
@@ -73,7 +80,7 @@ class ReadinessFinding(ForgivingModel):
         return clean_proposal(value, FINDING_MARKS)
 
 
-class Readiness(ForgivingModel):
+class Readiness(DraftModel):
     rows: list[ReadinessRow] = Field(..., min_length=1, description="One row for each criterion, then a delay row where a "
                                                                     "record names one, then a flag row for a flagged patient.")
     proposal: PROPOSAL = Field(..., description=(
@@ -95,6 +102,18 @@ class Readiness(ForgivingModel):
         return clean_proposal(value, PROPOSAL.__args__)
 
 
+class DischargeApproval(ChangeModel):
+    decided_by: StaffId = Field(..., description="The staff id of the consultant responsible, who decides, for example PRC-201.")
+    later_record_settled: OptionalText = Field("", description=(
+        "How the consultant settled each place where a later record may disagree, as the readiness read lists them. Needed "
+        "where it lists one. May be left empty where it lists none."))
+
+
+class PlanSignOff(ChangeModel):
+    signed_off_by: StaffId = Field(..., description="The staff id of the safeguarding lead, PRC-228.")
+    statement: Text = Field(..., description="What the safeguarding lead states on signing off the plan.")
+
+
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "The inpatient system of the simulated hospital. It holds the encounters (admissions) with the ward, bed, consultant "
@@ -102,8 +121,10 @@ def build(ctx: Ctx):
         "criterion; the discharge criteria DC-1 to DC-9; the bed closures as each record gives them; the daily capacity "
         "snapshot of each ward; and the escalation rules EL-1 to EL-6. For an encounter one read measures every criterion; for "
         "a day one read sets out every ward with its occupancy, beds free by evening, level and delayed patients, under "
-        "added_by_the_organisation. The saves are drafts: nothing here discharges a patient, books transport, moves a patient, "
-        "opens or closes a bed or sets an escalation level."))
+        "added_by_the_organisation. The saves are drafts and change no record beside them. Three changes are made in the name of "
+        "a member of staff: the consultant responsible approves a discharge, the safeguarding lead signs off a safeguarding "
+        "plan, and the staffing manager covers an unfilled shift. Nothing here records that a patient left the bed, books "
+        "transport, moves a patient, opens or closes a bed or sets an escalation level."))
     st = ctx.store
 
     def d() -> dict:
@@ -114,11 +135,11 @@ def build(ctx: Ctx):
 
     enc_p = Path(..., description="The encounter's id, for example ENC-7101.")
 
-    def enc_or_404(encounter_id: str) -> dict:
+    def enc_or_404(encounter_id: str, nothing: str = "Nothing else was looked up and nothing was saved.") -> dict:
         e = d().get("ip_encounters", {}).get(encounter_id.strip().upper())
         if e is None:
             raise not_found("encounter", encounter_id.strip().upper(), "The inpatient system holds no encounter with that id. "
-                                                                       "Nothing else was looked up and nothing was saved.")
+                                                                       f"{nothing}")
         return e
 
     def crit(cid, standing, sentence, source, **facts) -> dict:
@@ -209,7 +230,7 @@ def build(ctx: Ctx):
         plan_ = e.get("safeguarding_plan")
         if plan_ and plan_.get("signed_off_by") == SAFEGUARDING_LEAD:
             return crit("DC-6", "met", f"The safeguarding plan was signed off by {who(SAFEGUARDING_LEAD)} on "
-                                       f"{long_time(plan_['signed_off_at'])}.", e["id"])
+                                       f"{long_date(plan_['signed_off_at'])}.", e["id"])
         if plan_:
             return crit("DC-6", "not met", f"A safeguarding plan was drafted by {plan_['drafted_by']} on "
                                            f"{long_date(plan_['drafted_at'])} and is not signed off by the safeguarding lead "
@@ -302,6 +323,10 @@ def build(ctx: Ctx):
         else:
             delay_sentence = "No record names a reason for a delay."
         apt = appointment_of(d(), e.get("follow_up_appointment_id"))
+        decided = e.get("discharge_decision")
+        decision = {"discharge_decision_sentence": (
+            f"The discharge was approved by {decided['by']} {decided['name']}, the consultant responsible, on "
+            f"{long_date(decided['on'])}.")} if decided else {}
         return {**received_only(e, DRAFTS), "added_by_the_organisation": {
             "day_of_the_review": long_date(on),
             "patient": {"id": p.get("id"), "name": p.get("name"), "flag_kind": p.get("flag_kind"),
@@ -323,6 +348,7 @@ def build(ctx: Ctx):
             "standing_by_criterion": {m["criterion"]: m["standing"] for m in measures},
             "standings_sentence": "; ".join(f"{k.capitalize()}: {join(v)}" for k, v in by.items()) + ".",
             "records_that_may_disagree": may_disagree(e, measures, edd),
+            **decision,
         }}
 
     # ------------------------------------------------------------ operations
@@ -361,7 +387,8 @@ def build(ctx: Ctx):
          "medicines to take home or none) and each record behind a criterion: medically optimised entries with who and when, "
          "the pharmacy record, nursing notes, transport, the receiving provider's confirmation, the follow-up appointment id, "
          "the safeguarding plan, equipment deliveries, the agreement, the capacity record, the discharge letter, delay records "
-         "and ward notes. Nothing is worked out here: the readiness read measures each criterion. Saved reviews are not part of "
+         "and ward notes. Once the consultant responsible has approved the discharge, discharge_decision holds who approved it "
+         "and when. Nothing is worked out here: the readiness read measures each criterion. Saved reviews are not part of "
          "this read: drafts_on_file only counts them. An id the system does not hold answers 404 with the id written out.")
     def get_encounter(encounter_id: str = enc_p):
         return received_only(enc_or_404(encounter_id), DRAFTS)
@@ -377,7 +404,8 @@ def build(ctx: Ctx):
          "disagree, rules silent), a sentence, a source and the facts; and records_that_may_disagree, each place where two "
          "records can give different accounts found from times and dates alone (a nursing note written after the pharmacy "
          "record on which DC-2 stands met; a receiving provider's start on or after the expected date with no transport "
-         "booked for a time), with the criterion, the two records and a sentence. The read reads no words a person wrote: "
+         "booked for a time), with the criterion, the two records and a sentence. Once the discharge is approved, "
+         "discharge_decision_sentence says by whom and when. The read reads no words a person wrote: "
          "notes and a provider's words are given as received. A transport booking or a care start on the expected date "
          "of discharge meets the rule. An entry of medically optimised by a clinician who is not the consultant responsible "
          "does not meet DC-1. A destination none of the closed list stands as rules silent under DC-4. The read discharges no "
@@ -420,6 +448,83 @@ def build(ctx: Ctx):
         v = st.add_draft(e, "readiness_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "encounter_id": e["id"], "draft": v,
                 "message": f"Review version {v['version']} is saved on {e['id']} as a draft. The encounter itself is unchanged."}
+
+    # ------------------------------------------------------------ the changes
+    @reg(app, "post", "/encounters/{encounter_id}/discharge-decision", "approve_discharge",
+         "Approve a patient's discharge (change)",
+         "Record that the consultant responsible (decided_by, a staff id) approves the discharge of one patient. The criteria "
+         "DC-1 to DC-9 are measured again on the day, and each must stand as met or not needed. Where the readiness read lists "
+         "records that may disagree, later_record_settled says how the consultant settled them. It writes discharge_decision on "
+         "the encounter: who approved it, when, the standing of each criterion and the words sent. The patient still occupies the "
+         "bed: discharged_at, the bed, the expected date of discharge and the capacity snapshots stay as they are. Refused with "
+         "404 for an encounter or a member of staff that is not held. Refused with 409 when the person is not a consultant (AU-1) "
+         "or not the consultant responsible (AU-12); the discharge is already approved (AU-2); the patient has already left the "
+         "bed; a criterion is not met or rules silent, each named with its sentence (AU-3, AU-12); or records may disagree and "
+         "later_record_settled is empty (AU-12). Refused with 422 when decided_by is missing or blank or a field is not a text. A "
+         "refusal says that nothing was changed.")
+    def approve_discharge(body: DischargeApproval, encounter_id: str = enc_p):
+        with st.lock:
+            e = enc_or_404(encounter_id, CHANGED)
+            person = holder(d(), body.decided_by, "AU-12")
+            if person["id"] != e["consultant_responsible_id"]:
+                raise refused(f"{person['id']} {person['name']} is not the consultant responsible for {e['id']}, who is "
+                              f"{who(e['consultant_responsible_id'])}. The consultant responsible approves a discharge (AU-12).")
+            once(e, "discharge_decision", "The approval of the discharge")
+            if e.get("discharged_at"):
+                raise refused(f"{e['patient_id']} was discharged from {e['id']} on {long_time(e['discharged_at'])}. A discharge "
+                              "is approved while the patient is in the bed.")
+            worked = whole(e)["added_by_the_organisation"]
+            stop = [m for m in worked["criterion_measures"] if m["standing"] not in ("met", "not needed")]
+            if stop:
+                raise refused(f"The discharge of {e['id']} is approved only with every criterion met or not needed (AU-12). "
+                              + " ".join(f"{m['criterion']} {m['standing']}: {m['sentence']}" for m in stop))
+            differ = worked["records_that_may_disagree"]
+            if differ and not body.later_record_settled:
+                raise refused(" ".join(x["sentence"] for x in differ) + " The consultant writes how that was settled (AU-12).")
+            e["discharge_decision"] = signed(st, person, body.note, decision="approved",
+                                             standing_by_criterion=worked["standing_by_criterion"],
+                                             later_record_settled=body.later_record_settled)
+            st.save()
+            message = (f"The discharge of {e['patient_id']} on {e['id']} is approved by {person['id']} {person['name']}, the "
+                       f"consultant responsible. {worked['expected_discharge_sentence']} The patient still occupies "
+                       f"{e['bed_id']} on {name_of(d(), e['ward_id'])}.")
+            if worked["flag"]:
+                message += f" {worked['flag']['sentence']}"
+            return {"applied": True, "kind": "change", "encounter_id": e["id"], "encounter": received_only(e, DRAFTS),
+                    "message": message}
+
+    @reg(app, "post", "/encounters/{encounter_id}/safeguarding-plan/sign-off", "sign_off_safeguarding_plan",
+         "Sign off a patient's safeguarding plan (change)",
+         "Record that the safeguarding lead (signed_off_by, a staff id) signs off the safeguarding plan the ward drafted for one "
+         "patient in a bed, with a statement. It fills signed_off_by and signed_off_at on the plan and keeps the statement beside "
+         "them. DC-6 of the encounter then stands as met; the other criteria stay as they were, and no discharge is approved. "
+         "Refused with 404 for an encounter or a member of staff that is not held. Refused with 409 when the person is not the "
+         "safeguarding lead (AU-1, AU-13); no plan is drafted on the encounter (AU-13); the plan is already signed off (AU-2); or "
+         "the patient has already left the bed. Refused with 422 when signed_off_by or statement is missing or blank. A refusal "
+         "says that nothing was changed.")
+    def sign_off_safeguarding_plan(body: PlanSignOff, encounter_id: str = enc_p):
+        with st.lock:
+            e = enc_or_404(encounter_id, CHANGED)
+            person = holder(d(), body.signed_off_by, "AU-13")
+            plan_, flag = e.get("safeguarding_plan"), flag_of(d(), e.get("patient_id"))
+            if not plan_:
+                raise refused(f"No safeguarding plan is drafted on {e['id']}, so there is none to sign off (AU-13). DC-6: "
+                              f"{dc6(e, flag)['sentence']}")
+            if plan_.get("signed_off_by"):
+                once({"id": e["id"], "held": {"by": who(plan_["signed_off_by"]), "on": plan_["signed_off_at"]}}, "held",
+                     "The sign-off of the safeguarding plan")
+            if e.get("discharged_at"):
+                raise refused(f"{e['patient_id']} was discharged from {e['id']} on {long_time(e['discharged_at'])}. A plan is "
+                              "signed off while the patient is in the bed.")
+            plan_["signed_off_by"], plan_["signed_off_at"] = person["id"], today()
+            plan_["sign_off"] = signed(st, person, body.note, statement=body.statement)
+            st.save()
+            measures = whole(e)["added_by_the_organisation"]
+            still = [k for k, v in measures["standing_by_criterion"].items() if v not in ("met", "not needed")]
+            return {"applied": True, "kind": "change", "encounter_id": e["id"], "encounter": received_only(e, DRAFTS),
+                    "message": (f"The safeguarding plan of {e['patient_id']} on {e['id']} is signed off by {person['id']} "
+                                f"{person['name']} on {long_date(today())}. DC-6: {dc6(e, flag)['sentence']} "
+                                + (f"Criteria still open: {join(still)}." if still else "Every criterion is met or not needed."))}
 
     inpatient_capacity.register(app, ctx)
     inpatient_theatre.register(app, ctx)

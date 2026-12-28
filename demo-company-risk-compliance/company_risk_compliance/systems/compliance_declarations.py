@@ -64,16 +64,20 @@ def install(app, ctx: Ctx):
             value = (f" USD {g['value_usd']:,}, over the threshold of USD {limit} (RX-GC-1)." if over else
                      f" USD {g['value_usd']:,}, " + ("at" if g["value_usd"] == limit else "within") +
                      f" the threshold of USD {limit}, so not over it (RX-GC-1).")
+        made = g.get("decision")  # by a change of the decisions part, which writes approved_by when it approves
+        refused = made and made["decision"] == "refuse"
         approval = (f" Approved by {named(d(), g['approved_by'])}." if g["approved_by"] else
+                    f" Refused by {named(d(), made['decided_by'])} on {long_date(made['decided_on'])} (RX-GC-2)." if refused else
                     " No approval is on file" + (" (RX-GC-2)." if over else ", and none is needed."))
-        text = head + value + approval
+        cash = " It is recorded as cash or a cash equivalent." if g.get("cash_equivalent") else ""
+        text = head + value + cash + approval
         tenders = live_tenders(g["party"])
         if tenders:
             t = tenders[0]
             return measure(g["id"], g["kind"], "live tender",
                            f"{text} {g['party']} is a bidder in the live tender {t['id']}, {t['title']}, which closes on "
                            f"{long_date(t['closes_on'])} (RX-GC-3).", g["id"])
-        if over and not g["approved_by"]:
+        if over and not g["approved_by"] and not refused:
             return measure(g["id"], g["kind"], "missing approval", text, g["id"])
         if over:
             return measure(g["id"], g["kind"], "over threshold", text, g["id"])
@@ -89,7 +93,9 @@ def install(app, ctx: Ctx):
                  ("missing approval", str(count["missing approval"]) if count["missing approval"] else "none"),
                  ("live tenders", "; ".join(f"{t['id']} {t['title']}" for t in live) or "none"),
                  ("status", r["status"])]
-        return {**received_only(r, DRAFTS), "added_by_the_company": worked(
+        made = [{"declaration_id": g, **d()["cp_declarations"][g]["decision"]} for g in r["declaration_ids"]
+                if d()["cp_declarations"][g].get("decision")]
+        return {**received_only(r, DRAFTS), **({"decisions": made} if made else {}), "added_by_the_company": worked(
             long_date(today), facts, measures,
             decision_note="The system approves no declaration and reaches no view about the person who made one: the "
                           "compliance officer and the declarant's manager decide.")}
@@ -119,13 +125,16 @@ def install(app, ctx: Ctx):
     @reg(app, "get", "/declaration-weeks/{declaration_week_id}/review", "get_declaration_week_review",
          "Get one week of declarations with every declaration measured",
          "Read one week of gift, hospitality and conflict declarations whole, in one call, with every declaration "
-         "measured. First the week as gathered: the week's end and its declarations. Then, under added_by_the_company: "
+         "measured. First the week as gathered: the week's end and its declarations, and, once decide_declaration has decided on "
+         "one of them, decisions, a list with each decision, its declaration_id and its reason. Then, under added_by_the_company: "
          "the day of the review; the facts the reply opens with (week ending, declarations, naming a bidder in a live "
          "tender, missing approval, live tenders, status); and measures, one for each declaration in the week's order, "
          "each with a standing in the words of the marks (live tender, missing approval, over threshold, within), a "
          "sentence with the declarant, the other party as the vendor or customer list holds it, the value against the "
-         "threshold, the approval on file and any live tender, and a source. A value at the threshold is not over it, "
-         "and a closed tender is not live. The read reaches no view about any person and changes nothing. An id the "
+         "threshold, whether it is recorded as cash or a cash equivalent, the approval on file or the "
+         "manager's refusal, and any live tender, and a source. A value at the "
+         "threshold is not over it, and a closed tender is not live. The read reaches no view about any person and "
+         "changes nothing. An id the "
          "system does not hold answers 404 with the id written out.")
     def get_declaration_week_review(declaration_week_id: str = wid_p):
         return whole(week_or_404(declaration_week_id))

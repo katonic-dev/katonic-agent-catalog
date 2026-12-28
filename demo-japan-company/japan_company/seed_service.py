@@ -1,7 +1,9 @@
 """Seed of the service system (アフターサービス): the company's after-sales rules (アフターサービス規程) ASK-1 to ASK-8,
 the customers' maintenance accounts (顧客台帳) KKD-, the register of the ソヨハ products (製品台帳) SHN-, the orders (受注)
 JCU- with the line shipped on each, and the customers' enquiry tickets (問い合わせチケット) TOI-, each with the
-customer's message as written and the notes of the staff who took it.
+customer's message as written and the notes of the staff who took it. The procedures (アフターサービス手続) AST-1 to AST-5
+say who replies, decides, arranges a visit and closes a ticket. What is done is held in sv_decisions (対応の決定, KTE-),
+sv_replies (返信, HNS-), sv_visits (訪問の手配, HMN-) and sv_closings (完了の記録, by ticket), all empty at the start.
 
 湊葉精機株式会社 (MNG-2) sells the ソヨハ line of business-use air appliances to corporate customers and takes their
 after-sales enquiries by telephone, mail and the enquiry form. A ticket is held as the support staff registered it: the
@@ -37,7 +39,18 @@ CHANNELS = (PHONE, MAIL, FORM)
 OPEN, CLOSED = "対応中", "完了"
 DRAFTS_FIELD = "review_drafts"
 SELLER = "MNG-2"
-OFFICER, DESK, ENGINEER = "MNE-1803", "MNE-1804", "MNE-1805"
+SUPERVISOR, OFFICER, DESK, ENGINEER = "MNE-1802", "MNE-1803", "MNE-1804", "MNE-1805"
+SUPPORT = "MND-9"
+FREE_REPAIR, PAID_REPAIR, TAKE_BACK, PAY_SUM, DECLINE = "無償修理", "有償修理", "返品・返金", "補償", "お断り"
+REMEDIES = (FREE_REPAIR, PAID_REPAIR, TAKE_BACK, PAY_SUM, DECLINE)
+# The asks a remedy can answer. A complaint and a question are answered by the reply, not by a decision.
+DECIDED_ASKS = (REPAIR, EXCHANGE, RETURN, REFUND, COMPENSATION)
+ANSWERS = {FREE_REPAIR: (REPAIR, EXCHANGE), PAID_REPAIR: (REPAIR, EXCHANGE), TAKE_BACK: (RETURN, REFUND),
+           PAY_SUM: (COMPENSATION,), DECLINE: DECIDED_ASKS}
+# Asks about the same goods or the same money: one decision answers both, so nothing is given twice.
+SAME_ASK = ((REPAIR, EXCHANGE), (RETURN, REFUND), (COMPENSATION,))
+MORNING, AFTERNOON = "午前", "午後"
+FIRST_DECISION, FIRST_REPLY, FIRST_VISIT = 801, 901, 1001  # the first numbers of KTE-, HNS- and HMN-
 
 # ---------------------------------------------------------------- the rules
 RULES = [
@@ -76,6 +89,39 @@ RULES = [
      "says": "問い合わせへの最初の回答は、受付日の翌日中に行う。最初の回答は対応の完了を意味するものではなく、対応の結果は"
              "サポート担当があらためてお客様に連絡する。",
      "days": 1},
+]
+
+# ---------------------------------------------------------------- the procedures
+# Who replies, decides, arranges a visit and closes, and when. The people and the slots a procedure names are its data.
+PROCEDURES = [
+    {"id": "AST-1", "title": "返信の送信",
+     "says": "お客様への返信は、保存済みの対応メモの返信案を、カスタマーサポート部の者が版ごとに一度だけ送信する。送信の時刻は、"
+             "受付および前の返信（登録済みの最初の回答を含む）の時刻より前としない。上申に当たる問い合わせの返信は、サポート課長が送信する。上申に当たる"
+             "問い合わせとは、ASK-7 の照合結果が「上申が必要」であるもの、または保存済みの対応メモのいずれかの版が、サポート課長への"
+             "上申を提案し、もしくは事故もしくは社外への申し出を指摘しているものをいう。",
+     "department": SUPPORT, "supervisor": SUPERVISOR},
+    {"id": "AST-2", "title": "対応の決定",
+     "says": "対応の決定は、カスタマーサポート部の者が保存済みの対応メモを示し、登録された申し出の種類ごとに一度だけ行う。修理と"
+             "交換、返品と返金は、それぞれ一つの決定で答える。上申に当たる問い合わせはサポート課長が決定する。補償の額は、だれが"
+             "決定する場合も、補償の上限および申し出の額を超えない。お断りには理由を、返品・返金には未開封かつ未使用の確認を記録する。"
+             "示した版またはそれより後の版の対応メモに文面の確認が必要な指摘があるときは、どのように確認したかを記録する。"
+             "問い合わせのお客様と受注のお客様が異なるときは、決定しない。",
+     "department": SUPPORT, "supervisor": SUPERVISOR},
+    {"id": "AST-3", "title": "誤使用の点検",
+     "says": "誤使用の事情が報告された問い合わせの無償修理は、サービスエンジニアの点検結果を記録してから決定する。点検で誤使用による"
+             "故障と認めたものは、無償修理としない。保証期間内の修理を有償とするのは、点検で誤使用による故障と認めた場合に限る。",
+     "engineer": ENGINEER},
+    {"id": "AST-4", "title": "訪問の手配",
+     "says": "訪問は、依頼が登録された問い合わせに限り、カスタマーサポート部の者が一度だけ手配する。訪問はサービスエンジニアが行い、"
+             "一人のエンジニアに同じ日の同じ時間帯の訪問を重ねない。時間帯は午前（9時から12時まで）と午後（13時から17時まで）とし、"
+             "過ぎた日または終わった時間帯には手配しない。",
+     "department": SUPPORT, "engineer": ENGINEER,
+     "slots": {MORNING: {"from": "09:00", "to": "12:00"}, AFTERNOON: {"from": "13:00", "to": "17:00"}}},
+    {"id": "AST-5", "title": "問い合わせの完了",
+     "says": "問い合わせは、登録された申し出のすべてを決定し、依頼された訪問を手配し、最後の決定のあとに返信を送信したときに、"
+             "カスタマーサポート部の者が完了とする。苦情と問い合わせは、決定ではなく返信で答える。上申に当たる問い合わせは"
+             "サポート課長が完了とする。修理、訪問および支払いの実施は別に管理する。",
+     "department": SUPPORT, "supervisor": SUPERVISOR},
 ]
 
 # ---------------------------------------------------------------- the products (bible 1.3); prices include 10% 消費税
@@ -126,6 +172,7 @@ def _md(today: date, days_ago: int) -> str:
 # asked for, sum asked for (None: none), first answer ((days, time) or None), visit arranged ((days, time) or None),
 # status, the message (paragraphs parted by a blank line) and notes: (days since written, author, what it says).
 def _tickets(today: date) -> list:
+    last = last_day_ago(today)
     return [
         ("TOI-7001", "MNP-211", PHONE, (70, "09:40"), "JCU-6105", 1, [REPAIR], False, None, (70, "15:20"), None, CLOSED,
          "（お電話の要旨）除湿乾燥機SY-D300の運転中に排水エラーが表示されて停止する。修理をお願いしたいとのこと。",
@@ -150,12 +197,12 @@ def _tickets(today: date) -> list:
          "集じん脱臭フィルターSY-A500-F1を6枚購入しましたが、交換の時期を見直したため、未開封の4枚を返品したいと考えています。\n\n"
          f"{_md(today, 24)}に受け取ったものですので、まだ返品期間内のはずです。代金の返金もあわせてお願いします。",
          []),
-        ("TOI-7104", "MNP-210", MAIL, (1, "13:40"), "JCU-6104", 1, [REPAIR, COMPENSATION], False, 5500, (1, "17:10"), None,
-         OPEN,
+        ("TOI-7104", "MNP-210", MAIL, (last, "13:40"), "JCU-6104", 1, [REPAIR, COMPENSATION], False, 5500, (last, "17:10"),
+         None, OPEN,
          "株式会社茜浦ホテルズ施設管理課の大江です。いつもお世話になっております。\n\n"
          "SY-A500に取り付けている加湿ユニットSY-A500-HUから水が漏れ、加湿ができなくなりました。修理をお願いします。\n\n"
          "漏れた水で客室のカーペットを清掃することになり、その費用として5,500円の補償をお願いできればと存じます。",
-         [(1, DESK, "メールで受付。補償の申し出があるため、サポート担当に引き継いだ。")]),
+         [(last, DESK, "メールで受付。補償の申し出があるため、サポート担当に引き継いだ。")]),
         ("TOI-7105", "MNP-211", PHONE, (1, "09:00"), "JCU-6105", 1, [REPAIR, COMPENSATION], True, 80000, (1, "14:00"), None,
          OPEN,
          "（お電話の要旨）除湿乾燥機SY-D300が排水エラーでまた停止した。同じ症状での連絡は3回目になる。サービスエンジニアに"
@@ -207,14 +254,25 @@ def warranty_end(delivered_on: str, months: int) -> str:
     return (add_months(date.fromisoformat(str(delivered_on)[:10]), months) - timedelta(days=1)).isoformat()
 
 
-def delivered_for_last_day(received: date, months: int) -> str:
-    """A delivery date whose warranty of so many months ends on the day given."""
+def delivered_for_last_day(received: date, months: int) -> str | None:
+    """The first delivery date whose warranty of so many months ends on the day given. None where no warranty ends on it:
+    one of six months from 30 June ends on 29 December and one from 1 July on 31 December, so none ends on 30 December."""
     first = add_months(received, -months) + timedelta(days=1)
-    for k in range(0, 6):
-        day = first + timedelta(days=k)
-        if warranty_end(day.isoformat(), months) == received.isoformat():
-            return day.isoformat()
-    raise AssertionError("no delivery date ends the warranty on that day")
+    days = [(first + timedelta(days=k)).isoformat() for k in range(0, 6)]
+    return next((day for day in days if warranty_end(day, months) == received.isoformat()), None)
+
+
+def last_day_warranty(order: str) -> int:
+    """The months of the warranty of the product on the order LAST_DAY names."""
+    pid = next(o for o in ORDERS if o[0] == order)[3]
+    return next(p for p in PRODUCTS if p[0] == pid)[6]
+
+
+def last_day_ago(today: date) -> int:
+    """How many days before the company date the ticket LAST_DAY names is received: the latest day a warranty of that
+    length can end on, the day before the company date on nearly every date."""
+    months = last_day_warranty(LAST_DAY[0])
+    return next(n for n in range(1, 10) if delivered_for_last_day(today - timedelta(days=n), months))
 
 
 def product_record(row) -> dict:
@@ -226,9 +284,7 @@ def product_record(row) -> dict:
 def _delivered(today: date, order: str, days) -> str:
     if days is not None:
         return d_ago(today, days)
-    ticket = next(t for t in _tickets(today) if t[0] == LAST_DAY[1])
-    product = next(p for p in PRODUCTS if p[0] == next(o for o in ORDERS if o[0] == order)[3])
-    return delivered_for_last_day(today - timedelta(days=ticket[3][0]), product[6])
+    return delivered_for_last_day(today - timedelta(days=last_day_ago(today)), last_day_warranty(order))
 
 
 def order_record(today: date, row) -> dict:
@@ -264,6 +320,11 @@ def build(today: date) -> dict:
         "sv_products": {row[0]: product_record(row) for row in PRODUCTS},
         "sv_orders": {row[0]: order_record(today, row) for row in ORDERS},
         "sv_tickets": {row[0]: ticket_record(today, row) for row in _tickets(today)},
+        "sv_procedures": {r["id"]: copy.deepcopy(r) for r in PROCEDURES},
+        "sv_decisions": {},
+        "sv_replies": {},
+        "sv_visits": {},
+        "sv_closings": {},
     }
 
 
@@ -273,7 +334,11 @@ def counts(d: dict) -> dict:
 
 # ---------------------------------------------------------------- arrivals
 
-FIRST_ARRIVAL = 7170
+FIRST_ARRIVAL, FIRST_ORDER = 7170, 6170
+
+
+def _next_ticket(store) -> str:
+    return store.next_free("service_ticket", FIRST_ARRIVAL, store.data.setdefault("sv_tickets", {}), lambda k: f"TOI-{k}")
 
 
 def _ticket_received(store, n: int):
@@ -281,7 +346,7 @@ def _ticket_received(store, n: int):
     given yet. It refers to the same line as TOI-7101, so the system counts TOI-7101 as an earlier ticket of it."""
     today = store.settings.company_today
     data = store.data.setdefault("sv_tickets", {})
-    ident = store.next_free("service_ticket", FIRST_ARRIVAL, data, lambda k: f"TOI-{k}")
+    ident = _next_ticket(store)
     row = list(next(r for r in _tickets(today) if r[0] == "TOI-7101"))
     row[0], row[3], row[9] = ident, (0, "09:00"), None
     row[13] = []
@@ -289,4 +354,45 @@ def _ticket_received(store, n: int):
     return ident, f"問い合わせ {ident} を受け付けました。サポート担当の対応を待っています。"
 
 
-EVENTS = {"ticket-received": _ticket_received}
+def _third_ticket_received(store, n: int):
+    """A third ticket on one line is received: the customer of TOI-7101 writes about the same unit again. Where only
+    TOI-7101 is there before it, a second one, already closed, is put between the two, so the count of ASK-7 is
+    reached by the ticket that arrives."""
+    today = store.settings.company_today
+    data = store.data.setdefault("sv_tickets", {})
+    before = [t for t in data.values() if t["customer_id"] == "MNP-210" and t["order_id"] == "JCU-6101"]
+    if len(before) < 2:
+        ident = _next_ticket(store)
+        data[ident] = ticket_record(today, (
+            ident, "MNP-210", PHONE, (1, "13:20"), "JCU-6101", 1, [REPAIR], False, None, (1, "13:20"), None, CLOSED,
+            "（お電話の要旨）業務用加湿空気清浄機SY-A500で、風量を最大にしたときの異音が続いている。運転を続けてよいか知りたいとのこと。",
+            [(1, OFFICER, "風量を中にして運転できることをお客様と確認したため完了とした。")]))
+    ident = _next_ticket(store)
+    data[ident] = ticket_record(today, (
+        ident, "MNP-210", MAIL, (0, "09:30"), "JCU-6101", 1, [REPAIR], False, None, None, None, OPEN,
+        "株式会社茜浦ホテルズ施設管理課の大江です。いつもお世話になっております。\n\n"
+        "業務用加湿空気清浄機SY-A500の異音について、あらためてご連絡します。風量を中にしても音が出るようになりました。\n\n"
+        "同じ製品についてのご連絡が重なっております。点検と修理をお願いいたします。", []))
+    return ident, f"問い合わせ {ident} を受け付けました。同じ明細の問い合わせが重なっています。担当者の対応を待っています。"
+
+
+def _return_ticket_received(store, n: int):
+    """A return is asked for on the last day of the window: goods delivered 14 days before the company date, on an order
+    of their own, and a ticket received on the company date."""
+    today = store.settings.company_today
+    orders, data = store.data.setdefault("sv_orders", {}), store.data.setdefault("sv_tickets", {})
+    days = next(r for r in RULES if r["id"] == "ASK-3")["days"]
+    order = store.next_free("service_order", FIRST_ORDER, orders, lambda k: f"JCU-{k}")
+    orders[order] = order_record(today, (order, "MNP-212", days + 6, "SHN-4", 1, days))
+    ident = _next_ticket(store)
+    data[ident] = ticket_record(today, (
+        ident, "MNP-212", FORM, (0, "10:10"), order, 1, [RETURN], False, None, None, None, OPEN,
+        "株式会社楓ヶ谷ランドリーの仲村です。いつもお世話になっております。\n\n"
+        f"{_md(today, days)}に受け取ったスチーム式加湿器SY-H80を1台、返品したいと考えています。設置の計画を見直したためで、"
+        "箱は開けておらず、使っていません。",
+        [(0, DESK, "未開封かつ未使用であることは、サポート担当が確認する。")]))
+    return ident, f"問い合わせ {ident} を受け付けました。返品の申し出です。サポート担当の対応を待っています。"
+
+
+EVENTS = {"ticket-received": _ticket_received, "third-ticket-received": _third_ticket_received,
+          "return-ticket-received": _return_ticket_received}

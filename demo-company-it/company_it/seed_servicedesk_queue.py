@@ -132,7 +132,7 @@ def _arrive(store, n: int):
     scan_at = at(store.settings.company_today, 0, f"10:{(5 + n * 7) % 60:02d}")
     found = sorted(t["id"] for k, v in store.data.items() if (k == "sd_tickets" or k.startswith("sd_tickets_"))
                    and isinstance(v, dict) for t in v.values()
-                   if t.get("support_group_id") == group and t.get("status") != "resolved" and t["opened_at"] <= scan_at)
+                   if t.get("support_group_id") == group and t.get("status") not in ("resolved", "closed") and t["opened_at"] <= scan_at)
     store.data["sd_queue_scans"][sid] = {"id": sid, "support_group_id": group, "scanned_at": scan_at, "ticket_ids": found,
                                          "status": "awaiting the service desk lead"}
     return sid, f"A queue scan, {sid}, finished for {group}. It awaits the service desk lead."

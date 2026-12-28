@@ -28,6 +28,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_cases import NONE_MATCH, day_counted_from, route
 from ..seed_common import long_date, long_time
 from ..seed_registry import premises_of, resident_of, vulnerability_of
+from .given_text import DraftedBy, NeededText, SignedFigure, says_something
 from .licensing_shared import clean_proposal, flat, join, words
 
 FIELD = "triage_drafts"
@@ -65,7 +66,7 @@ def words_of(message: dict) -> list[str]:
 def quote_is_in(message: dict, quote: str) -> bool:
     """A quote is in the message when one part holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in part for part in words_of(message))
+    return says_something(bare) and any(bare in part for part in words_of(message))
 
 
 def millimetres(value) -> float | None:
@@ -85,7 +86,7 @@ class MatterAsked(ForgivingModel):
         "that fits; the answer then says no routing rule matches."))
     premises_id: str | None = Field(None, description="The registry premises the matter is at, for example PRM-1186. "
                                                       "Leave empty when the registry holds none.")
-    details: dict[str, Union[str, list[str], float, None]] = Field(default_factory=dict, description=(
+    details: dict[str, Union[str, list[str], SignedFigure, None]] = Field(default_factory=dict, description=(
         "The details the resident's words give, by the codes of the service definition, each with its value: for a list, "
         "one of the list's values (several for a list that takes more than one); for a depth, the figure and its unit as "
         "the resident wrote it, for example about 6 cm; otherwise the resident's words. Leave out a detail the words do "
@@ -111,7 +112,7 @@ class MessageTriageRow(ForgivingModel):
     matter: int = Field(0, ge=0, description="The number of the matter the row is about, from 1 in the order of the "
                                              "message; 0 for a row about the whole message, such as the sender.")
     mark: MARK = Field(..., description="One of: " + "; ".join(FINDING_MARKS + ROUTE_MARKS) + ".")
-    finding: str = Field(..., min_length=1, description="What the row finds, in one or two plain sentences.")
+    finding: NeededText = Field(..., description="What the row finds, in one or two plain sentences.")
     quote: str = Field("", description="The words of the message the row rests on, copied exactly. Empty when the row "
                                        "rests on a record and not on the words.")
     source: str = Field("-", description="The ids of the records the row rests on, separated by commas: the message, a "
@@ -128,7 +129,7 @@ class MessageTriage(ForgivingModel):
         "details; for the case officer, one route. A vulnerable resident changes no proposal. Send the words without the "
         "word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the case officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod

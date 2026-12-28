@@ -81,3 +81,13 @@ def test_a_check_that_does_not_fit_is_refused(client, bad):
 def test_every_case_is_on_the_scenarios_page():
     text = SCENARIOS.read_text(encoding="utf-8")
     assert all(c in text for c in CASES)
+
+
+def test_the_isolation_records_stand_apart_from_the_outages_and_the_page_says_so(client):
+    """ISL-6101 and ISL-6105 name fuses that feed customers, and no outage records those customers off."""
+    text = SCENARIOS.read_text(encoding="utf-8")
+    for rid, isolation, fuse, customers in (("PRQ-5101", "ISL-6101", "FUS-1212", 266), ("PRQ-5104", "ISL-6105", "FUS-1121", 38)):
+        assert get(client, f"/permit-requests/{rid}")["points_of_isolation"][0]["isolation_id"] == isolation
+        fed = client.get(f"/network/devices/{fuse}", headers=H).json()["added_by_the_utility"]["customers_behind_it"]
+        assert fed == customers and f"{isolation} names {fuse} ({customers} customers)" in text
+    assert "An isolation record takes no customer off supply in the network, outage or meter records" in text

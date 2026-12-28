@@ -83,7 +83,9 @@ def _row_faults(case):
     faults = []
     for r in _rows(case):
         f, point, standing = r["facts"], r["item"], r["standing"]
-        if point.startswith("measurement "):
+        if f.get("spec_held") is False and point not in ("quantity", "containment"):
+            want = "cannot tell"  # the QMS does not hold the specification the row rests on
+        elif point.startswith("measurement "):
             if not f.get("gauge_in_calibration"):
                 want = "cannot tell"
             else:

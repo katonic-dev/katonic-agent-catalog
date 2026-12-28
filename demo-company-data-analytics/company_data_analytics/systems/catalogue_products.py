@@ -123,7 +123,7 @@ def install(app, ctx: Ctx):
         return whole(request_or_404(product_request_id))
 
     draft_operations(app, st, path="/data-product-requests/{product_request_id}/specifications",
-                     id_name="product_request_id", id_example="DTPS-301", record_or_404=request_or_404,
+                     id_name="product_request_id", id_example="DTPS-301", record_or_404=request_or_404, review_of=whole,
                      field="product_drafts", label="product_specifications", what="data product specification",
                      list_op="list_product_specifications", save_op="save_product_specification",
                      for_whom="domain owner", marks=MARKS, proposals=PROPOSALS, item_words="a rule of the specification",

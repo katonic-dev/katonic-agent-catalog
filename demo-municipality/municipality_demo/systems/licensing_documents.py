@@ -21,6 +21,7 @@ from ..seed_licensing_documents import document_of, documents_of
 from ..seed_licensing_inspections import reports_at
 from ..seed_licensing_renewals import licences_of_resident
 from ..seed_registry import business_of, businesses_owned_by, money_owed_by, name_of, premises_of, resident_of
+from .given_text import Figure
 from .licensing_inspections import read_date
 from .licensing_shared import same_date_months_before
 
@@ -34,13 +35,13 @@ class DocumentExpiry(ForgivingModel):
 class FloorArea(ForgivingModel):
     by: str = Field(..., min_length=1, description="Which record gives the area, for example: the application form, or "
                                                    "the stated total of LAD-5104-4.")
-    floor_area_sqm: float = Field(..., ge=0, description="The floor area in square metres, as the record gives it.")
+    floor_area_sqm: Figure = Field(..., ge=0, description="The floor area in square metres, as the record gives it.")
 
 
 class Room(ForgivingModel):
     document_id: str = Field(..., min_length=1, description="The floor plan's id, for example LAD-5123-4.")
     room: str = Field("", description="The room's name as the plan writes it.")
-    area_sqm: float = Field(..., ge=0, description="The room's area in square metres, as the plan gives it.")
+    area_sqm: Figure = Field(..., ge=0, description="The room's area in square metres, as the plan gives it.")
 
 
 class FiguresAsked(ForgivingModel):

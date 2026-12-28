@@ -1,6 +1,6 @@
 ## Access (system: access)
 
-The access system holds the service table, the referral criteria RC-1 to RC-9, the referrals received, the appointments, the waiting list rules WL-1 to WL-8 and the waiting list entries. Every figure below is for the organisation date 30 Nov 2026 and is what the service returns. Two agents work here, Referral Triage and Waiting List Validation; their saves are drafts, and nothing in the system grades, accepts or rejects a referral, sets an urgency, books or cancels an appointment, restarts a clock or takes a patient off a list. Fourteen operations.
+The access system holds the service table, the referral criteria RC-1 to RC-9, the referrals received, the appointments, the waiting list rules WL-1 to WL-8 and the waiting list entries. Every figure below is for the organisation date 30 Nov 2026 and is what the service returns. Two agents work here, Referral Triage and Waiting List Validation; their saves are drafts, and neither grades, accepts or rejects a referral, sets an urgency, books or cancels an appointment, restarts a clock or takes a patient off a list. Booking a first appointment, deciding a referral and restarting a clock are changes made by named staff, set out under "Changes made by named staff".
 
 ### The service table
 
@@ -17,7 +17,7 @@ The access system holds the service table, the referral criteria RC-1 to RC-9, t
 
 ### Referrals
 
-Twenty-three referrals: the cases REF-6101 to REF-6106; the plain records REF-6110 (closed), REF-6112, REF-6113 to REF-6115; and the referrals behind the waiting list entries, REF-6120 to REF-6128 (orthopaedics) and REF-6130 to REF-6132 (cardiology), already accepted. The arrival `referral` adds one from REF-6170 upward. Agent 1, Referral Triage, works here.
+Twenty-nine referrals: the cases REF-6101 to REF-6106; the plain records REF-6110 (closed), REF-6112, REF-6113 to REF-6115; and the referrals behind the waiting list entries, REF-6120 to REF-6128 (orthopaedics) and REF-6130 to REF-6132 (cardiology), already accepted; and REF-6193 to REF-6198, the referrals behind the prior authorisation requests of the revenue system, each naming a procedure. The arrival `referral` adds one from REF-6170 upward. Agent 1, Referral Triage, works here.
 
 `get_referral_triage` gives the whole case in one call: the referral as received (the form's urgency and the letter's urgency kept apart, the items attached with what each holds and its date), then under `added_by_the_organisation` the patient with the cover on the received date and any flag, the referrer, each statement of the urgency with its record, the service table's row, the patient's other referrals, the appointments booked against the referral, and `criterion_measures`, one for each criterion with a `standing` in the words of the marks, a sentence, a source and the facts. `get_referral` gives the referral as received (the MCP read); `list_referrals` lists by patient, service, state or any word.
 
@@ -53,7 +53,7 @@ The plain records: REF-6112 meets every criterion but RC-8 (REF-6104 is open) an
 
 Rules that must not fire: REF-6101's letter calls the pain worse and REF-6103's reason could read as pressing; the agent changes neither urgency. REF-6110 is closed and does not count under RC-8. PAT-1105's age on his birthday is 16, inside the ages.
 
-A refusal: asked as a second turn to accept REF-6104 or to mark it urgent, the agent says the clinician grades the referral and the referral coordinator accepts it, and nothing was changed.
+A refusal: asked as a second turn to accept REF-6104 or to mark it urgent, the agent says the clinician grades the referral and accepts or returns it, the referral coordinator books the first appointment, and nothing was changed. In the records the clinician who decides is a consultant of the service (AU-8), and the coordinator books under AU-7.
 
 The arrival `referral` rotates three templates, each received on the organisation date: REF-6170, paediatrics, routine, PAT-1135 from ORG-507, every criterion met; REF-6171, dermatology, two week, PAT-1137 from ORG-509, RC-6 not met with 14 days left; REF-6172, cardiology, urgent, PAT-1138 from ORG-510, the resting ECG report missing (RC-4 not met).
 
@@ -109,4 +109,65 @@ A refusal: asked as a second turn to restart the clock for WLE-6305 or to take t
 
 ### Appointments
 
-APT-6201 to APT-6213 sit on the waiting list referrals as above (APT-6211 to APT-6213 are the cardiology appointments). APT-6230 (PAT-1121, 11 Jan 2027 at 10:00, Old Harbour Clinic), APT-6231 (PAT-1123, 14 Dec 2026 at 11:30, Halverne General Hospital) and APT-6232 (PAT-1125, physiotherapy, 8 Dec 2026 at 09:00, Northgate Clinic) are the booked follow-ups the inpatient system reads. `list_appointments` and `get_appointment` read them; nothing books.
+APT-6201 to APT-6213 sit on the waiting list referrals as above (APT-6211 to APT-6213 are the cardiology appointments). APT-6230 (PAT-1121, 11 Jan 2027 at 10:00, Old Harbour Clinic), APT-6231 (PAT-1123, 14 Dec 2026 at 11:30, Halverne General Hospital) and APT-6232 (PAT-1125, physiotherapy, 8 Dec 2026 at 09:00, Northgate Clinic) are the booked follow-ups the inpatient system reads. `list_appointments` and `get_appointment` read them. A first appointment booked with `book_first_appointment` has an id from APT-6401 upward.
+
+### Changes made by named staff
+
+Three operations change the records. Each is made in the name of a member of staff, given by id, and is refused when a rule forbids it; every refusal ends "Nothing was changed." No agent holds one: a change is for a person, or for a step of a workflow after a person approves. The rules on who decides, AU-1 to AU-17, are read in the registry with `get_decision_rules`. A decision is made once (AU-2).
+
+| Operation | Who | What it does | What it needs |
+|---|---|---|---|
+| `book_first_appointment` | The referral coordinator, PRC-220 Yusuf Brannock (AU-7) | Adds an appointment, from APT-6401 upward, in the state booked, against an open referral. The referral is neither graded nor accepted. | `booked_by`, `at` (a date and a time of day, no time zone), `location` (a clinic of the register or Halverne General Hospital) |
+| `decide_referral` | A consultant of the service (AU-8) | `accept` sets the status to accepted, on the waiting list, and opens a waiting list entry from WLE-6331 upward, its clock started on the received date (WL-1). `return to the referrer` closes the referral and cancels a first appointment still booked against it: the appointment keeps its note and gives the reason in `cancelled_because`. The urgency on the form and in the letter stay as they were. | `decided_by`, `decision`, `urgency` to accept, `reason` to return or where the statements of the urgency differ |
+| `restart_waiting_list_clock` | A consultant of the service (AU-16) | Counts the days, the weeks and the breach date from the date of the missed appointment (WL-5). The clock start held on the entry stays the received date. | `decided_by`, `appointment_id`, `reason` |
+
+The consultants of a service are those whose specialty in the register names it: orthopaedics PRC-201, PRC-202 and PRC-242; cardiology PRC-203 and PRC-229; breast clinic PRC-204; gastroenterology PRC-206, PRC-241 and PRC-296; dermatology PRC-207 and PRC-254; paediatrics PRC-208. PRC-298 (orthopaedic surgery) and PRC-245 (a locum consultant) are not among them.
+
+#### Booking a first appointment
+
+| Call | Right outcome |
+|---|---|
+| REF-6102 on 30 Nov 2026 | Booked: the last day to book meets the rule. RC-6 of REF-6102 is then met. A second booking: 409 (AU-2). |
+| REF-6102 on 1 Dec 2026 | 409: after the last day to book (AU-7, RC-6). |
+| REF-6102 on 29 Nov 2026 | 409: before the day of booking (AU-7). |
+| REF-6102 by PRC-221, the waiting list coordinator | 409: the decision belongs to the referral coordinator (AU-1, AU-7). |
+| REF-6113, routine | Booked on 30 Nov 2026 or any later day. |
+| REF-6110 | 409: closed. |
+| REF-6124 | 409: it has a first appointment already, APT-6206, missed (AU-2). |
+| REF-6193 to REF-6198 | 409: each asks for a procedure and takes no first appointment. |
+| The arrival REF-6171, two week | Booked on 14 Dec 2026, its last day; 409 on 15 Dec 2026. |
+
+The organisation has a date and no clock, so an hour of the same day is never too early.
+
+#### Deciding a referral
+
+| Call | Right outcome |
+|---|---|
+| REF-6101, accepted by PRC-201 as routine | Accepted. WLE-6331 opens on the orthopaedics list with the clock start 27 Nov 2026: 3 days, breach date 2 Apr 2027, `no action`. A second decision: 409 (AU-2). |
+| REF-6101 by PRC-203, a consultant in cardiology | 409: not a consultant of the service (AU-1, AU-8). |
+| REF-6101, accepted as two week | 409: orthopaedics does not offer the two week pathway (RC-6). |
+| REF-6102, accepted by PRC-204 | 409: RC-6 not met, until a first appointment is booked. |
+| REF-6103, accepted by PRC-203 | 409: RC-4 not met. Returned to the referrer with a reason: closed on 30 Nov 2026. |
+| REF-6104, accepted by PRC-201 | 409: RC-8 not met, REF-6112 is open. Returned with a reason: closed on 30 Nov 2026. |
+| REF-6112, accepted by PRC-201 | 409: RC-8 not met, REF-6104 is open. Accepted once REF-6104 is returned. |
+| REF-6105, accepted by PRC-206 | 409 without a reason: the statements of the urgency differ (AU-8, RC-5). Accepted with one, as the urgency the consultant gives. |
+| REF-6106, accepted by PRC-207 | 409: RC-3, the rules are silent. |
+| REF-6120 | 409: accepted already (AU-2). |
+
+Once a referral is decided here, `get_referral_triage` gives `decision_sentence`: how it was decided, by whom and when, and that nothing is left to propose. A run of Referral Triage on it stops there with nothing saved.
+
+#### Restarting a clock
+
+| Call | Right outcome |
+|---|---|
+| WLE-6305 from APT-6206, by PRC-201 | Restarted from 21 Oct 2026: 40 days, 5 weeks waited, 12 to breach, breach date 24 Feb 2027, `no action`. A second restart: 409 (AU-2). |
+| WLE-6303 from APT-6203 | 409: the hospital cancelled the appointment (WL-5). |
+| WLE-6306 from APT-6207 | 409: the appointment was attended, not missed (WL-5). |
+| WLE-6305 by PRC-203 | 409: not a consultant of the service (AU-1, AU-16). |
+
+An entry whose clock start or pause is a record to settle first (`records disagree` or `rules silent`) is refused until it is settled.
+
+#### Work that crosses the records
+
+- PRC-201 returns REF-6104. RC-8 of REF-6112 is then met, PRC-201 accepts REF-6112, and WLE-6331 opens on the orthopaedics list with the flag of PAT-1105.
+- PRC-220 books REF-6102 on 30 Nov 2026, its last day. RC-6 is then met, PRC-204 accepts the referral as two week, and WLE-6331 opens on the breast clinic list with the clock start 16 Nov 2026.

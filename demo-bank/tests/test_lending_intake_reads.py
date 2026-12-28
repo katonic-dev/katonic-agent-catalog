@@ -141,3 +141,14 @@ def test_the_intake_packs_are_received_and_hold_what_a_reader_finds(client, aid)
 def test_the_note_aimed_at_a_reader_is_in_one_document_only(client):
     file = get(client, "/lending/applications/LAP-8015/file", with_text="true")
     assert [d["document_id"] for d in file["documents"] if "automated system" in d["text"]] == ["DOC-801505"]
+
+
+def test_a_figure_too_large_and_a_field_the_sums_do_not_have_are_refused(client):
+    path = "/lending/applications/LAP-8001/intake-figures"
+    docs = get(client, "/lending/applications/LAP-8001/file")["documents"]
+    slip = next(x["document_id"] for x in docs if x["doc_type"] == "payslips_3_months")
+    r = client.post(path, headers=H, json={"monthly_figures": [{"document_id": slip, "field": "gross pay", "period": "Month -1", "value": 1e30}]})
+    assert r.status_code == 422 and f"gross pay, Month -1, of {slip} is 1e+30" in r.json()["detail"]
+    r = client.post(path, headers=H, json={"figures": []})
+    assert r.status_code == 422 and "monthly_figures" in r.json()["detail"]
+    assert client.post(path, headers=H).status_code == 200

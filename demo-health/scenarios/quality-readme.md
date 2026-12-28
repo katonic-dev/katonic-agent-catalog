@@ -1,6 +1,6 @@
 ## Table row
 
-| quality | /quality | Incident reports with the incident framework IF-1 to IF-9; audit samples with their documents and the audit standards AS-1 to AS-9; practitioner credentialing files with the privileges register and the privileges rules CP-1 to CP-9; the patient and staff guide GS-1 to GS-40 | 21 |
+| quality | /quality | Incident reports with the incident framework IF-1 to IF-9; audit samples with their documents and the audit standards AS-1 to AS-9; practitioner credentialing files with the privileges register and the privileges rules CP-1 to CP-9; the patient and staff guide GS-1 to GS-40; requests for privileges decided, harm levels of record set, candour conversations recorded, Board reports and complaint acknowledgements sent by named staff | 37 |
 
 ## Things to know
 
@@ -10,5 +10,7 @@
 - Audit records are written in full with their patient, as "AUD-9201-3 (PAT-1176)". `list_audit_samples` with `ready_only` gives the samples the monthly clock run starts, and the clock: 30 Nov 2026 is not a first working day; the next run is on 1 Dec 2026.
 - The privileges register lists grants by practitioner and code (`list_privileges`); a qualification in a file is recorded as held and never read as a privilege.
 - The patient and staff guide is searched by any word (`search_patient_guide`) and read by section (`get_guide_section`). GS-30, GS-31 and GS-33 are built from the revenue rules BL-1, BL-2, BL-3, BL-6, PR-8 and PR-9, so they copy them word for word. The same texts are documents in `healthcare/library/guide/`, written by `tools/make_guide_documents.py`; `tests/test_guide_documents.py` keeps them in step.
-- Every save is a draft with earlier versions kept. There is no change operation.
-- Arrivals: `incident-reported` (INC-9170 onwards) and `privileges-request` (CRD-9370 onwards), each from four rotating templates.
+- Every save is a draft with earlier versions kept: it grades no harm, sends nothing and grants no privilege.
+- Five changes, each in the name of a member of staff given by id: `decide_privileges_request` (the chair of the credentials committee), `set_incident_harm_level` and `send_board_report` (the patient safety manager), `record_candour_conversation` (a consultant or a ward manager) and `send_complaint_acknowledgement` (the complaints manager). A refusal gives the rule and ends "Nothing was changed." or "Nothing was sent."
+- Once a harm level of record is set, the candour and Board clocks follow it alone. An acknowledgement sent reads `sent` under CH-1.
+- Arrivals, each from rotating templates: `incident-reported` (INC-9170 onwards), `privileges-request` (CRD-9370 onwards), `complaint-received` (CMP-9470 onwards) and `recall-notice` (RCL-7770 onwards).

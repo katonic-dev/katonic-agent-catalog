@@ -100,7 +100,8 @@ def install(app, ctx: Ctx):
         return whole(pack_or_404(council_pack_id))
 
     draft_operations(app, st, path="/council-packs/{council_pack_id}/drafts", id_name="council_pack_id",
-                     id_example="DTGC-201", record_or_404=pack_or_404, field="council_drafts", label="council_packs",
+                     id_example="DTGC-201", record_or_404=pack_or_404, review_of=whole,
+                     field="council_drafts", label="council_packs",
                      what="council pack", list_op="list_council_pack_drafts", save_op="save_council_pack",
                      for_whom="chief data officer", marks=MARKS, proposals=PROPOSALS, item_words="an agenda item",
                      model_name="CouncilPack",

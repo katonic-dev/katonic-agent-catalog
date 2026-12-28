@@ -7,18 +7,16 @@ as the reply, checks the record of pages that disagree, and checks whether the q
 Nothing here sends a reply, closes a ticket or writes to anyone.
 """
 
-import ast
-import json
 import re
 
-from fastapi import HTTPException, Path, Query
+from fastapi import Path, Query
 
 from ..common import Ctx, conflict, listing, not_found, reg
 from ..seed_common import long_date, long_time
 from ..seed_register import named
 from ..seed_servicedesk_replies import OWN_RECORDS, SET
+from .servicedesk_picks import LONGEST_QUOTE, _text, not_shown, picks_of
 from .servicedesk_postchange import tickets
-from .servicedesk_triage import _text
 from .shared import draft_operations, join, measure, received_only, worked
 
 MARKS = ("proposed", "check the words", "not a choice", "none fits", "not worked out", "in order",
@@ -31,7 +29,6 @@ PROPOSALS = ("for the service desk analyst, the pick is missing or not on the li
              "for the service desk analyst, check the reply and send it")
 DRAFTS = {"reply_drafts": "reply_drafts"}
 NONE = "none"
-LONGEST_QUOTE = 200
 
 
 def install(app, ctx: Ctx):
@@ -61,22 +58,6 @@ def install(app, ctx: Ctx):
                                   "very thing asked. Where no page does, answer none.",
                            "choices": [{"choice": p["id"], "means": p["title"]} for p in pages().values()]}]}
 
-    def parsed(answer: str) -> list:
-        try:
-            value = json.loads(answer)
-        except ValueError:
-            # A workflow builder may send the JSON answer as Python writes it (single quotes, True, None).
-            # Only literal values are read, so nothing in the answer is run.
-            try:
-                value = ast.literal_eval(answer)
-            except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
-                value = None
-        picks = value.get("picks") if isinstance(value, dict) else None
-        if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
-            raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "
-                                     "was measured and nothing was saved.")
-        return picks
-
     def page_measure(t: dict, picks: list) -> tuple[dict, dict | None]:
         mine = [p for p in picks if _text(p.get("item")) == "page"]
         n = len(pages())
@@ -95,16 +76,16 @@ def install(app, ctx: Ctx):
             return measure("IT-RD-1", "Page", "not a choice", f'The answer picks "{raw[:60]}", which is not one of the '
                                                               f"{n} IT help pages.", t["id"], picked=raw[:60]), None
         whole = _text(t["title"] + " " + t["description"])
-        if not _text(quote) or len(quote) > LONGEST_QUOTE or _text(quote) not in whole:
+        fault = not_shown(quote, whole, "the ticket's title and description do not hold those words")
+        if fault:
             said = f'from the words "{quote[:LONGEST_QUOTE]}"' if quote else "with no words of the ticket"
             return measure("IT-RD-1", "Page", "check the words",
-                           f"The answer picks {page['id']} {page['title']}, {said}, and the ticket's title and description "
-                           "do not hold those words.", page["id"], picked=page["id"]), None
+                           f"The answer picks {page['id']} {page['title']}, {said}, and {fault}.", page["id"], picked=page["id"]), None
         return measure("IT-RD-1", "Page", "proposed", f'{page["id"]} {page["title"]}, from the words "{quote}".',
                        page["id"], picked=page["id"], quote=quote), page
 
     def whole(t: dict, answer: str) -> dict:
-        first, page = page_measure(t, parsed(answer))
+        first, page = page_measure(t, picks_of(answer))
         rows = [first]
         if page is not None:
             rows.append(measure("IT-RD-2", "The reply", "proposed", f'The reply gives the words of {page["id"]} whole: '
@@ -170,7 +151,8 @@ def install(app, ctx: Ctx):
          "priority, status); and measures, one for each reply rule IT-RD-1 to IT-RD-4 in order, each with a standing in "
          "the words of the marks (proposed, check the words, not a choice, none fits, not worked out, in order, for the IT "
          "compliance lead, look it up), a sentence, a source and the facts. A page is proposed only when it is on the list "
-         "and its words stand in the ticket's title or description; the reply then gives the page's own words whole. The "
+         "and its words stand in the ticket's title or description, as whole words with "
+         "three letters or figures or more; the reply then gives the page's own words whole. The "
          "read changes nothing. An answer that is not one JSON object with a list of picks answers 422. A ticket that is "
          "not a question waiting for a reply answers 409; an id the system does not hold answers 404 with the id written "
          "out.")

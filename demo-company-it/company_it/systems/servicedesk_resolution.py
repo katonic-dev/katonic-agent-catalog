@@ -1,5 +1,5 @@
-"""Service desk, the resolution part: the resolution rules IT-RS-1 to IT-RS-4 and the resolved tickets whose
-resolution note is still to be written.
+"""Service desk, the resolution part: the resolution rules IT-RS-1 to IT-RS-4 and the resolved tickets a
+resolution note is written for.
 
 Two reads serve Resolution Notes. The question gives a resolved ticket's own words and its work notes, numbered, and
 asks for the cause, the fix and the confirmation, each to be picked as one work note. The review takes the model's
@@ -9,18 +9,15 @@ target of its priority, on its clock. Nothing here writes the resolution note on
 anyone.
 """
 
-import ast
-import json
-
-from fastapi import HTTPException, Path, Query
+from fastapi import Path, Query
 
 from ..common import Ctx, conflict, listing, not_found, reg
 from ..seed_common import long_date, long_time, minutes_between, working_minutes_between
 from ..seed_register import named
 from ..seed_servicedesk import TARGET_MINUTES, TARGETS
 from ..seed_servicedesk_resolution import SET, WALL_CLOCK
+from .servicedesk_picks import LONGEST_QUOTE, _text, not_shown, picks_of
 from .servicedesk_postchange import tickets
-from .servicedesk_triage import _text
 from .shared import draft_operations, measure, plural, received_only, worked
 
 MARKS = ("proposed", "check the words", "not a choice", "none fits", "met", "missed")
@@ -32,7 +29,6 @@ PROPOSALS = ("for the technician who holds the ticket, a pick is missing or not 
              "for the technician who holds the ticket, check the resolution note and close the ticket")
 DRAFTS = {"resolution_drafts": "resolution_notes"}
 NONE = "none"
-LONGEST_QUOTE = 200
 ITEMS = ("cause", "fix", "confirmed")
 RULE_OF = {"cause": ("IT-RS-1", "Cause"), "fix": ("IT-RS-2", "Fix"), "confirmed": ("IT-RS-3", "Confirmed")}
 ASKS = {
@@ -68,22 +64,6 @@ def install(app, ctx: Ctx):
         return {"ticket": t["id"], "title": t["title"], "description": t["description"],
                 "items": [{"item": i, "ask": ASKS[i], "choices": notes} for i in ITEMS]}
 
-    def parsed(answer: str) -> list:
-        try:
-            value = json.loads(answer)
-        except ValueError:
-            # A workflow builder may send the JSON answer as Python writes it (single quotes, True, None).
-            # Only literal values are read, so nothing in the answer is run.
-            try:
-                value = ast.literal_eval(answer)
-            except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
-                value = None
-        picks = value.get("picks") if isinstance(value, dict) else None
-        if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
-            raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "
-                                     "was measured and nothing was saved.")
-        return picks
-
     def pick_measure(t: dict, item: str, picks: list) -> dict:
         rule, title = RULE_OF[item]
         notes = {n["note"]: n for n in t["work_notes"]}
@@ -103,10 +83,11 @@ def install(app, ctx: Ctx):
             return measure(rule, title, "not a choice", f'The answer picks "{raw[:60]}", which is not one of the '
                                                         f"{plural(len(notes), 'work note')} of {t['id']}.", t["id"])
         when = long_time(note["at"])
-        if not _text(quote) or len(quote) > LONGEST_QUOTE or _text(quote) not in _text(note["text"]):
+        fault = not_shown(quote, note["text"], "that note does not hold those words")
+        if fault:
             said = f'from the words "{quote[:LONGEST_QUOTE]}"' if quote else "with no words of the note"
-            return measure(rule, title, "check the words", f"The answer picks {note['note']} of {when}, {said}, and that "
-                                                           "note does not hold those words.", f"{t['id']} {note['note']}")
+            return measure(rule, title, "check the words", f"The answer picks {note['note']} of {when}, {said}, and "
+                                                           f"{fault}.", f"{t['id']} {note['note']}")
         return measure(rule, title, "proposed", f'{note["note"]} of {when}: "{quote}".', f"{t['id']} {note['note']}",
                        note=note["note"], quote=quote)
 
@@ -132,7 +113,7 @@ def install(app, ctx: Ctx):
                        f"resolution target of {TARGET_WORDS[p]} for {p}.", t["id"], minutes=used)
 
     def whole(t: dict, answer: str) -> dict:
-        picks = parsed(answer)
+        picks = picks_of(answer)
         rows = [pick_measure(t, item, picks) for item in ITEMS] + [target_measure(t)]
         facts = [("title", t["title"]), ("priority", t["priority"]), ("technician", named(d(), t["assignee_id"])),
                  ("opened", long_time(t["opened_at"])), ("resolved", long_time(t["resolved_at"])),
@@ -154,8 +135,8 @@ def install(app, ctx: Ctx):
 
     @reg(app, "get", "/resolved-tickets/{ticket_id}/resolution-question", "get_resolution_question",
          "Get the resolution question of one resolved ticket",
-         "Read one resolved ticket whose resolution note is still to be written, in one call, with the question of its "
-         "note. First the ticket as held: its title and description, its priority, when it was opened and resolved, and "
+         "Read one resolved ticket of those a resolution note is written for, in one call, with the question of its "
+         "note. A ticket closed with its note answers too, with the note under resolution_note. First the ticket as held: its title and description, its priority, when it was opened and resolved, and "
          "its work notes, each with its number, time, author and words. Then, under added_by_the_company: the day of the "
          "review and the question: the ticket's id, title and description, and three items (cause, fix, confirmed), each "
          "with what is asked and the closed list of the ticket's work notes by number, each with its words. The question "
@@ -175,7 +156,8 @@ def install(app, ctx: Ctx):
          "opened, resolved, work notes); and measures, one for each resolution rule IT-RS-1 to IT-RS-4 in order, each "
          "with a standing in the words of the marks (proposed, check the words, not a choice, none fits, met, missed), a "
          "sentence, a source and the facts. A pick is proposed only when it is one of the ticket's notes and its words "
-         "stand in that note. The time to resolve is counted on the ticket's clock: every hour for P1 and P2, working "
+         "stand in that note, as whole words with "
+         "three letters or figures or more. The time to resolve is counted on the ticket's clock: every hour for P1 and P2, working "
          "hours for P3 and P4. The read changes nothing. An answer that is not one JSON object with a list of picks "
          "answers 422. A ticket that is not a resolved ticket with its note to write answers 409; an id the system does "
          "not hold answers 404 with the id written out.")

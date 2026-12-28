@@ -11,7 +11,7 @@ from fastapi import Path, Query
 
 from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date
-from .picking import choices, measure_pick, one_pick, parsed, text
+from .picking import choices, measure_pick, not_shown, one_pick, parsed, text
 from .shared import draft_operations, measure, received_only, worked
 
 MARKS = ("likely to bear", "set aside", "cited", "check the words", "not a choice", "none fits", "dated", "no date",
@@ -67,11 +67,14 @@ def install(app, ctx: Ctx):
         if line is None:
             return measure(rule, title, "not a choice",
                            f'The answer picks "{raw[:60]}", which is not a business line of the company\'s profile.', r["id"])
-        whole_text = " ".join(p["text"] for p in r["paragraphs"]) + " " + r["scope"]
-        if not text(quote) or text(quote) not in text(whole_text):
+        # The quote stands in one paragraph, or in the scope: words that run from one into the next are no one's.
+        faults = [not_shown(quote, said, "") for said in [p["text"] for p in r["paragraphs"]] + [r["scope"]]]
+        if None not in faults:
+            few = next((f for f in faults if f), "")
             return measure(rule, title, "check the words",
-                           f"The answer picks {line['id']} {line['name']}, from words the publication does not hold.",
-                           line["id"])
+                           f"The answer picks {line['id']} {line['name']}, "
+                           + (f'from the words "{quote}", and {few}.' if few else
+                              "from words the publication does not hold."), line["id"])
         return measure(rule, title, "likely to bear",
                        f'Likely to bear on {line["id"]} {line["name"]}: "{quote}". Whether the rule applies is for the '
                        "regulatory change analyst.", line["id"], business_line=line["id"])

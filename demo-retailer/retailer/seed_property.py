@@ -192,7 +192,7 @@ def build_lease(spec: dict, site: dict, today: date) -> tuple[dict, dict]:
     lease = {"lease_id": spec["id"], "site_id": site["site_id"], "site_name": site["name"], "town": site["town"],
              "landlord": spec["landlord"], "tenant": tenant, "term_start": start.isoformat(), "term_end": end.isoformat(),
              "annual_rent": float(spec["rent"]), "currency": "USD", "clauses": clauses, "text": head + "\n" + "\n".join(lines) + "\n",
-             "summaries": []}
+             "summaries": [], "break_notice": None}
     w = made["where"]
 
     def ref(section: str, part: str) -> str:

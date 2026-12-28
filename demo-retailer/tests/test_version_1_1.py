@@ -365,10 +365,18 @@ def test_a_lease_summary_that_cites_a_clause_the_lease_does_not_have_is_refused(
     ({"repair_duties": []}, "repair_duties"),
     ({"repair_duties": [{"party": "tenant", "duty": "all", "clause": "clause 6"}]}, "clause"),
     ({"term": {"start_date": "2022-07-01", "end_date": "2032-06-30"}}, "term.clause"),
+    ({"term": {"start_date": "2032-07-01", "end_date": "2020-01-01", "clause": "2.1"}}, "before the start_date"),
+    ({"term": {"start_date": "2022-07-01", "end_date": "2032-06-31", "clause": "2.1"}}, "2032-06-31 is not a date"),
+    ({"rent_reviews": [{"review_date": "2027-02-29", "basis": "upward_only", "clause": "4.2"}]}, "2027-02-29 is not a date"),
+    ({"break_options": [{"break_date": "2027-06-31", "who_may_break": "tenant", "notice_months": 6, "notice_by": "2027-01-01",
+                         "clause": "5.1"}]}, "2027-06-31 is not a date"),
+    ({"break_options": [{"break_date": "2027-07-01", "who_may_break": "tenant", "notice_months": 6, "notice_by": "2026-11-31",
+                         "clause": "5.1"}]}, "2026-11-31 is not a date"),
 ])
 def test_a_lease_summary_with_a_value_the_system_does_not_accept_is_refused(client, change, words):
     r = post(client, f"{L1}/summary", {**SUMMARY, **change}, 422)
     assert r["applied"] is False and words in r["detail"], r["detail"]
+    assert get(client, L1)["summaries"] == []
 
 
 # ================================================================ performance
@@ -602,7 +610,9 @@ def test_till_rows_totals_filters_and_paging(client):
 def test_a_till_row_names_no_colleague(client):
     for r in all_rows(client):
         assert set(r) == {"row_id", "date", "time", "site_id", "till", "cashier_id", "kind", "amount", "currency", "reason",
-                          "approver_id", "original_receipt", "sale_amount", "discount_percent", "reason_code", "after_payment"}
+                          "approver_id", "original_receipt", "sale_amount", "discount_percent", "reason_code", "after_payment",
+                          "review"}
+        assert r["review"] is None  # until an auditor reviews the row
         assert r["cashier_id"].startswith("C-") and r["cashier_id"][2:].isdigit() and r["currency"] == "USD"
         assert r["approver_id"] == "" or r["approver_id"][:2] in ("M-", "C-")
         assert r["approver_id"] != r["cashier_id"] and r["amount"] > 0

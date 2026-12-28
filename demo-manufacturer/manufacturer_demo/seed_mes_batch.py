@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import at, d_ago, long_date
+from .seed_common import at, d_ago, first_free, long_date
 
 BR_RULES = [
     ("BR-1", "Signatures",
@@ -104,7 +104,7 @@ def batch_record_closed(store, n: int):
     """A batch record is closed on the compound mixer: BR-4170 onward, from the two templates in turn."""
     today = store.settings.plant_today
     doers, checker, used, results = BR_TEMPLATES[n % len(BR_TEMPLATES)]
-    bid = f"BR-{4170 + n}"
+    bid = f"BR-{first_free(store.data['mes_batch_records'], 'BR-', 4170, passed_over=(4199,))}"
     store.data["mes_batch_records"][bid] = {
         "id": bid, "item_id": "ITM-2301", "recipe_id": "MR-2301", "batch_lot": f"SC7-26-{370 + n}", "work_centre_id": "WC-211",
         "made_on": d_ago(today, 0), "quantity_kg": 240, "steps": _steps(today, 0, doers, checker), "lots_used": list(used),

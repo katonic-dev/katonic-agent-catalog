@@ -1,5 +1,5 @@
 """Seed of the compliance part of the assets system: the compliance rules IT-DC-1 to IT-DC-4, the shared desktops of the
-plant, the exceptions on file for them, and the compliance scans DCS-8301 to DCS-8305.
+plant, the exceptions on file for them, and the compliance scans DCS-8301 to DCS-8306.
 
 A shared desktop has no holder: it stands in one place of the plant and a named person keeps it. A compliance scan is
 device management's weekly scan of the shared devices of one place. It lists, by id, each device that is out of
@@ -41,6 +41,7 @@ SHARED = [
     ("DVC-9207", "Quality laboratory", "EMP-3028", 430, True, False, (0, "07:55")),
     ("DVC-9208", "Quality laboratory", "EMP-3028", 430, False, True, (0, "07:58")),
     ("DVC-9209", "Tool room", "EMP-3030", 700, False, True, (1, "13:05")),
+    ("DVC-9210", "Paint shop", "EMP-3024", 640, False, True, (1, "06:40")),
 ]
 
 # exception, device, from what, why, approved by, approved days ago, ends days ahead (negative: it has ended), follows
@@ -67,6 +68,7 @@ SCANS = [
     ("DCS-8303", "Goods-in bay", ["DVC-9205", "DVC-9206"]),
     ("DCS-8304", "Quality laboratory", ["DVC-9207", "DVC-9208"]),
     ("DCS-8305", "Tool room", ["DVC-9209"]),
+    ("DCS-8306", "Paint shop", ["DVC-9210"]),
 ]
 ARRIVAL_PLACES = ["Finishing line", "Goods-in bay", "Quality laboratory"]
 

@@ -1,5 +1,5 @@
 """Seed of the knowledge article part of the service desk system: the article rules IT-KA-1 to IT-KA-5 and the
-article candidates KBD-4701 to KBD-4705, each a resolved ticket's work notes put forward for a how-to page.
+article candidates KBD-4701 to KBD-4706, each a resolved ticket's work notes put forward for a how-to page.
 
 When a technician resolves a ticket whose fix other people could use, the technician puts it forward as an article
 candidate. A how-to page says what the person sees, why it happens, what to do and how to tell it worked. Knowledge
@@ -63,6 +63,14 @@ CANDIDATES = [
          "The laptop's time zone had been set by hand to the wrong zone. Set the time zone to automatic in the "
          "settings.",
          "New invites show the right time.",
+     ]),
+    # the candidate a page is published from: no agent's case
+    ("KBD-4706", "Desk screen stays dark with the laptop in the dock", "The screen on the desk shows nothing.", "EMP-3615",
+     1, None, [
+         "The screen on the desk stays dark when the laptop is put in the dock.",
+         "The dock passes no picture after a power cut until it is started again.",
+         "Take the laptop out, unplug the dock for ten seconds, plug it in again and put the laptop back.",
+         "The desk screen shows the picture within a minute.",
      ]),
 ]
 

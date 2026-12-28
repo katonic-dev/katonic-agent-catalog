@@ -29,6 +29,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_cases import day_counted_from
 from ..seed_common import MONTHS, add_working_days, days_between, long_date, long_time, working_days_after
 from ..seed_registry import resident_of, vulnerability_of
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal, flat, holidays_between, join, words
 
 DRAFTS = {"review_drafts": "information_request_reviews"}
@@ -57,7 +58,7 @@ def record_parts(record: dict) -> list[str]:
 def quote_is_in(record: dict, quote: str) -> bool:
     """A quote is in a record when its title or one paragraph holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in part for part in record_parts(record))
+    return says_something(bare) and any(bare in part for part in record_parts(record))
 
 
 def read_date(text) -> str | None:
@@ -120,10 +121,10 @@ def _h(x: Decimal) -> str:
 
 
 class ReviewRow(ForgivingModel):
-    record_or_point: str = Field(..., min_length=1, description=(
+    record_or_point: NeededText = Field(..., description=(
         "The record by its title and date, or the point the row is about, for example: the deadline; the hours; the "
         "vulnerable resident. Name a record by its title and date and quote nothing of its content."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., description=(
         "What the records show, in one line, with the dates and figures as the system gave them. Where nothing was found, "
         "say so in plain words, for example: no record answers the request."))
     exemption_or_rule: str = Field("-", description="The exemption or rule the row turns on, for example EX-2 or IR-1. A "
@@ -180,7 +181,7 @@ class InformationRequestReview(ForgivingModel):
         "records may be exempt); for the information officer, release. A vulnerable resident does not change the proposal. "
         "Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the information officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod

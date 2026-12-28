@@ -9,7 +9,7 @@ from conftest import H, TODAY
 TODAY_D = date.fromisoformat(TODAY)
 ROOT = Path(__file__).resolve().parent.parent
 ALL_OPS = {"list_patients", "get_patient", "list_practitioners", "get_practitioner", "list_locations", "get_location",
-           "list_organisations", "get_organisation"}
+           "list_organisations", "get_organisation", "get_decision_rules"}
 
 
 def get(client, path, status=200):

@@ -119,7 +119,7 @@ def production_orders(today: date) -> list[dict]:
         _order("PRO-7205", "ITM-2404", 30, "PLT-2", 4, today, planner="EMP-402"),
         _order("PRO-7206", "ITM-2404", 20, "PLT-2", 9, today, planner="EMP-402"),
         _order("PRO-7207", "ITM-2405", 6, "PLT-1", 4, today),
-        _order("PRO-7208", "ITM-2401", 25, "PLT-1", 16, today),
+        _order("PRO-7208", "ITM-2401", 25, "PLT-1", 21, today),
     ]
 
 

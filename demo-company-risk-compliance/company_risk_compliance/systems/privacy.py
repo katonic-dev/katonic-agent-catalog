@@ -21,8 +21,9 @@ def build(ctx: Ctx):
         "The privacy and AI governance system of the simulated company. It holds the system inventory, each "
         "system with its owner and whether it is in use, and beside it the records each agent reads, under "
         "added_by_the_company with every rule measured. The laws it names are simulated. The saves are drafts "
-        "for a named person: nothing here classifies an AI system, concludes an impact assessment, approves a "
-        "record of processing or changes a record."))
+        "for a named person. An impact assessment is concluded and an AI system classified only by an operation "
+        "marked (change), in the name of a member of staff: get_privacy_authority_rules says who decides. No "
+        "operation approves a record of processing."))
     st = ctx.store
 
     def d() -> dict:

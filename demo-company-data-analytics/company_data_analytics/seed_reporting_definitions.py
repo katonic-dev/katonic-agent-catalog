@@ -28,7 +28,8 @@ RULES = [
      "nothing."),
 ]
 WORDS_RULE = ("A pick rests on words of the request, the source SQL or a BI calculation: a few words, copied as they "
-              "stand, no more than one line. A pick whose words are not there is marked check the words.")
+              "stand, no more than one line. A pick whose words are not there is marked check the words. The "
+              "words count as whole words, with three letters or figures or more.")
 STATUS = "open, awaiting the metric owner"
 # request, metric name, owner (None: none named), words, source SQL, BI calculations as (dashboard, expression)
 REQUESTS = [

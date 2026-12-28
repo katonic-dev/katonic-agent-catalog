@@ -13,6 +13,7 @@ from datetime import date
 from .seed_common import d_ago
 
 ENGLISH_YEARS = 2
+CONFIRMED = "confirmed by the awarding body"
 
 RULES = [
     ("OCR-1", "Overall result", "The overall result of the qualification, out of 100, is at or above the condition's "
@@ -37,7 +38,7 @@ def _c(cid, rule, minimum, subject=None, lowest=None):
     return {"id": cid, "rule": rule, "minimum": minimum, "subject": subject, "minimum_lowest_component": lowest}
 
 
-def _res(today, overall, subjects, days, status="confirmed by the awarding body"):
+def _res(today, overall, subjects, days, status=CONFIRMED):
     return {"overall": overall, "subjects": subjects, "received_on": d_ago(today, days), "status": status}
 
 
@@ -72,4 +73,37 @@ def build_offers(today: date) -> dict:
 
 
 def counts(d: dict) -> dict:
-    return {"conditional offers awaiting the admissions officer": len(d.get("ad_conditional_offers", {}))}
+    return {"conditional offers awaiting the admissions officer": sum(
+        1 for o in d.get("ad_conditional_offers", {}).values() if not o.get("decision"))}
+
+
+# ------------------------------------------------------------------ the arrival
+ARRIVING = [
+    # applicant, programme, the conditions, overall result, subject results, English test (overall, lowest, days ago)
+    ("Corin Aldous", "PRG-21", [_c("C1", "OCR-1", 72), _c("C2", "OCR-2", 70, "Mathematics")], 76, {"Mathematics": 70}, None),
+    ("Petra Lisle", "PRG-27", [_c("C1", "OCR-1", 60), _c("C2", "OCR-3", 6.5, lowest=6.0)], 59, {"Mathematics": 68},
+     (7.0, 6.5, 45)),
+]
+
+
+def new_results(store, n: int):
+    """Results for a conditional offer: first the full results of OFC-6503 with Biology, and its English test; then the
+    confirmed result of OFC-6505, one point below its minimum; then, each time, an offer with its results, from OFC-6570.
+    An offer that has been decided is passed over."""
+    today, offers = store.settings.university_today, store.data["ad_conditional_offers"]
+    biology, remark = offers["OFC-6503"], offers["OFC-6505"]
+    if not biology.get("decision") and "Biology" not in biology["results_received"]["subjects"]:
+        biology["results_received"] = _res(today, 75, {"Chemistry": 69, "Biology": 64}, 0)
+        biology["english_test_received"] = _eng(today, 7.0, 6.5, 15)
+        return "OFC-6503", ("Results were received for the conditional offer OFC-6503 of Isaura Penhale: the full results "
+                            "with Biology, and an English test score. Check them against the conditions.")
+    if not remark.get("decision") and remark["results_received"]["status"] != CONFIRMED:
+        remark["results_received"] = _res(today, 69, dict(remark["results_received"]["subjects"]), 0)
+        return "OFC-6505", ("Results were received for the conditional offer OFC-6505 of Senna Roskilly: the overall result "
+                            "after the remark, confirmed by the awarding body. Check them against the conditions.")
+    name, programme, conditions, overall, subjects, english = ARRIVING[n % len(ARRIVING)]
+    ident = store.next_free("conditional offer", 6570, offers, lambda k: f"OFC-{k}")
+    offers[ident] = _offer(today, ident, name, programme, 95, 40, [dict(c) for c in conditions],
+                           _res(today, overall, dict(subjects), 0), _eng(today, *english) if english else None)
+    return ident, (f"Results were received for the conditional offer {ident} of {name} for {programme}. Check them against "
+                   "the conditions.")

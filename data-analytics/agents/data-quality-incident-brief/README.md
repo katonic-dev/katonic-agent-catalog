@@ -47,7 +47,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 Against the simulated company's data and analytics systems at their starting data, started with `COMPANY_TODAY=2026-11-30`:
 
-- `DTI-401`: Sales orders loading no rows after a source column changed type: the first bad run, the source change as the likely cause, and two tables and two dashboards with their owners. Proposal: for the data engineer, act on the incident from the brief.
+- `DTI-401`: Sales orders loading no rows after a source column changed type: the first bad run, the source change as the likely cause, and two tables and three dashboards with their owners. Proposal: for the data engineer, act on the incident from the brief.
 - `DTI-402`: Empty cost centres in the ledger after a night whose reading was exactly on the limit, with no change on file: the cause is not on file. Proposal: for the data engineer, the records do not show the first bad run or its cause: look into it before acting.
 - `DTI-403`: Stock movements with no site on every run of the log: the first bad run is earlier than the log, and the cause is not on file. Proposal: for the data engineer, the records do not show the first bad run or its cause: look into it before acting.
 - `DTI-404`: Service visits loading a fifth of their rows after a filter was added to the model, with a dashboard that has no owner: owner missing. Proposal: for the data engineer, act on the incident, and for the data governance lead, name the owner that is missing.

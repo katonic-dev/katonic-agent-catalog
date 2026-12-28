@@ -239,3 +239,13 @@ def test_pa_the_code_steps_as_pasted_give_what_step_py_gives(client, as_json, se
     saved = save(client, checks_path(args["request_id"]), args, "request_id")
     reply = run(pasted(files["3"], sent, {"get_authorisation_check": case, "save_authorisation_check": saved}, as_json))
     assert reply == s.render_reply(case, saved)
+
+def test_pa_a_request_that_is_with_the_payer_ends_the_run_with_nothing_saved(client):
+    r = client.post("/revenue/authorisation-requests/PA-8101/send", headers=H, json={"sent_by": "STF-9901"})
+    assert r.status_code == 200, r.text
+    said = stopped(step(PA).checked_read, read(client, case_path("PA-8101")), "PA-8101")
+    assert said.startswith("PA-8101 was sent to Harbourline Health Insurance (ORG-502) on 30 Nov 2026 by STF-9901 Casper Winlow")
+    assert said.endswith("There is nothing to check before sending. Nothing was saved.")
+    client.post("/admin/simulate/payer-reply", headers=H)
+    *_, args, saved, reply = pa_run(client, message("PA-8101"))
+    assert args["proposal"] == "for the authorisation officer, not needed"

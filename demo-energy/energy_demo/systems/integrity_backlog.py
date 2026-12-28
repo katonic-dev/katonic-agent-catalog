@@ -12,6 +12,7 @@ from __future__ import annotations
 from ..common import listing, reg
 from ..seed_common import days_between, long_date
 from ..seed_integrity_backlog import ELEMENT_GROUPS
+from .integrity_deferrals import deferrals_of
 from .shared import Check, measure, num, plural, register_check
 
 SILENT = "for the maintenance manager, the backlog rules are silent"
@@ -34,8 +35,8 @@ def standing_of(w: dict, cut: str) -> tuple[str, str]:
     if due >= cut:
         on = ", the last day of the week, and is not overdue" if due == cut else ""
         return "within plan", f"{w['id']} ({w['description']}, {hours(w['estimated_hours'])}) is due on {long_date(due)}{on}"
-    f = w["deferral"]
-    if f and f["approved_on"] <= cut:
+    f = next((x for x in reversed(deferrals_of(w)) if x["approved_on"] <= cut), None)  # the latest approved by the end of the week
+    if f:
         if f["deferred_to"] >= cut:
             return "deferred", (f"{w['id']} ({w['description']}, {hours(w['estimated_hours'])}), due on {long_date(due)}, is "
                                 f"deferred to {long_date(f['deferred_to'])} under {f['deferral']}")
@@ -109,7 +110,8 @@ def register(app, ctx) -> None:
 
     @reg(app, "get", "/work-orders", "list_work_orders", "List the maintenance work orders",
          "List the maintenance work orders, each with its installation, equipment, whether it is on a safety-critical "
-         "element and its element group, its estimated hours, due date, any approved deferral and the day it was completed.")
+         "element and its element group, its estimated hours, due date, any approved deferral (the latest; the ones before it, "
+         "where there are any, are earlier_deferrals) and the day it was completed.")
     def list_work_orders():
         return listing(list(st.data["in_work_orders"].values()))
 

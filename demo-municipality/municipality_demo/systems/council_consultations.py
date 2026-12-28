@@ -15,6 +15,7 @@ from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import days_between, long_date
+from .given_text import DraftedBy, NeededText
 from .licensing_shared import clean_proposal, received_only
 from .review_shared import plural
 
@@ -26,7 +27,7 @@ PROPOSAL = Literal["for the engagement lead, the summary is ready to report",
 
 
 class ThemeRow(ForgivingModel):
-    theme: str = Field(..., min_length=1, description="A theme by its id and words, or: On no theme; or: Received after the close.")
+    theme: NeededText = Field(..., description="A theme by its id and words, or: On no theme; or: Received after the close.")
     count: int = Field(..., ge=0, description="How many counted responses raise the theme.")
     responses: str = Field("-", description="The responses by id, separated by commas. A hyphen when there is none.")
     example: str = Field("-", description="One whole sentence of the first response that raises the theme, in quotation "
@@ -42,7 +43,7 @@ class ConsultationSummary(ForgivingModel):
         "the counts; for the engagement lead, the summary is ready to report. Send the words without the word Proposal in "
         "front."))
     summary: str = Field("", description="The few lines of summary for the engagement lead. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod

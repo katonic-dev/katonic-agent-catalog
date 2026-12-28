@@ -1,5 +1,5 @@
 """Seed of the renewal part of the assets system: the renewal rules IT-RN-1 to IT-RN-5, the software products SWP-7 to
-SWP-12 bought for one team each, their seats, and the software renewals RNW-8501 to RNW-8506.
+SWP-12 bought for one team each, their seats, and the software renewals RNW-8501 to RNW-8510.
 
 A software renewal is raised by the assets system when a product's yearly term nears its end. It carries the day the
 term ends, the vendor's notice date (the last day the seats can be lowered for the new term), the vendor's price for the
@@ -81,6 +81,10 @@ RENEWALS = [
     ("RNW-8504", "SWP-10", 40, 10, 150.0, 10),
     ("RNW-8505", "SWP-11", 25, -5, 38.0, None),
     ("RNW-8506", "SWP-12", 30, 0, 220.0, None),
+    ("RNW-8507", "SWP-7", 61, 31, 60.0, None),
+    ("RNW-8508", "SWP-7", 61, 31, 66.0, None),
+    ("RNW-8509", "SWP-12", 30, -1, 220.0, None),
+    ("RNW-8510", "SWP-12", 30, 0, 220.0, None),
 ]
 ARRIVAL_PRODUCTS = ["SWP-8", "SWP-7", "SWP-12"]
 

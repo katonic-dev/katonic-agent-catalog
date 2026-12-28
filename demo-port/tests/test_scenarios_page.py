@@ -9,6 +9,7 @@ from scenario_cases import BUILT_AREAS, CASES  # each group adds its own case id
 ROOT = Path(__file__).resolve().parent.parent
 AREA_FILES = [ROOT.parent / "logistics" / "spec" / name for name in BUILT_AREAS]
 CASE_ID = re.compile(r"\b(?:VC-51\d{2}|DGD-52\d{2}|DND-53\d{2}|DEC-61\d{2}|DOC-62\d{2}|FZM-63\d{2}|CG-\d{1,2}|SHP-71\d{2}|CIN-72\d{2}|POD-73\d{2}|DTY-74\d{2})\b")
+AGENTS_OF = {"terminal": "Six", "customs": "Five", "freight": "Seven"}
 
 
 def joiner():
@@ -45,3 +46,11 @@ def test_the_page_names_no_time_word_and_writes_no_bare_iso_date():
     for word in ("yesterday", "last week", "tomorrow", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"):
         assert not re.search(rf"\b{word}\b", text), word
     assert chr(0x2014) not in page(), "an em dash on the page"
+
+
+def test_each_system_gives_its_own_number_of_operations_and_its_agents(client):
+    for system in ("terminal", "customs", "freight"):
+        first = (ROOT / "scenarios" / f"{system}.md").read_text(encoding="utf-8").splitlines()[2]
+        held = sum(len(item) for item in client.get(f"/{system}/openapi.json").json()["paths"].values())
+        assert first.endswith(f" {held} operations."), system
+        assert f"{AGENTS_OF[system]} agents work here" in first, system

@@ -1,10 +1,12 @@
 """Seed of the grants part of the data warehouse: the recertification rules DT-RA-1 to DT-RA-4, the grants of read
 access on restricted and personal tables (DTGR-*: each with its holder, the department the holder was in when it was
-granted, when it was granted and when it was last used) and the recertifications DTRT-501 to DTRT-503, one for each of
-three data owners.
+granted, when it was granted and when it was last used) and the recertifications DTRT-501 to DTRT-504, one for each of
+four data owners.
 
 The holder's department now is the company register's. Sensitive Data Access Recertification reads one
 recertification with each grant on the owner's sensitive tables measured: in use, unused for 90 days, or role changed.
+DTRT-504 and its grants DTGR-10 to DTGR-14 are the ones a named member of staff decides on
+(systems/warehouse_decisions.py).
 """
 
 from __future__ import annotations
@@ -35,9 +37,14 @@ GRANTS = [
     ("DTGR-7", "EMP-3040", "DTT-13", "DEP-20", 220, 5),
     ("DTGR-8", "EMP-3017", "DTT-22", "DEP-12", 500, 3),
     ("DTGR-9", "EMP-3016", "DTT-22", "DEP-12", 160, 20),
+    ("DTGR-10", "EMP-3044", "DTT-24", "DEP-21", 150, 4),
+    ("DTGR-11", "EMP-3039", "DTT-24", "DEP-20", 170, 90),
+    ("DTGR-12", "EMP-3034", "DTT-24", "DEP-21", 175, 8),
+    ("DTGR-13", "EMP-3016", "DTT-24", "DEP-20", 120, 6),
+    ("DTGR-14", "EMP-3043", "DTT-24", "DEP-21", 160, 2),
 ]
 STATUS = "open, awaiting the data owner"
-RECERTIFICATIONS = [("DTRT-501", "EMP-3151"), ("DTRT-502", "EMP-3350"), ("DTRT-503", "EMP-3015")]
+RECERTIFICATIONS = [("DTRT-501", "EMP-3151"), ("DTRT-502", "EMP-3350"), ("DTRT-503", "EMP-3015"), ("DTRT-504", "EMP-3043")]
 
 
 def build(today: date) -> dict:
@@ -59,8 +66,8 @@ def counts(d: dict) -> dict:
 def _arrive(store, n: int):
     """A new recertification for the finance data owner, a copy of DTRT-501."""
     rid = f"DTRT-{901 + n}"
-    source = store.data["wh_recertifications"]["DTRT-501"]
-    store.data["wh_recertifications"][rid] = {**{k: v for k, v in source.items() if not k.endswith("_drafts")},
+    source = build(store.settings.company_today)["wh_recertifications"]["DTRT-501"]  # as at the start, undecided
+    store.data["wh_recertifications"][rid] = {**source,
                                               "id": rid, "opened_at": at(store.settings.company_today, 0, "07:10")}
     return rid, f"An access recertification, {rid}, was opened. It awaits the data owner."
 

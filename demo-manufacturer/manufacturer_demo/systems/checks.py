@@ -86,9 +86,16 @@ def draft_models(prefix: str, marks: tuple, proposals: tuple, point_help: str, r
     def _proposal(cls, value):
         return clean_choice(value, proposals)
 
+    def _trimmed(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+    def _author(cls, value):
+        return (value.strip() or "agent") if isinstance(value, str) else value
+
     row = create_model(
         f"{prefix}Row", __base__=ForgivingModel,
-        __validators__={"_mark_as_written": field_validator("mark", mode="before")(_mark)},
+        __validators__={"_mark_as_written": field_validator("mark", mode="before")(_mark),
+                        "_text_trimmed": field_validator("point", "what_the_records_show", mode="before")(_trimmed)},
         point=(str, Field(..., min_length=1, description=point_help)),
         what_the_records_show=(str, Field(..., min_length=1, description=(
             "What the records show, in one line, with the dates, quantities and figures as the system gave them. Where "
@@ -100,7 +107,8 @@ def draft_models(prefix: str, marks: tuple, proposals: tuple, point_help: str, r
     )
     body = create_model(
         f"{prefix}Draft", __base__=ForgivingModel,
-        __validators__={"_proposal_as_written": field_validator("proposal", mode="before")(_proposal)},
+        __validators__={"_proposal_as_written": field_validator("proposal", mode="before")(_proposal),
+                        "_author_trimmed": field_validator("drafted_by", mode="before")(_author)},
         rows=(list[row], Field(..., min_length=1, description="One row for each row the system gives, in its order.")),
         proposal=(Literal[proposals], Field(..., description=proposal_help + " Send the words without the word Proposal "
                                                                             "in front.")),

@@ -52,7 +52,7 @@ def install(app, ctx: Ctx):
             if hits:
                 scored.append((-hits, n, page))
         found = [page for _, _, page in sorted(scored, key=lambda x: (x[0], x[1]))]
-        return listing(found, sentence=(f"{len(found)} pages match." if found else
+        return listing(found, sentence=("1 page matches." if len(found) == 1 else f"{len(found)} pages match." if found else
                                         "No IT help page matches those words."))
 
     page_p = Path(..., description="The page's id, for example ITP-3 or HOW-2.")

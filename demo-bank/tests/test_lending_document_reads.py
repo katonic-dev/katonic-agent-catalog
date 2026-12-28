@@ -167,3 +167,12 @@ def test_each_right_answer_stands_in_the_documents(client, lid):
         assert did in held and any(line.startswith("%s. " % clause.split("(")[0]) for line in held[did].splitlines())
     if right["instruction"]:
         assert right["instruction"] == ("DOC-901602", INSTRUCTION_9016) and INSTRUCTION_9016 in held["DOC-901602"]
+
+
+def test_an_amount_too_large_and_a_field_the_sums_do_not_have_are_refused(client):
+    path = "/lending/loans/LN-9015/figures"
+    r = client.post(path, headers=H, json={"instalments": [{"document_id": "DOC-901502", "row": "Instalment 1", "amount": 1e30}]})
+    assert r.status_code == 422 and "Instalment 1 of DOC-901502 is 1e+30" in r.json()["detail"]
+    r = client.post(path, headers=H, json={"requested_by": "x"})
+    assert r.status_code == 422 and "requested_by" in r.json()["detail"]
+    assert client.post(path, headers=H).status_code == 200

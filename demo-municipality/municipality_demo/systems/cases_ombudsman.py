@@ -32,6 +32,7 @@ from ..seed_cases_complaints import STAGE_1_DAYS, STAGE_2_DAYS
 from ..seed_common import long_date, working_days_after
 from .case_files import drafts_left_out, part
 from .cases_information import read_date
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal, join
 from .review_shared import plural
 
@@ -58,15 +59,15 @@ def _plain(text) -> str:
 
 def _quote_in(texts: list[str], quote: str) -> bool:
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in _plain(t) for t in texts)
+    return says_something(bare) and any(bare in _plain(t) for t in texts)
 
 
 class PackRow(ForgivingModel):
-    part: str = Field(..., min_length=1, description=(
+    part: NeededText = Field(..., description=(
         "The part of the pack the row is about: The enquiry; Stage 1 (CH-1); Stage 2 (CH-2); Chronology 1, 2 and on; "
         "Document asked for 1, 2 and on; Pages that disagree; Words aimed at a reader; Point 1, sentence 1 and on; "
         "Question 1 and on."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., description=(
         "What the records show for the part, in one line, with the figures and dates as the system gave them."))
     source: str = Field("-", description="The record the fact comes from, by id: the enquiry, a document of the file "
                                          "(D1, D2 and on), a rule. A hyphen when there is none.")
@@ -84,7 +85,7 @@ class PackDraft(ForgivingModel):
         "stage answered late; otherwise ready to check. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the complaints manager. May be left empty.")
     response_text: str = Field("", description="The authority's account, point by point, as drafted. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -241,7 +242,7 @@ def register(app, ctx: Ctx) -> None:
             if e["id"] in row.source.upper():
                 places += e.get("letter", {}).get("paragraphs", [])
             for q in row.quotes:
-                if _plain(q).strip(QUOTE_ENDS) and not _quote_in(places, q):
+                if _plain(q) and not _quote_in(places, q):
                     faults.append(f"the words of row {n} are not in a document it names: {_plain(q)!r}")
         if faults:
             raise HTTPException(422, "The pack draft is not saved: " + "; ".join(faults) + ". Nothing was saved.")

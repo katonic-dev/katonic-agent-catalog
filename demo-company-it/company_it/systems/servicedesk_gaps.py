@@ -9,15 +9,12 @@ the last 30 days and says whether the help pages already hold a page on the topi
 a page or writes to anyone.
 """
 
-import ast
-import json
-
-from fastapi import HTTPException, Path, Query
+from fastapi import Path, Query
 
 from ..common import Ctx, listing, not_found, reg
 from ..seed_common import days_between, long_date
 from ..seed_servicedesk_gaps import GAP_DAYS, GAP_QUESTIONS, SET
-from .servicedesk_triage import _text
+from .servicedesk_picks import LONGEST_QUOTE, _text, not_shown, picks_of
 from .shared import draft_operations, measure, plural, received_only, worked
 
 MARKS = ("proposed", "check the words", "not a choice", "none fits", "calls for a page", "too few", "no page",
@@ -32,7 +29,6 @@ PROPOSALS = ("for the knowledge manager, a pick is missing or not one of the que
              "for the knowledge manager, check the report and decide whether a how-to page is written")
 DRAFTS = {"report_drafts": "knowledge_gap_reports"}
 NONE = "none"
-LONGEST_QUOTE = 200
 ITEMS = ("question", "answer")
 RULE_OF = {"question": ("IT-KG-1", "The question", "the question people ask"),
            "answer": ("IT-KG-2", "The answer", "the answer")}
@@ -63,22 +59,6 @@ def install(app, ctx: Ctx):
         return {"knowledge_gap": r["id"], "topic": r["topic"],
                 "items": [{"item": i, "ask": ASKS[i], "choices": asked} for i in ITEMS]}
 
-    def parsed(answer: str) -> list:
-        try:
-            value = json.loads(answer)
-        except ValueError:
-            # A workflow builder may send the JSON answer as Python writes it (single quotes, True, None).
-            # Only literal values are read, so nothing in the answer is run.
-            try:
-                value = ast.literal_eval(answer)
-            except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
-                value = None
-        picks = value.get("picks") if isinstance(value, dict) else None
-        if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
-            raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "
-                                     "was measured and nothing was saved.")
-        return picks
-
     def pick_measure(r: dict, item: str, picks: list) -> dict:
         rule, title, words = RULE_OF[item]
         asked = {q["question"]: q for q in r["questions"]}
@@ -99,10 +79,11 @@ def install(app, ctx: Ctx):
                                                         f"{count} of {r['id']}.", r["id"])
         source = f"{r['id']} {q['question']}"
         closed = long_date(q["closed_on"])
-        if not _text(quote) or len(quote) > LONGEST_QUOTE or _text(quote) not in _text(q["text"]):
+        fault = not_shown(quote, q["text"], "that question does not hold those words")
+        if fault:
             said = f'from the words "{quote[:LONGEST_QUOTE]}"' if quote else "with no words of it"
             return measure(rule, title, "check the words", f"The answer picks {q['question']} of {closed}, {said}, and "
-                                                           "that question does not hold those words.", source)
+                                                           f"{fault}.", source)
         return measure(rule, title, "proposed", f'{q["question"]} of {closed}: "{quote}".', source,
                        question=q["question"], quote=quote)
 
@@ -128,7 +109,7 @@ def install(app, ctx: Ctx):
                        page["id"], page=page["id"])
 
     def whole(r: dict, answer: str) -> dict:
-        picks = parsed(answer)
+        picks = picks_of(answer)
         rows = [pick_measure(r, item, picks) for item in ITEMS] + [count_measure(r), page_measure(r)]
         facts = [("topic", r["topic"]), ("found by the gap scan", long_date(r["found_on"])),
                  ("questions", str(len(r["questions"])))]
@@ -166,7 +147,8 @@ def install(app, ctx: Ctx):
          "scan, questions); and measures, one for each gap rule IT-KG-1 to IT-KG-4 in order, each with a standing in "
          "the words of the marks (proposed, check the words, not a choice, none fits, calls for a page, too few, no "
          "page, page exists), a sentence, a source and the facts. A pick is proposed only when it is one of the gap's "
-         "questions and its words stand in that question. The 30 days are counted back from the day of the review. "
+         "questions and its words stand in that question, as whole words with "
+         "three letters or figures or more. The 30 days are counted back from the day of the review. "
          "The read changes nothing. An answer that is not one JSON object with a list of picks answers 422. An id the "
          "system does not hold answers 404 with the id written out.")
     def get_gap_review(gap_id: str = gid_p,

@@ -25,6 +25,7 @@ from ..seed_licensing_permits import (COMMENT_WORKING_DAYS, HERITAGE_HEIGHT_M, H
                                       PARKING_SQM_PER_SPACE, RULE_MATTERS, STRUCTURAL_WORK, ZONE_LIMITS,
                                       permit_document_of, permit_documents_of, permit_objection_of, permit_objections_of)
 from ..seed_registry import name_of, premises_of
+from .given_text import DraftedBy, Figure, NeededText, quoted_in
 from .licensing_shared import clean_proposal, diff, fig, flat, join, one_place, received_only, words
 
 DRAFTS = {"review_drafts": "building_permit_reviews"}
@@ -46,16 +47,16 @@ class Quote(ForgivingModel):
 
 
 class SummarySentence(ForgivingModel):
-    sentence: str = Field(..., min_length=1, description="One sentence of the opening summary of the review.")
+    sentence: NeededText = Field(..., description="One sentence of the opening summary of the review.")
     rests_on: list[str] = Field(default_factory=list, description=(
         "The ids the sentence rests on: rule rows (BR-1 to BR-9), matters of the objections (M-1 and up), figures of "
         "the drawings (F-1 to F-7) or records of the application."))
 
 
 class Matter(ForgivingModel):
-    matter_id: str = Field(..., min_length=1, description="The matter's number in the review, for example M-1.")
+    matter_id: NeededText = Field(..., description="The matter's number in the review, for example M-1.")
     objection_id: str = Field(..., min_length=1, description="The objection that raises it, for example BPO-5301-1.")
-    matter: str = Field(..., min_length=1, description="The matter in a few plain words.")
+    matter: NeededText = Field(..., description="The matter in a few plain words.")
     quote: str = Field(..., min_length=1, description="The objector's words that raise it, copied exactly from the objection.")
     covered: COVERED = Field(..., description=(
         "covered when a building rule covers the matter (name the rule); not covered when the building rules do not "
@@ -67,9 +68,9 @@ class Matter(ForgivingModel):
 
 
 class ReviewRow(ForgivingModel):
-    rule: str = Field(..., min_length=1, description=(
+    rule: NeededText = Field(..., description=(
         "The rule the row is about, its id and a few words, for example: BR-1 plot coverage."))
-    what_the_drawings_show: str = Field(..., min_length=1, description=(
+    what_the_drawings_show: NeededText = Field(..., description=(
         "What the drawings or the application show for the rule, in one line, with the figures as given. Where nothing was "
         "found, say so in plain words."))
     worked_out: str = Field("-", description="The system's working for the rule, with its figures, for example: 63.0% "
@@ -102,7 +103,7 @@ class PermitReview(ForgivingModel):
     questions_for_the_applicant: list[str] = Field(default_factory=list, description=(
         "Optional. The questions the building control officer may put to the applicant, where a document is missing "
         "or unclear."))
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -113,25 +114,25 @@ class PermitReview(ForgivingModel):
 class HeightRead(ForgivingModel):
     by: str = Field(..., min_length=1, description="Which record gives the height, for example: the drawings, or the "
                                                    "application form.")
-    height_m: float = Field(..., ge=0, description="The height in metres, as the record gives it.")
+    height_m: Figure = Field(..., ge=0, description="The height in metres, as the record gives it.")
 
 
 class WidthRead(ForgivingModel):
     what: str = Field(..., min_length=1, description="What the width is, as the sheet names it, for example: the east side "
                                                      "setback, or the house with its new garage.")
-    width_m: float = Field(..., ge=0, description="The width in metres, as the sheet gives it.")
+    width_m: Figure = Field(..., ge=0, description="The width in metres, as the sheet gives it.")
 
 
 class PermitFiguresAsked(ForgivingModel):
-    plot_area_sqm: float | None = Field(None, ge=0, description="The plot area read off the sheets, in square metres.")
-    footprint_sqm: float | None = Field(None, ge=0, description=(
+    plot_area_sqm: Figure | None = Field(None, ge=0, description="The plot area read off the sheets, in square metres.")
+    footprint_sqm: Figure | None = Field(None, ge=0, description=(
         "The footprint of every building on the plot after the work, read off the sheets, in square metres."))
     heights: list[HeightRead] = Field(default_factory=list, description=(
         "Each height a record gives: the drawings, the application form, a document, and so on."))
-    front_setback_m: float | None = Field(None, ge=0, description="The front setback read off the sheets, in metres.")
-    side_setback_m: float | None = Field(None, ge=0, description="The narrowest side setback read off the sheets, in metres.")
+    front_setback_m: Figure | None = Field(None, ge=0, description="The front setback read off the sheets, in metres.")
+    side_setback_m: Figure | None = Field(None, ge=0, description="The narrowest side setback read off the sheets, in metres.")
     parking_spaces_shown: int | None = Field(None, ge=0, description="The parking spaces the sheets show.")
-    plot_width_m: float | None = Field(None, ge=0, description=(
+    plot_width_m: Figure | None = Field(None, ge=0, description=(
         "The width of the plot where a sheet states it, in metres. Give it with the widths across the plot."))
     widths: list[WidthRead] = Field(default_factory=list, description=(
         "Each width across the plot the same sheet gives: the side setbacks and the building. The system adds them up "
@@ -522,7 +523,7 @@ def register(app, ctx: Ctx) -> None:
             src = q.source.strip().upper()
             if src not in texts:
                 return f"{q.source} is not a sheet, document or objection of {a['id']}"
-            if " ".join(q.words.split()).strip(" .,;:") not in texts[src]:
+            if not quoted_in(q.words, texts[src]):
                 return f"the words given for {src} are not in it"
             return None
 
@@ -531,7 +532,7 @@ def register(app, ctx: Ctx) -> None:
             oid = m.objection_id.strip().upper()
             if oid not in objections:
                 wrong.append(f"{m.objection_id} is not an objection to {a['id']}")
-            elif " ".join(m.quote.split()).strip(" .,;:") not in objections[oid]:
+            elif not quoted_in(m.quote, objections[oid]):
                 wrong.append(f"the words given for {m.matter_id} are not in {oid}")
             wrong += [fault(q) for q in m.drawings]
         wrong = [w for w in wrong if w]
@@ -721,7 +722,7 @@ def register(app, ctx: Ctx) -> None:
 
         if prem is None:
             coverage = {"coverage_percent": None, "limit_percent": None, "margin_points": None, "sentence": none_held}
-        elif body.plot_area_sqm and body.footprint_sqm is not None:
+        elif one_place(body.plot_area_sqm or 0) and body.footprint_sqm is not None:
             cov = one_place(Decimal(str(body.footprint_sqm)) / Decimal(str(body.plot_area_sqm)) * 100)
             limit = lim["coverage_percent"]
             margin = diff(limit, cov)

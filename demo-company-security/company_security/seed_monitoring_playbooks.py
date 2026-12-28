@@ -1,5 +1,5 @@
 """Seed of the playbook part of security monitoring: the playbooks SEPB-1 to SEPB-4, one for each type of alert, and the
-cases SEC-6201 to SEC-6204 the analysts work.
+cases SEC-6201 to SEC-6206 the analysts work.
 
 A playbook names the evidence a case of its alert type must hold, each item with a code, and for some items the time
 after the alert by which it must be collected, and the response steps the analyst takes. A case holds one alert, its
@@ -13,6 +13,7 @@ from datetime import date
 
 from .seed_common import at
 
+THE_ALERT = "The endpoint alert"  # the one piece of evidence that is the alert itself: a case opened on an alert holds it
 # playbook, alert type, evidence (code, what, minutes after the alert by which it is collected or None), steps
 PLAYBOOKS = [
     ("SEPB-1", "suspicious sign-in", [
@@ -32,7 +33,7 @@ PLAYBOOKS = [
       ("S2", "Check the clicking account's sign-ins after the click with the account holder"),
       ("S3", "Record the recipients and the outcome on the case")]),
     ("SEPB-3", "malware on a host", [
-        ("E1", "The endpoint alert", None),
+        ("E1", THE_ALERT, None),
         ("E2", "The process tree of the host around the alert", None),
         ("E3", "A memory image of the host", 240),
         ("E4", "The host's owner and its criticality", None)],
@@ -57,13 +58,16 @@ CASES = [
     ("SEC-6202", "SEA-7241", "SEPB-3", "EMP-3713", (0, "07:50"), [
         ("E1", "SEA-7241", 0, "07:50"), ("E2", "SEVT-7341, process tree attached to the case", 0, "08:15"),
         ("E3", "memory image of QA-LT-02 attached to the case", 0, "11:43"),
-        ("E4", "QA-LT-02, owner Arlo Fennimore (EMP-3029), criticality low", 0, "08:20")]),
+        ("E4", "QA-LT-02, owner Arlo Fennimore (EMP-3029), criticality normal", 0, "08:20")]),
     ("SEC-6203", "SEA-7202", "SEPB-1", "EMP-3702", (3, "08:25"), [
         ("E1", "sign-in records of EMP-3004 attached to the case", 3, "08:30"), ("E2", "SEVT-7303", 3, "08:32"),
         ("E3", "SEVT-7302, address 198.51.100.23, device not known to the company", 3, "08:33"),
         ("E4", "answer of the account holder by phone: the sign-in was not theirs", 2, "14:10")]),
     ("SEC-6204", "SEA-7201", "SEPB-2", "EMP-3703", (3, "08:15"), [
         ("E1", "the mail as text attached to the case", 3, "08:40"), ("E2", "SEVT-7301", 3, "08:41")]),
+    ("SEC-6205", "SEA-7266", "SEPB-3", "EMP-3702", (6, "16:20"), [
+        ("E1", "SEA-7266", 6, "16:20"), ("E4", "DC-01, owner Kit Sandercock (EMP-3018), criticality critical", 6, "16:40")]),
+    ("SEC-6206", "SEA-7267", "SEPB-3", "EMP-3713", (6, "10:20"), [("E1", "SEA-7267", 6, "10:20")]),
 ]
 STATUS = "open, with the analyst"
 

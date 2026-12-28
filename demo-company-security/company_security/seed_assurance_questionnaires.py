@@ -1,6 +1,6 @@
 """Seed of the questionnaire part of security assurance: the questionnaire rules SE-QQ-1 to SE-QQ-4, the policy reviews
 SEPD-1 and up, the certificates SECT-1 and up, the approved answers SEAN-101 and up, and the customer questionnaires
-SEQN-401 to SEQN-403.
+SEQN-401 to SEQN-405.
 
 A customer's security questionnaire asks one question in each of four areas: access control, encryption, incident
 response and certification, in the customer's own words. An approved answer is the company's word on one area, with the
@@ -75,6 +75,17 @@ QUESTIONNAIRES = [
         "encryption": "Is data encrypted in transit and at rest?",
         "incident response": "Do you keep a record of every security incident for seven years?",
         "certification": "Please name the security certificate your company holds and its issuing body."}),
+    # the records the changes are tried on (scenarios/assurance-decisions.md)
+    ("SEQN-404", "Larkfield Stores", 4, 5, {
+        "access control": "How often do you review administrator rights?",
+        "encryption": "Is customer data encrypted at rest and in transit?",
+        "incident response": "Within how many hours is a customer told of an incident?",
+        "certification": "Do you hold an information security certificate?"}),
+    ("SEQN-405", "Mossdale Clinics", 4, 5, {
+        "access control": "How often do you review administrator rights?",
+        "encryption": "Is customer data encrypted at rest and in transit?",
+        "incident response": "Within how many hours is a customer told of an incident?",
+        "certification": "Is your cloud hosting covered by an independent report?"}),
 ]
 STATUS = "received, answers to draft"
 

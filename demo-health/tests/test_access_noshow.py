@@ -56,6 +56,12 @@ def test_the_child_and_the_threshold_on_their_facts(client):
     assert "The patient is 11, under 16, so never at the discharge threshold" in rows[1]["sentence"]
 
 
+def test_the_last_week_of_the_calendar_is_a_404(client):
+    for path in ("no-show-review", "no-show-reviews"):
+        b = get(client, f"/outpatient-weeks/9999-12-31/{path}", 404)
+        assert "holds no outpatient clinic in the week of 27 Dec 9999 to 31 Dec 9999." in b["detail"]
+
+
 def test_a_week_with_no_clinic_or_no_date_is_a_404(client):
     b = get(client, "/outpatient-weeks/2027-01-06/no-show-review", 404)
     assert b["detail"] == ("No outpatient week with id 2027-01-04. The access system holds no outpatient clinic in the week of "

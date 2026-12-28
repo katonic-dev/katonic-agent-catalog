@@ -22,10 +22,12 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 
 ## Things to know
 
-- The university has a pinned date and no clock. Every date and time in the data is built from `UNI_TODAY`; the right answers are written for `2026-11-30`.
+- The university has a pinned date and no clock. Every date and time in the data is built from `UNI_TODAY`, and so are the month, the term and the academic year of a record; the student handbook and the entry years of the outcome reports read the same on any date. The right answers are written for `2026-11-30`.
 - The system does the sums: ages, percentages, hours, days, working days, amounts and differences are returned as figures, each with a sentence where a rule turns on it.
 - Each agent reads one whole case in one read. What the system worked out sits under `added_by_the_university`: the facts the reply opens with, and one measure for each rule or item with a standing in the words of the agent's marks, a sentence and a source.
-- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else. There is no operation that admits, penalises, awards, grants, pays or decides.
+- A saved draft is not part of a record's read: the read gives only `drafts_on_file`, and a separate read lists the drafts. A draft changes nothing else.
+- What a person decides is a change, made in the name of a member of staff given by staff id: an extension, a module registration, a report to the immigration authority and a changed mark; a conditional offer and transfer credit; the move of a timetable event, the publication of a timetable and the booking of an exam; a payment, a credit and a reversal on a fee account, a reply to a finance enquiry and the settlement of a withdrawal. The register gives the person's role, and the decision rules of the system (RDR, ADR, TDR and FDR) say who decides and what stops a change. A refusal by a rule gives the reason and ends by saying that nothing was done; a missing field or an id the system does not hold answers in the general form, with `applied` false. A refusal of either kind changes nothing.
+- No agent of the pack holds a change: an agent saves a draft at most, and the member of staff decides. No operation admits an applicant, awards a scholarship, penalises a student, assesses a safeguarding concern or pays money out.
 - The register (schools, programmes, courses, staff, students) is fixed: every other system reads it and none changes it.
 
 {things}

@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import json
-from datetime import date, timedelta
+from datetime import date
 from typing import Literal
 
 from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..fields import FiniteNumber, NameOrAgent, PartyName, PersonName, PlainText, shows_a_name
 from ..store import now_iso
-from . import onboarding_reads, onboarding_review_reads, onboarding_shares
+from . import onboarding_reads, onboarding_referrals, onboarding_review_reads, onboarding_shares
+from .authority import find_staff, require, signed, wrote
+from .onboarding_referrals import review_matches, waiting_for_compliance
 
 KEY = "onboarding"
 TITLE = "Onboarding and customer reviews"
@@ -43,9 +46,9 @@ class ScreeningResult(BaseModel):
 
 
 class ChainLink(BaseModel):
-    owner: str = Field(..., description="Name of the owner as written in a document.")
+    owner: PartyName = Field(..., description="Name of the owner as written in a document.")
     owner_type: Literal["person", "company"] = Field(..., description="Whether the owner is a person or a company.")
-    percent: float = Field(..., ge=0, le=100, description="Percent of the shares held.")
+    percent: FiniteNumber = Field(..., ge=0, le=100, description="Percent of the shares held.")
     country: str = Field("", description="Country of the owner as written in the document. Empty if no document gives it.")
     held_through: str = Field("", description="The company through which the share is held. Empty for a direct owner.")
     source_document_id: str = Field("", description="The document that shows this holding. Empty if none does.")
@@ -86,15 +89,15 @@ class FileDraft(BaseModel):
                                                                       "empty when the file has none.")
     questions_for_the_officer: list[str] = Field(default_factory=list, description="Questions the onboarding officer may put "
                                                                                    "to the applicant. Nothing is sent.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class DecisionBody(BaseModel):
     decision: Literal["approve", "decline", "ask_applicant"] = Field(
         ..., description="approve: open the account. decline: do not open it. ask_applicant: wait for the applicant to send what is missing.")
-    decided_by: str = Field(..., min_length=1, description="Name of the person who decides.")
-    note: str = Field("", description="Optional note with the reason.")
-    message_to_applicant: str = Field("", description="Optional text of what the applicant is told. For ask_applicant, say exactly what is needed.")
+    decided_by: PersonName = Field(..., description="Name of the person who decides.")
+    note: PlainText = Field("", description="Optional note with the reason.")
+    message_to_applicant: PlainText = Field("", description="Optional text of what the applicant is told. For ask_applicant, say exactly what is needed.")
 
 
 class FieldChange(BaseModel):
@@ -136,13 +139,20 @@ class ProfileDraft(BaseModel):
                                                                         "quotes. Leave it empty when the draft has none.")
     questions_for_the_reviewer: list[str] = Field(default_factory=list, description="Questions for the reviewer to put to "
                                                                                     "the customer or to check. Nothing is sent.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: NameOrAgent = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class CompleteBody(BaseModel):
-    signed_off_by: str = Field(..., min_length=1, description="Name of the person who signs off the review.")
-    rating_change_approved_by: str = Field("", description="Name of the person who approves a change of risk rating. Needed if the latest draft proposes a rating different from the current one.")
-    note: str = Field("", description="Optional note.")
+    signed_off_by: PersonName = Field(..., description="Name of the person who signs off the review.")
+    rating_change_approved_by: PlainText = Field("", description="Name of the person who approves a change of risk rating. Needed if the latest draft proposes a rating different from the current one, and never the person who signs off.")
+    match_cleared_in_compliance: PlainText = Field("", description="The Head of Compliance, by name or staff id as list_bank_staff gives it, who decided that a watchlist match is not the same person. Needed when the bank finds a match in the review's records.")
+    match_cleared_reason: PlainText = Field("", description="Why the customer or the owner is not the person on the watchlist, in a sentence. Needed with match_cleared_in_compliance.")
+    note: PlainText = Field("", description="Optional note.")
+
+
+def a_year_after(day: date) -> date:
+    """The same day of the next year, and 28 February for 29 February."""
+    return day.replace(year=day.year + 1, day=28 if (day.month, day.day) == (2, 29) else day.day)
 
 
 def build(ctx: Ctx):
@@ -166,6 +176,12 @@ def build(ctx: Ctx):
         if not r:
             raise not_found("review", i, "Use list_kyc_reviews to find ids.")
         return r
+
+    def one_person(a, b):
+        """Whether two names are one person: the same letters, or the same person of the register, with or without a title."""
+        staff = [next((p for p in d()["bank_staff"].values() if wrote(p, x)), None) for x in (a, b)]
+        same = {"name": a, "staff_id": a}
+        return bool(staff[0] and staff[0] is staff[1]) or bool(find_staff({"bank_staff": {"x": same}}, b))
 
     def bank_date():
         return ctx.settings.bank_today.isoformat()
@@ -199,7 +215,8 @@ def build(ctx: Ctx):
     @reg(app, "get", "/applications/{application_id}", "get_onboarding_application", "Get one application in full",
          "Read one application: the details exactly as typed on the form, the documents received (read each with "
          "get_onboarding_document), a checklist of the documents the bank requires for this kind of customer marked received or missing, "
-         "the checks the bank requires, any earlier saved files and the decision if one was made. read_on is the bank's date today, the date of "
+         "the checks the bank requires, any earlier saved files, the decision if one was made and compliance_decisions, what Compliance decided "
+         "on a watchlist match. read_on is the bank's date today, the date of "
          "this reading: count the age of a document to it, never to any other clock. Each document listed carries document_date (the date the "
          "document itself carries: issued, dated or signed) and age_days_at_bank_date, its age in whole days at the bank's date. Compare the form "
          "with every document yourself: nothing here has done it for you.")
@@ -209,7 +226,7 @@ def build(ctx: Ctx):
         req = d()["onb_requirements"]["kinds"][a["kind"]]
         checklist = [{"type": r["type"], "label": r["label"], "received": r["type"] in got, "document_id": got.get(r["type"], "")}
                      for r in req["documents"]]
-        return {**a, "read_on": bank_date(), "documents_received": doc_summaries("onb_documents", application_id), "required_documents": checklist,
+        return {"compliance_decisions": [], **a, "read_on": bank_date(), "documents_received": doc_summaries("onb_documents", application_id), "required_documents": checklist,
                 "required_checks": req["checks"], "bank_rules": d()["onb_requirements"]["bank_rules"]}
 
     @reg(app, "get", "/applications/{application_id}/documents", "list_onboarding_documents", "List an application's documents",
@@ -273,7 +290,11 @@ def build(ctx: Ctx):
     @reg(app, "post", "/applications/{application_id}/decision", "decide_onboarding_application", "Decide an application (change)",
          "Decide an application: approve (open the account), decline, or ask_applicant (wait for what the applicant must send). This is a change "
          "and needs the name of the person who decides. Refused with 409 if the application is already approved or declined, or already waiting "
-         "for the applicant. A strong watchlist match is not decided here: it is referred to Compliance.")
+         "for the applicant. A strong watchlist match is not decided here: it is referred to Compliance, which decides it with "
+         "decide_compliance_referral. Until Compliance has decided that it is not the same person, approve is refused with 409 when the latest "
+         "saved file gives strong_match or recommends refer_to_compliance, and, with or without a file, when the form or a document holds the "
+         "name or an alias of a watchlist entry with its date of birth, or its identity number, or when the applicant's own name is a near "
+         "spelling of one (a score of 90 or more, as screen_name gives it) and the date of birth and the nationality agree.")
     def decide_onboarding_application(body: DecisionBody, application_id: str = app_p):
         a = app_or_404(application_id)
         with st.lock:
@@ -281,6 +302,10 @@ def build(ctx: Ctx):
                 raise conflict(f"Application {application_id} is already {a['status']}. Nothing was changed.")
             if body.decision == "ask_applicant" and a["status"] == "awaiting_applicant":
                 raise conflict(f"Application {application_id} is already waiting for the applicant. Nothing was changed.")
+            waiting = waiting_for_compliance(d(), a) if body.decision == "approve" else ""
+            if waiting:
+                raise conflict(f"Application {application_id} has a strong watchlist match. {waiting}. It is not decided here: it is referred to "
+                               "Compliance under MTB-AUTH-08. Nothing was changed.")
             a["status"] = {"approve": "approved", "decline": "declined", "ask_applicant": "awaiting_applicant"}[body.decision]
             a["decision"] = {"decision": body.decision, "decided_by": body.decided_by, "note": body.note,
                              "message_to_applicant": body.message_to_applicant, "decided_at": now_iso(), "file_version": len(a["files"])}
@@ -360,8 +385,15 @@ def build(ctx: Ctx):
     @reg(app, "post", "/reviews/{review_id}/complete", "complete_kyc_review", "Complete a periodic review (change)",
          "Complete a review using the latest saved profile draft: the customer's address is updated if the draft changes it, the risk rating is "
          "set to the proposed one, and the next review is set one year ahead. This is a change and needs the name of the person who signs off. If "
-         "the proposed risk rating differs from the current one it also needs rating_change_approved_by. Refused with 409 if there is no draft, "
-         "if the approval for a rating change is missing, or if the review is already completed.")
+         "the proposed risk rating differs from the current one it also needs rating_change_approved_by, a second person. If the bank finds a "
+         "watchlist match in the review's records (the customer, the profile held or a fresh document holds the name or an alias of an entry with "
+         "its date of birth, or its identity number, or the customer's own name is a near spelling of one, a score of 90 or more, as "
+         "screen_name gives it, and the "
+         "date of birth and the nationality agree), it also needs match_cleared_in_compliance and match_cleared_reason: the Head of "
+         "Compliance, under MTB-AUTH-08, "
+         "says that it is not the same person. A match that is the same person is not completed here. Refused with 409 if there is no draft, if the approval for a "
+         "rating change is missing or is by the person who signs off, if a match is not cleared, if the person who clears it is not on the "
+         "register, is not the Head of Compliance or wrote the draft, or if the review is already completed.")
     def complete_kyc_review(body: CompleteBody, review_id: str = rev_p):
         r = rev_or_404(review_id)
         today = ctx.settings.bank_today
@@ -374,25 +406,40 @@ def build(ctx: Ctx):
             cust = d()["customers"][r["customer_id"]]
             old = cust["risk_rating"].split()[0].lower()
             changed = draft["proposed_risk_rating"] != old
-            if changed and not body.rating_change_approved_by.strip():
+            if changed and not shows_a_name(body.rating_change_approved_by):
                 raise conflict(f"The proposed risk rating ({draft['proposed_risk_rating']}) differs from the current one ({old}). "
                                "A change of risk rating needs rating_change_approved_by. Nothing was changed.")
+            if changed and one_person(body.signed_off_by, body.rating_change_approved_by):
+                raise conflict(f"{body.signed_off_by.strip()} signs off the review, and a change of risk rating ({old} to "
+                               f"{draft['proposed_risk_rating']}) is approved by a second person. Nothing was changed.")
+            found, cleared = review_matches(d(), r), None
+            if found and not (shows_a_name(body.match_cleared_in_compliance) and shows_a_name(body.match_cleared_reason)):
+                raise conflict(f"The records of review {review_id} match {', '.join(found)} by name and by date of birth or identity number. "
+                               "A strong watchlist match is referred to Compliance under MTB-AUTH-08, and the review is completed only with "
+                               "match_cleared_in_compliance and match_cleared_reason. Nothing was changed.")
+            if found:
+                person = require(d(), body.match_cleared_in_compliance, "MTB-AUTH-08", drafted_by=draft["drafted_by"])
+                cleared = {"decision": "not_the_same_person", "entry_ids": found, "reason": body.match_cleared_reason,
+                           **signed(st, person, "decided", "MTB-AUTH-08")}
             for ch in draft["changes"]:
                 if ch["field"] == "address":
                     cust["address"] = ch["new_value"]
             if changed:
                 cust["risk_rating"] = draft["proposed_risk_rating"]
-            cust["kyc_review_due"] = (today + timedelta(days=365)).isoformat()
+            cust["kyc_review_due"] = a_year_after(today).isoformat()
             r["status"] = "completed"
             r["last_review_date"] = today.isoformat()
             r["risk_rating"] = cust["risk_rating"]
             r["completion"] = {"signed_off_by": body.signed_off_by, "rating_change_approved_by": body.rating_change_approved_by,
                                "old_risk_rating": old, "new_risk_rating": draft["proposed_risk_rating"], "rating_changed": changed,
                                "note": body.note, "completed_at": now_iso(), "draft_version": draft["version"]}
+            if cleared:
+                r["completion"]["match_cleared"] = cleared
             st.save()
         return {"applied": True, "kind": "change", "review_id": review_id, "status": r["status"], "completion": r["completion"]}
 
     onboarding_reads.register(app, ctx)
     onboarding_review_reads.register(app, ctx)
     onboarding_shares.register(app, ctx)
+    onboarding_referrals.register(app, ctx)
     return app

@@ -50,6 +50,17 @@ def named_pages(test):
     return sorted(set(re.findall(r"\b(?:DTPL|DTSD|DTG)-\d+\b", text)))
 
 
+def test_a_search_says_how_many_pages_match(client):
+    said = {}
+    for words in {p["title"] for p in search(client, "data")} | {"grain", "steward", "retention"}:
+        answer = client.get("/catalogue/data-pages/search", params={"q": words}, headers=H).json()
+        said.setdefault(answer["count"], answer["summary"] if "summary" in answer else answer["sentence"])
+    for count, sentence in said.items():
+        assert sentence == ("1 page matches." if count == 1 else "%d pages match." % count if count else
+                            "No data page matches those words.")
+    assert 1 in said
+
+
 def test_every_page_a_test_names_is_served_whole(client):
     for test in TESTS:
         for ident in named_pages(test):

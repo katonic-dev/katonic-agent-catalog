@@ -8,6 +8,9 @@ none is confirmed, and does not apply at a station that coordinates no slots. A 
 inside it; a movement at the curfew's end is allowed. A connection holds with at least the home base's minimum
 connection time (exactly the minimum holds). The rotation is kept when the turnaround before the aircraft's next
 departure is at least the shortest planned for its kind; with no aircraft assigned it cannot be told.
+
+Nothing here decides a request, moves a flight or files a slot. The decision of a named member of staff is in
+ops_schedule_decide.
 """
 
 from __future__ import annotations
@@ -141,7 +144,7 @@ def whole(d: dict, c: dict, today: str) -> dict:
         "rows": rows,
         "standing_by_item": {r["item"]: r["standing"] for r in rows},
         "standings_sentence": tally(rows),
-        "note": "The system moves no flight and files no slot: the network planning manager decides."}}
+        "note": "This read moves no flight and files no slot: the network planning manager decides."}}
 
 
 def register(app, ctx: Ctx) -> None:
@@ -152,17 +155,20 @@ def register(app, ctx: Ctx) -> None:
 
     @reg(app, "get", "/schedule-changes", "list_schedule_changes", "List the schedule change requests",
          "List the schedule change requests network planning has raised: id, flight number, stations, the current and the "
-         "new departure time of day, and the days it runs. It reads only.")
+         "new departure time of day, the days it runs, and the decision (approved, rejected, or empty while it is open). It "
+         "reads only.")
     def list_schedule_changes():
-        items = [{k: c[k] for k in ("id", "flight_number", "origin", "destination", "current_departure", "new_departure",
-                                    "from_day", "to_day")} for c in d().get("op_schedule_changes", {}).values()]
+        items = [{**{k: c[k] for k in ("id", "flight_number", "origin", "destination", "current_departure", "new_departure",
+                                       "from_day", "to_day")},
+                  "decision": (c.get("decision") or {}).get("decision")} for c in d().get("op_schedule_changes", {}).values()]
         return listing(items, sentence=f"The operations system holds {plural(len(items), 'schedule change request')}.")
 
     @reg(app, "get", "/schedule-changes/{change_id}/review", "get_schedule_change_review",
          "Get a schedule change request with its constraints measured",
-         "Read one schedule change request for its review, in one call. First the request as network planning raised it. "
-         "Then, under added_by_the_system: a headline (the flight, the stations, the old and new departure, the new arrival "
-         "and the days), the reason given, and six rows, always in this order: the slot at the departure station, the slot "
+         "Read one schedule change request for its review, in one call. First the request as network planning raised it, "
+         "with the decision once one is recorded. Then, under added_by_the_system: a headline (the flight, "
+         "the stations, the old and new departure, the new arrival and the days), the reason given, and six rows, always in this "
+         "order: the slot at the departure station, the slot "
          "at the arrival station, the curfew at each, the connections at the home base and the aircraft rotation. Each has "
          "a standing (kept, broken, cannot tell, does not apply), a sentence, its source and the facts. A movement exactly "
          "at a curfew's end is allowed; a connection with exactly the minimum connection time holds. With no aircraft "

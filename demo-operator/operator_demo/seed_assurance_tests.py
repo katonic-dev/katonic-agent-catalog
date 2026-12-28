@@ -202,8 +202,14 @@ def add_to(data: dict, today: date) -> dict:
     return data
 
 
+def waits_for_approval(request: dict, tickets: dict) -> bool:
+    """A request waits until it is approved or its ticket is closed, cancelled or rejected: such a ticket does not move again."""
+    return (request.get("status") == "waiting for approval"
+            and tickets.get(request.get("ticket_id") or "", {}).get("status") not in ("closed", "cancelled", "rejected"))
+
+
 def counts(d: dict) -> dict:
     return {"service_tests": len(d.get("as_service_tests", {})),
             "requests_waiting_for_approval": sum(1 for r in d.get("as_fault_requests", {}).values()
-                                                 if r.get("status") == "waiting for approval"),
+                                                 if waits_for_approval(r, d.get("as_tickets", {}))),
             "fault_diagnoses_saved": sum(len(r.get("diagnosis_drafts", [])) for r in d.get("as_fault_diagnoses", {}).values())}

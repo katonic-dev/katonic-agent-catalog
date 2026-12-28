@@ -9,8 +9,10 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..decisions import DraftVersion, Text, applied, does_not_fit, latest_draft, real_day, refuse, who_and_when
 from ..seed_visits import STANDARDS
 from ..store import now_iso
+from . import MOST, PERIOD_RE, Drafter, Filled, is_date
 
 KEY = "stores"
 TITLE = "Stores"
@@ -19,9 +21,8 @@ LINE = ("The group's stores and restaurants: town, street, area, area manager an
         "notes saved on it, and colleagues' accounts of accidents and incidents with the report forms saved on them.")
 
 SITE_FIELDS = "site_id, name, kind (store or restaurant), format, town, street, area, area_manager, franchised and franchisee"
-PERIOD_RE = r"^\d{4}-(0[1-9]|1[0-2])$"
 STANDARD_RE = r"^BS-\d\.\d$"
-VISIT_ROW = "visit_id, site_id, site_name, town, date, time, area, area_manager, score, max_score, findings_on_checklist and reports"
+VISIT_ROW = "visit_id, site_id, site_name, town, date, time, area, area_manager, score, max_score, findings_on_checklist, reports and signed_on"
 
 
 class Finding(BaseModel):
@@ -29,32 +30,56 @@ class Finding(BaseModel):
                                                                 "as on the checklist, for example BS-3.2.")
     source: Literal["checklist", "notes"] = Field(..., description="Where the finding comes from: an item of the checklist "
                                                                    "scored below 2, or the area manager's notes.")
-    checklist_item: int = Field(0, ge=0, description="The item number on the checklist, when the source is checklist. 0 when "
+    checklist_item: int = Field(0, ge=0, le=MOST, description="The item number on the checklist, when the source is checklist. 0 when "
                                                      "the source is notes.")
-    what_was_found: str = Field(..., min_length=1, description="What the area manager found, in their own words or close to them.")
+    what_was_found: Filled = Field(..., min_length=1, description="What the area manager found, in their own words or close to them.")
 
 
 class VisitReport(BaseModel):
     findings: list[Finding] = Field(default_factory=list, description="One entry for each finding that rests on a standard. An "
                                     "empty list means the visit has none.")
-    to_clarify: list[str] = Field(default_factory=list, description="Each point in the notes that is too vague to tie to a "
+    to_clarify: list[Text] = Field(default_factory=list, description="Each point in the notes that is too vague to tie to a "
                                   "standard, in the area manager's own words. The area manager is asked what was meant.")
-    summary: str = Field("", description="A short summary in plain sentences. No action, no deadline and nothing about any "
+    summary: Text = Field("", description="A short summary in plain sentences. No action, no deadline and nothing about any "
                                          "colleague. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
+
+
+class VisitAction(BaseModel):
+    standard: str = Field(..., pattern=STANDARD_RE, description="The number of the brand standard the action answers, as a "
+                                                                "finding of the report gives it, for example BS-3.2.")
+    what: Filled = Field(..., min_length=1, description="What is done about the finding, in one plain sentence.")
+    owner_role: Filled = Field(..., min_length=1, description="The role that does it, for example restaurant manager. A role, "
+                                                              "not the name of a colleague.")
+    due_date: Text = Field(..., description="The day it is due, as YYYY-MM-DD: the retailer date or later.")
+
+
+class SignVisitBody(BaseModel):
+    draft_version: DraftVersion = Field(..., description="The version number of the report that is signed: the latest one saved "
+                                                         "on the visit.")
+    actions: list[VisitAction] = Field(default_factory=list, description="At least one action for each standard among the "
+                                       "findings of the report. Leave it empty when the report has no finding.")
+    signed_by: Filled = Field(..., min_length=1, description="The name of the area manager who made the visit, as area_manager "
+                                                             "of the visit gives it.")
+    note: Text = Field("", description="An optional note.")
+
+
+def same_name(one: str, other: str) -> bool:
+    """Whether two names are the same, whatever their capital letters and the spaces around and between their words."""
+    return one.casefold().split() == other.casefold().split()
 
 
 DATE_RE = r"^\d{4}-\d{2}-\d{2}$"
-TIME_RE = r"^(([01]\d|2[0-3]):[0-5]\d)?$"
+TIME_RE = r"^(([01][0-9]|2[0-3]):[0-5][0-9])?$"  # \d would take the digits of any script
 LOG_ROW = "site_id, site_name, town, date, retailer_date, entries and handover_notes"
 ACCOUNT_ROW = ("account_id, site_id, site_name, town, incident_date, written_at, written_by (a colleague id), written_by_role, "
                "status (account_received or report_submitted) and reports")
 
 
 class HandoverItem(BaseModel):
-    entry_id: str = Field(..., min_length=1, description="The id of the log entry the line rests on, as the log gives it, "
+    entry_id: Filled = Field(..., min_length=1, description="The id of the log entry the line rests on, as the log gives it, "
                                                          "for example LE-R014-1123-09.")
-    text: str = Field(..., min_length=1, description="What the entry says, in one or two plain sentences. Nothing the entry "
+    text: Filled = Field(..., min_length=1, description="What the entry says, in one or two plain sentences. Nothing the entry "
                                                      "does not say.")
 
 
@@ -67,14 +92,14 @@ class HandoverNote(BaseModel):
     do_first: list[HandoverItem] = Field(default_factory=list, description="The open entries that need doing first, in order, "
                                          "each with the time the entry gives. Every entry here is also in still_open. An "
                                          "empty list means the log gives no time for any open entry.")
-    summary: str = Field("", description="A short summary in plain sentences. Nothing that is not in the log. Optional.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    summary: Text = Field("", description="A short summary in plain sentences. Nothing that is not in the log. Optional.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class NextStep(BaseModel):
     clause: Literal["15.1", "15.2", "15.3"] = Field(..., description="The clause of procedure SP-15 that sets the step: "
                                                                      "15.1, 15.2 or 15.3.")
-    step: str = Field(..., min_length=1, description="What the clause says must happen, and who does it, in the procedure's "
+    step: Filled = Field(..., min_length=1, description="What the clause says must happen, and who does it, in the procedure's "
                                                      "own terms.")
 
 
@@ -90,10 +115,10 @@ class IncidentReport(BaseModel):
                                                                  "of the account.")
     incident_time: str = Field("", pattern=TIME_RE, description="The time of the incident as HH:MM, when the account gives "
                                                                 "one. Empty when it does not.")
-    location: str = Field(..., min_length=1, description="Where on the site it happened, in the account's words.")
-    what_happened: str = Field(..., min_length=1, description="What happened, in plain sentences taken from the account. No "
+    location: Filled = Field(..., min_length=1, description="Where on the site it happened, in the account's words.")
+    what_happened: Filled = Field(..., min_length=1, description="What happened, in plain sentences taken from the account. No "
                                                               "cause the account does not give and no view on who was at fault.")
-    injury_or_damage: str = Field("", description="The injury, the illness or the damage as the account describes it. Empty "
+    injury_or_damage: Text = Field("", description="The injury, the illness or the damage as the account describes it. Empty "
                                                   "when the account describes none.")
     first_aid_given: Literal["yes", "no", "not_said"] = Field(..., description="Whether first aid was given: yes, no, or "
                                                                                "not_said when the account does not say.")
@@ -105,22 +130,22 @@ class IncidentReport(BaseModel):
                          "this kind of incident, false when it does not.")
     next_steps: list[NextStep] = Field(..., min_length=1, description="What procedure SP-15 says must happen next, one entry "
                                        "for each step, each with its clause.")
-    not_in_the_account: list[str] = Field(default_factory=list, description="Each thing the form or the procedure needs that "
+    not_in_the_account: list[Text] = Field(default_factory=list, description="Each thing the form or the procedure needs that "
                                           "the account does not give, for example the time of the incident or the guest's "
                                           "contact details.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class SubmitBody(BaseModel):
-    submitted_by: str = Field(..., min_length=1, description="The name of the manager who submits the report.")
-    note: str = Field("", description="An optional note.")
+    submitted_by: Filled = Field(..., min_length=1, description="The name of the manager who submits the report.")
+    note: Text = Field("", description="An optional note.")
 
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
                       description="This system holds the group's sites: eight stores of Rowanmere Market and twelve restaurants "
                                   "of Rowanmere Kitchen. It also holds the area managers' visits to them. Saving a visit report "
-                                  "is a draft: the area manager signs the report and owns the actions. From version 1.4 it "
+                                  "is a draft: the area manager who made the visit signs the report and owns the actions. From version 1.4 it "
                                   "holds the shift log of a site for a day, and colleagues' accounts of accidents and "
                                   "incidents. A handover note and an incident report are drafts. The outgoing manager "
                                   "checks the note, and a manager submits the report: safety decisions are theirs.")
@@ -159,13 +184,15 @@ def build(ctx: Ctx):
     @reg(app, "get", "/visits", "list_site_visits", "List area manager visits",
          f"List the area managers' visits to stores and restaurants, oldest first. Each row has {VISIT_ROW}. "
          "findings_on_checklist is how many checklist items scored below 2, and reports is how many reports are saved. "
+         "signed_on is the day the area manager signed the report, empty until then. "
          "Filters are optional and add up: site_id and period (YYYY-MM, the month of the visit). An unknown site_id is "
          "refused with 404. Read the checklist and the notes with get_site_visit.")
     def list_site_visits(site_id: str | None = Query(None, description="Only visits to this site, for example R-047."),
                          period: str | None = Query(None, pattern=PERIOD_RE, description="Only visits made in this month, as YYYY-MM, for example 2026-10.")):
         if site_id and site_id not in d()["sites"]:
             raise not_found("site", site_id, "Use list_sites to find site ids.")
-        keys = ("visit_id", "site_id", "site_name", "town", "date", "time", "area", "area_manager", "score", "max_score")
+        keys = ("visit_id", "site_id", "site_name", "town", "date", "time", "area", "area_manager", "score", "max_score",
+                "signed_on")
         rows = [{**{k: v[k] for k in keys}, "findings_on_checklist": sum(1 for x in v["checklist"] if x["score"] < x["max_score"]),
                  "reports": len(v["reports"])}
                 for v in d()["site_visits"].values()
@@ -174,11 +201,14 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/visits/{visit_id}", "get_site_visit", "Get one visit with its checklist and notes",
          "Read one visit: visit_id, site_id, site_name, town, date, time, area, area_manager, standards_document (the brand "
-         "standards the checklist rests on), checklist, score, max_score, notes and reports. Each checklist item has item_no, "
+         "standards the checklist rests on), checklist, score, max_score, notes, reports, actions and the signature. Each checklist item has item_no, "
          "standard (the number of the brand standard, for example BS-3.2), item, score (2 met, 1 partly met, 0 not met), "
          "max_score and note. An item scored 1 or 0 is a finding. notes is the area manager's free text: some sentences are "
          "findings that rest on a standard, some are too vague to tie to one, and some are not findings at all. reports "
-         "holds every saved report, each a version. This system does not hold the wording of the standards. Find the id with "
+         "holds every saved report, each a version. Once the area manager has signed a report with sign_visit_report, actions "
+         "holds what is done about each finding (standard, what, owner_role and due_date), and signed_by, signed_on (the "
+         "retailer date), signed_at, signed_version and sign_note say who signed which version and when. Until then they are "
+         "empty. This system does not hold the wording of the standards. Find the id with "
          "list_site_visits.")
     def get_site_visit(visit_id: str = visit_p):
         return visit_or_404(visit_id)
@@ -217,6 +247,8 @@ def build(ctx: Ctx):
     def log_or_error(site_id: str, log_date: str | None) -> dict:
         if site_id not in d()["sites"]:
             raise not_found("site", site_id, "Use list_sites to find site ids.")
+        if log_date and not is_date(log_date):
+            raise HTTPException(422, f"log_date {log_date} is not a date. Write it as YYYY-MM-DD. Nothing was read or saved.")
         own = sorted((x for x in d()["shift_logs"].values() if x["site_id"] == site_id), key=lambda x: x["date"])
         if not own:
             held = sorted({x["site_id"] for x in d()["shift_logs"].values()})
@@ -240,7 +272,8 @@ def build(ctx: Ctx):
          "finished business. The log does not say which entries are still open or what comes first: that is read from the "
          "text of each entry. handover_notes holds every saved note, each a version. log_date is optional: without it the "
          "answer is the latest log the site has, which at the start is the day before the retailer date. A site with no "
-         "log, or a day with no log, answers 404 and the message says what is held. Find site ids with list_sites.")
+         "log, or a day with no log, answers 404 and the message says what is held. A log_date that is not a day that exists "
+         "is refused with 422. Find site ids with list_sites.")
     def get_shift_log(site_id: str = site_log_p, log_date: str | None = log_date_q):
         return {**log_or_error(site_id, log_date), "retailer_date": st.settings.retailer_today.isoformat()}
 
@@ -352,5 +385,53 @@ def build(ctx: Ctx):
             st.save()
         return {"applied": True, "kind": "change", "account_id": account_id, "status": account["status"],
                 "submitted_by": account["submitted_by"], "submitted_version": account["submitted_version"]}
+
+    # ------------------------------------------------------------ the area manager signs the report of a visit
+    @reg(app, "post", "/visits/{visit_id}/report/sign", "sign_visit_report", "Sign the report of a visit (change)",
+         "Sign the saved report of one visit and record the actions that follow from it. This is a change, and the decision of "
+         "the area manager who made the visit: that person signs the report and owns its actions. Send draft_version (the "
+         "latest report saved on the visit), actions (each with standard, what, owner_role and due_date), signed_by and an "
+         "optional note. Every standard among the findings of the report needs at least one action. A report with no finding "
+         "is signed with no action. An unknown visit answers 404. Refused with 409 when the report is already signed, when "
+         "signed_by is not the area_manager of the visit, when no report is saved, when draft_version is not the latest, and "
+         "when the report leaves out a checklist item scored 1 or 0, which the brand standards call a finding. Refused with "
+         "422 when a finding has no action, when an action names a standard that no finding of the report rests on, and when "
+         "a due_date is not a day that exists or is before the retailer date. A refusal changes nothing. The scores, the "
+         "notes and the reports stay as they are, and a report saved later does not change what was signed. Returns the "
+         "signature, the actions, and to_clarify: the points of the report that are tied to no standard.")
+    def sign_visit_report(body: SignVisitBody, visit_id: str = visit_p):
+        with st.lock:
+            visit = visit_or_404(visit_id)
+            if visit["signed_by"]:
+                raise refuse(f"The report of visit {visit_id} is already signed, by {visit['signed_by']} on {visit['signed_on']}")
+            if not same_name(body.signed_by, visit["area_manager"]):
+                raise refuse(f"Visit {visit_id} was made by {visit['area_manager']}, not by {body.signed_by.strip()}. The area "
+                             "manager who made the visit signs its report and owns its actions")
+            report = latest_draft(visit["reports"], body.draft_version, "report", f"visit {visit_id}", "save_visit_report")
+            listed = {f["checklist_item"] for f in report["findings"] if f["source"] == "checklist"}
+            left_out = [x for x in visit["checklist"] if x["score"] < x["max_score"] and x["item_no"] not in listed]
+            if left_out:
+                items = ", ".join(f"item {x['item_no']} ({x['standard']}, scored {x['score']})" for x in left_out)
+                raise refuse(f"Version {report['version']} of the report leaves out {items}. An item scored 1 or 0 is a finding "
+                             f"({visit['standards_document']})", "Save a report that lists it with save_visit_report first.")
+            found = list(dict.fromkeys(f["standard"] for f in report["findings"]))
+            today = st.settings.retailer_today.isoformat()
+            for n, action in enumerate(body.actions, start=1):
+                if action.standard not in found:
+                    rests = f"Its findings rest on {', '.join(found)}." if found else "It has no finding."
+                    raise does_not_fit(f"Action {n}: no finding of the report rests on {action.standard}", rests)
+                real_day(action.due_date, f"Action {n}: due_date")
+                if action.due_date < today:
+                    raise does_not_fit(f"Action {n}: due_date {action.due_date} is before the retailer date, {today}")
+            without = [s for s in found if s not in {a.standard for a in body.actions}]
+            if without:
+                raise does_not_fit(f"No action is given for the finding on {', '.join(without)}",
+                                   "Send at least one action for each standard among the findings.")
+            visit.update(who_and_when(st, "signed", visit["area_manager"], signed_version=report["version"], sign_note=body.note,
+                                      actions=[a.model_dump() for a in body.actions]))
+            st.save()
+            return applied("signed", visit_id=visit_id, site_id=visit["site_id"],
+                           **{k: visit[k] for k in ("signed_by", "signed_on", "signed_at", "signed_version", "sign_note", "actions")},
+                           to_clarify=report["to_clarify"])
 
     return app

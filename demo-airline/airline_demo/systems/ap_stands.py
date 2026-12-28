@@ -12,7 +12,6 @@ Nothing here moves an allocation or changes a record. Every save is a draft.
 
 from __future__ import annotations
 
-import re
 from datetime import date, timedelta
 
 from fastapi import Path
@@ -21,7 +20,7 @@ from ..common import Ctx, listing, not_found, reg
 from ..seed_ap_stands import BUFFER_MINUTES, WINGSPAN
 from ..seed_common import clock, long_date, minutes_between
 from ..seed_operations import aircraft_of
-from .shared import as_received, plural, register_drafts, row, tally
+from .shared import as_received, day_named, plural, register_drafts, row, tally
 
 OWN = {"stand_check_drafts": "stand_plan_checks"}
 MARKS = ("fits", "does not fit", "too close", "cannot tell")
@@ -37,7 +36,7 @@ def day_or_404(d: dict, today: date, day: str) -> dict:
     when = (today + timedelta(days=1)).isoformat() if asked == NEXT else asked
     held = next((x for x in d.get("ap_stand_plan_days", []) if x["id"] == when), None)
     if held is None:
-        named = long_date(when) if re.fullmatch(r"20\d\d-\d\d-\d\d", when) else when
+        named = day_named(when)
         raise not_found("day", when, f"The airport system holds no stand plan for {named}. Nothing else was looked up "
                                      "and nothing was saved.")
     return held

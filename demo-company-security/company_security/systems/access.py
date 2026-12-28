@@ -21,8 +21,10 @@ def build(ctx: Ctx):
         "The access security system of the simulated company. It holds the privileged roles of the company's "
         "directory, servers and cloud, each with what it covers and its owner. Beside them it holds the "
         "records each agent reads, under added_by_the_company with every rule measured. The saves are drafts "
-        "for a named person: nothing here disables an account, revokes a role or a token, resets a password "
-        "or changes a group."))
+        "for a named person. An assignment is removed, an account disabled and a group change let stand or ordered "
+        "reversed only by an operation marked (change), in the name of a member of staff: "
+        "get_access_authority_rules says who decides. No operation revokes a token, resets a password or changes a "
+        "group."))
     st = ctx.store
 
     def d() -> dict:

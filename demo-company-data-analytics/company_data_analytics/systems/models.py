@@ -19,10 +19,11 @@ LINE = (
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The model registry of the simulated company. It holds the machine learning models, each with its "
-        "owner. Beside them it holds the records each agent reads, under added_by_the_company with every rule "
-        "measured. The saves are drafts for a named person: nothing here retrains, deploys, withdraws or "
-        "signs off a model."))
+        "The model registry of the simulated company. It holds the machine learning models, each with its owner. "
+        "Beside them it holds the records each agent reads, under added_by_the_company with every rule measured. "
+        "The saves are drafts for a named person. A model record is signed only by an operation marked (change), "
+        "in the name of a member of staff: get_models_authority_rules says who decides. No operation retrains, "
+        "deploys or withdraws a model."))
     st = ctx.store
 
     def d() -> dict:

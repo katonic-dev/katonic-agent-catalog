@@ -124,7 +124,8 @@ def register(app, ctx: Ctx) -> None:
          "List the inspections as held: id, gauge_id, inspected_on, item_id, lot_id, characteristic, result (passed, "
          "rejected) and inspected_by. Give gauge_id to list one gauge's. It reads only.")
     def list_inspections(gauge_id: str | None = Query(None, description="Only this gauge, for example GAU-312.")):
-        items = [x for x in d().get("qms_inspections", {}).values() if gauge_id is None or x["gauge_id"] == gauge_id]
+        items = [x for x in d().get("qms_inspections", {}).values()
+                 if not gauge_id or x["gauge_id"] == gauge_id.strip().upper()]
         return listing(items, sentence=f"{plural(len(items), 'inspection')}.")
 
     @reg(app, "get", "/lots", "list_lots", "List the lots with what was shipped of each",

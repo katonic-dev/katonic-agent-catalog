@@ -88,3 +88,15 @@ def test_a_review_that_does_not_fit_the_balance_is_refused(client, bad):
 def test_every_case_is_on_the_scenarios_page():
     text = SCENARIOS.read_text(encoding="utf-8")
     assert all(c in text for c in ["WBL-2607", "WBL-2608", "WBL-2609", "WBL-2610", "Mar 2026"] + DISTRICTS)
+
+
+def test_a_review_names_a_loss_rule_that_exists_and_keeps_the_ids_as_the_record_holds_them(client):
+    sent = body([x.lower() for x in DISTRICTS])
+    for r in sent["rows"]:
+        r["rule"] = " ll-1 "
+    saved = post(client, "/water-balances/2026-08/loss-reviews", sent)["draft"]["rows"]
+    assert [r["district_id"] for r in saved] == DISTRICTS and {r["rule"] for r in saved} == {"LL-1"}
+    sent["rows"][0]["rule"] = "LL-9"
+    detail = post(client, "/water-balances/2026-08/loss-reviews", sent, status=422)["detail"]
+    assert detail == "The loss review names LL-9, which is not a loss rule. Use LL-1 to LL-4. Nothing was saved."
+    assert get(client, "/water-balances/2026-08/loss-reviews")["count"] == 1

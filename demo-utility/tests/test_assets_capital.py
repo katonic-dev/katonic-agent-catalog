@@ -81,6 +81,15 @@ def test_a_report_that_does_not_fit_is_refused(client, bad):
     assert get(client, "/capital-projects/CPX-1101/status-reports")["count"] == 0
 
 
+def test_a_report_names_the_status_rules(client):
+    path = "/capital-projects/CPX-1101/status-reports"
+    assert post(client, path, body(rule=" cp-1 "))["draft"]["rows"][0]["rule"] == "CP-1"
+    for rule in ("CP-9", "PW-1", "on time"):
+        assert post(client, path, body(rule=rule), status=422)["detail"] == (
+            f"The report names {rule.upper()}, which is not a status rule. Use CP-1 to CP-4. Nothing was saved.")
+    assert get(client, path)["count"] == 1
+
+
 def test_every_case_is_on_the_scenarios_page():
     text = SCENARIOS.read_text(encoding="utf-8")
     assert all(c in text for c in CASES)

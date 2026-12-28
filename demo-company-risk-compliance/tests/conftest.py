@@ -40,6 +40,18 @@ def store(app):
     return app.state.ctx.store
 
 
+def long_row(label: str) -> str:
+    """Words of a row that open a quoted run thousands of times and close none."""
+    return f"{label}: " + " 'a" * 13_000
+
+
+def took(call, *args, **kwargs) -> float:
+    """The time of the processor a call takes, so that other work on the machine does not count."""
+    began = time.process_time()
+    call(*args, **kwargs)
+    return time.process_time() - began
+
+
 def free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))

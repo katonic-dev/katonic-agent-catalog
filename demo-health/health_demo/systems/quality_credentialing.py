@@ -5,7 +5,8 @@ For a file the system works out whether the registration is active today and wit
 training certificate are in date with the days since any expiry, each item expiring within the 90-day window, per privilege
 asked the cases logged as primary operator in the 24 months up to today against the minimum, whether the supervisor holds
 the privilege today, the references received, where two records give different values, and where the rules hold nothing.
-Nothing here grants, holds or refuses a privilege beyond what the privileges register shows.
+The check grants, holds or refuses no privilege beyond what the privileges register shows. A decision on a request is a
+change, in quality_changes.
 """
 
 from __future__ import annotations
@@ -16,12 +17,12 @@ from typing import Literal
 from fastapi import Path, Query
 from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, not_found, reg
+from ..common import Ctx, listing, not_found, reg
 from ..seed_common import days_between, long_date
 from ..seed_quality import (COUNCIL, FIRST, MINIMUM_CASES, PRIVILEGES, REFERENCE_YEARS, SUPERVISED_MONTHS, TRAINING, WITHIN_DAYS,
                             logbook_window_start)
 from ..seed_registry import name_of, years_before
-from .flow_shared import clean_proposal, flat, join, plural, received_only
+from .flow_shared import DraftModel, clean_proposal, flat, join, plural, received_only
 from .quality_shared import measure, practitioner_brief, who
 
 DRAFTS = {"check_drafts": "credentialing_checks"}
@@ -36,7 +37,7 @@ PROPOSAL = Literal["for the credentials committee, every requirement met", "for 
 RULES = [f"CP-{n}" for n in range(1, 9)]
 
 
-class CheckRow(ForgivingModel):
+class CheckRow(DraftModel):
     requirement: str = Field(..., min_length=1, description=(
         "The requirement the row sets out, for example: the privileges asked, registration, indemnity, safeguarding training, "
         "case numbers for gastroscopy, a qualification held, supervised period, references."))
@@ -55,7 +56,7 @@ class CheckRow(ForgivingModel):
         return clean_proposal(value, MARK.__args__)
 
 
-class Check(ForgivingModel):
+class Check(DraftModel):
     rows: list[CheckRow] = Field(..., min_length=1, description=(
         "The first row gives the privileges asked and the request (first or renewal), marked recorded; then one row for each "
         "requirement."))
@@ -77,7 +78,8 @@ def privilege_text(code: str) -> str:
     return f"{PRIVILEGES.get(code, 'a privilege not in the privileges table')} ({code})"
 
 
-def register(app, ctx: Ctx) -> None:
+def register(app, ctx: Ctx):
+    """Register the operations. Returns the check of a file, which the decision on it asks again."""
     st = ctx.store
 
     def d() -> dict:
@@ -308,8 +310,16 @@ def register(app, ctx: Ctx) -> None:
                                     "expires_on_written_out": long_date(m["facts"]["expires_on"])} for m in within],
                 "proposal_the_rules_give": proposal}
 
+    def decision_sentence(f: dict) -> str:
+        x = f["decision"]
+        how = f"granted to {long_date(x['last_day'])}" if x["decision"] == "grant" else "declined"
+        return (f"{f['id']} is decided: {how}, by {x['by']} {x['name']}, {x['role']}, on {long_date(x['on'])}. Nothing is left to "
+                "propose.")
+
     def whole(f: dict) -> dict:
         m = check_of(f)
+        if f.get("decision"):
+            m.update(proposal_the_rules_give=None, decision_sentence=decision_sentence(f))
         since = logbook_window_start(st.settings.health_today)
         return {**received_only(f, DRAFTS), "added_by_the_organisation": {
             "day_of_the_check": long_date(today()),
@@ -325,7 +335,7 @@ def register(app, ctx: Ctx) -> None:
                                    "held_today": g["first_day"] <= today() <= g["last_day"]}
                                   for g in grants_of(f.get("supervisor_id") or "")],
             **m,
-            "note": "The system grants nothing and refuses nothing. The medical staffing officer prepares the file and the "
+            "note": "This check grants nothing and refuses nothing. The medical staffing officer prepares the file and the "
                     "credentials committee decides.",
         }}
 
@@ -344,7 +354,8 @@ def register(app, ctx: Ctx) -> None:
 
     @reg(app, "get", "/privileges", "list_privileges", "List the privileges register",
          "List the privileges register: each privilege granted, with the practitioner, the procedure code, the privilege, the "
-         "first day and the last day, the file it was granted through where the register gives one, and whether it is held on "
+         "first day and the last day, the file it was granted through where the register gives one, the supervisor and the last "
+         "day of the supervised months where a first request was granted through a decision, and whether it is held on "
          "the organisation date (first day to last day, both counted). A grant has no id: it is read by practitioner and code. "
          "Filters, both optional: a practitioner and a procedure code. A list that finds nothing answers 200 with an empty list "
          "and a sentence. It reads only and grants nothing.")
@@ -360,8 +371,9 @@ def register(app, ctx: Ctx) -> None:
 
     @reg(app, "get", "/credentialing-files", "list_credentialing_files", "List credentialing files",
          "List the credentialing files as held: id, practitioner_id, request (first request at Halverne Health, or renewal), "
-         "privileges_asked, received_on, state (open; decided by the credentials committee), registrations, indemnity, training, "
-         "logbook, qualifications, references and supervisor_id. Filters, both optional: a practitioner and a state. A list that "
+         "privileges_asked, received_on, state (open; decided by the credentials committee), decided_on, registrations, "
+         "indemnity, training, logbook, qualifications, references, supervisor_id and, where a decision was recorded by the "
+         "chair, decision. Filters, both optional: a practitioner and a state. A list that "
          "finds nothing answers 200 with an empty list and a sentence. Saved checks are not listed: drafts_on_file counts them. "
          "It reads only.")
     def list_credentialing_files(practitioner_id: str | None = Query(None, description="Only this practitioner's files, for example PRC-241."),
@@ -379,7 +391,8 @@ def register(app, ctx: Ctx) -> None:
          "registrations (each with its body, number and records: the copy of the certificate in the file and any check of the "
          "body's register, with who checked and when, each with an expiry date), indemnity (end date), training (the three "
          "certificates with their expiry dates), logbook (where it was kept and its lines: procedure code, role, the run of days "
-         "and the cases), qualifications, references (who from, received date, signed) and supervisor_id. Nothing is worked out "
+         "and the cases), qualifications, references (who from, received date, signed), supervisor_id and, where a decision was "
+         "recorded by the chair, decision (who, the day, grant or decline, the last day, the reason). Nothing is worked out "
          "here: the check read does that. Saved checks are not part of this read: drafts_on_file only counts them. An id the "
          "system does not hold answers 404 with the id written out.")
     def get_credentialing_file(file_id: str = crd_p):
@@ -399,8 +412,10 @@ def register(app, ctx: Ctx) -> None:
          "day against the minimum with the difference and the earlier cases not counted (a count equal to the minimum meets "
          "it), each qualification recorded as held and not a privilege, whether the supervisor holds the privilege today, the "
          "references received and signed, the sentence where two records give different values (both stand, neither chosen) "
-         "and the sentence where the rules hold nothing; standing_by_rule; within_90_days; and proposal_the_rules_give. The "
-         "read grants nothing and refuses nothing. An id the system does not hold answers 404 with the id written out.")
+         "and the sentence where the rules hold nothing; standing_by_rule; within_90_days; and proposal_the_rules_give. "
+         "Once the chair has recorded a decision on the file the proposal is empty, and decision_sentence says what was decided, "
+         "by whom and when. The read grants nothing and refuses nothing. An id the system does not hold answers 404 with the id "
+         "written out.")
     def get_credentialing_check(file_id: str = crd_p):
         return whole(crd_or_404(file_id))
 
@@ -434,3 +449,5 @@ def register(app, ctx: Ctx) -> None:
         return {"applied": True, "kind": "draft", "file_id": f["id"], "draft": v,
                 "message": f"Check version {v['version']} is saved on {f['id']} as a draft. The file itself is unchanged and "
                            "nothing was granted or refused."}
+
+    return check_of
