@@ -1,0 +1,1713 @@
+{
+  "door": "hubspot",
+  "product": "HubSpot",
+  "vendor": "HubSpot, Inc.",
+  "system": "sales",
+  "follows": "HubSpot's local MCP server, the npm package @hubspot/mcp-server, version 0.4.0: a beta that a person runs on their own machine with the access token of a private app. All 21 of its tools. The vendor's hosted server (mcp.hubspot.com) is not played, because the arguments of its tools are not published.",
+  "checked_on": "2026-12-28",
+  "sources": [
+    "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+    "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/package.json",
+    "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/index.js",
+    "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/toolsRegistry.js",
+    "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/types/objectTypes.js",
+    "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/utils/constants.js",
+    "https://registry.npmjs.org/@hubspot/mcp-server",
+    "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/remote-mcp-server-tools.md",
+    "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/scopes.md",
+    "https://developers.hubspot.com/docs/api-reference/error-handling.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/understanding-the-crm.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/using-object-apis.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/search-the-crm.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/objects/get-objects.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/properties/guide.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/properties/get-property.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/associations/associate-records/guide.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/contacts/guide.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/companies/guide.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/deals/guide.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/tickets/guide.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/products/guide.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/line-items/guide.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/quotes/guide.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/schemas/guide.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/activities/notes/guide.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/activities/calls/guide.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/activities/emails/guide.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/activities/meetings/guide.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/activities/tasks/guide.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/activities/engagements/get-engagements-v1-engagements-engagement-id.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/owners/guide.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/account/account-information/guide.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/objects/batch/create-objects.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/objects/batch/update-objects.md",
+    "https://developers.hubspot.com/docs/api-reference/legacy/crm/associations/associate-records/batch/create-associations-labeled.md",
+    "https://community.hubspot.com",
+    "https://github.com/HubSpot"
+  ],
+  "default_server": "local",
+  "servers": [
+    {
+      "id": "local",
+      "name": "HubSpot MCP Server (local, @hubspot/mcp-server)",
+      "real_address": "npx -y @hubspot/mcp-server (a program run on the user's own machine; it has no address)",
+      "path": "mcp",
+      "server_info": {
+        "name": "hubspot-mcp-server",
+        "version": "0.4.0"
+      },
+      "server_info_published": true,
+      "tools": [
+        "hubspot-get-user-details",
+        "hubspot-list-objects",
+        "hubspot-search-objects",
+        "hubspot-batch-create-associations",
+        "hubspot-get-association-definitions",
+        "hubspot-list-associations",
+        "hubspot-batch-create-objects",
+        "hubspot-batch-update-objects",
+        "hubspot-batch-read-objects",
+        "hubspot-list-properties",
+        "hubspot-get-property",
+        "hubspot-create-property",
+        "hubspot-update-property",
+        "hubspot-create-engagement",
+        "hubspot-get-engagement",
+        "hubspot-update-engagement",
+        "hubspot-generate-feedback-link",
+        "hubspot-get-schemas",
+        "hubspot-get-link",
+        "hubspot-list-workflows",
+        "hubspot-get-workflow"
+      ]
+    }
+  ],
+  "tools": {
+    "hubspot-get-user-details": {
+      "effect": "read",
+      "title": "Get User Details",
+      "description": "Say who this connection acts as and in which account. Call it first. Three text blocks come back, each a heading and JSON: Token Info (userId, hubId, appId and the scopes of the private app), OwnerInfo (the person as an owner, with the department as team) and AccountInfo (portalId, uiDomain, currency, time zone). id under OwnerInfo is the owner id that hubspot_owner_id holds; userId is a different number. The person is the employee the address names (?user=EMP-...), or EMP-3351 when it names none. No email address is given: the company holds none of an employee.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "full",
+        "result": "described"
+      },
+      "result_follows": "Three text blocks, as the package writes them. The JSON in each follows the vendor's public API for a private app token, an owner and the account details.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/oauth/getUserDetailsTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/owners/get-owner.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/account/account-information/get-account-details.md",
+        "https://developers.hubspot.com/docs/apps/legacy-apps/private-apps/overview.md"
+      ]
+    },
+    "hubspot-list-objects": {
+      "effect": "read",
+      "title": "List CRM Objects",
+      "description": "Go through all records of one object type, in the order of their ids. Use it to look around; to find certain records use hubspot-search-objects, and for known ids hubspot-batch-read-objects. The answer has results (id, properties, createdAt, updatedAt, archived, and associations when asked for) and, while there is more, paging.next.after. Every property value is text or null. contacts holds two kinds of people, told apart by contact_kind: a person at an account, and the person of an enquiry.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectType": {
+            "type": "string",
+            "description": "Which object type to read: a plural name (deals), its singular (deal) or a type id (0-3), in any letter case; a custom object by its 2-... id, its full name or its name. Served here: companies, contacts, deals, tickets, products, line_items, quotes, orders, notes, calls, emails, meetings; also tasks, postal_mail and communications, which hold no record. The app has no scope for users, leads, invoices, subscriptions, carts, appointments, courses, listings, services and marketing_events: they are refused."
+          },
+          "limit": {
+            "type": "integer",
+            "default": 100,
+            "minimum": 1,
+            "maximum": 500,
+            "description": "How many records to a page: 100 when left out, 500 at most."
+          },
+          "after": {
+            "type": "string",
+            "description": "Where to go on: paging.next.after of the page before, digits as text. Anything but digits is refused."
+          },
+          "properties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of the properties to give, besides the record id and the two dates, which always come. A name the type does not have is left out. Without this list the type's usual few properties come."
+          },
+          "associations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Object types (companies, contacts and so on). Each record then comes with the ids of its linked records of these types, an empty list where it has none. A name that is no object type is left out."
+          },
+          "archived": {
+            "type": "boolean",
+            "default": false,
+            "description": "true gives only archived records. This account has none, so the answer is then empty."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "objectType"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "full",
+        "result": "schema"
+      },
+      "result_follows": "The keys the package keeps: results (id, properties, createdAt, updatedAt, archived, associations) and paging. The inside of a record follows the vendor's public API for lists of records.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/objects/listObjectsTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/objects/get-objects.md"
+      ]
+    },
+    "hubspot-search-objects": {
+      "effect": "read",
+      "title": "Search CRM Objects",
+      "description": "Find records of one object type by filters, by a text, or both. Filters in one group must all hold; it is enough that one group holds. At most 5 groups, 6 filters in a group and 18 in all; more is refused, and so is a filter or a sort on a property the type does not have. The answer has results (id, properties, createdAt, updatedAt, archived) and, while there is more, paging.next.after; it gives no total. Without a sort the oldest record comes first. A deal's stage is filtered by its id: read the ids with hubspot-get-property (dealstage; hs_pipeline_stage for tickets).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectType": {
+            "type": "string",
+            "description": "Which object type to read: a plural name (deals), its singular (deal) or a type id (0-3), in any letter case; a custom object by its 2-... id, its full name or its name. Served here: companies, contacts, deals, tickets, products, line_items, quotes, orders, notes, calls, emails, meetings; also tasks, postal_mail and communications, which hold no record. The app has no scope for users, leads, invoices, subscriptions, carts, appointments, courses, listings, services and marketing_events: they are refused."
+          },
+          "query": {
+            "type": "string",
+            "description": "Text to find anywhere in the main text properties of the type (the names and the email of a contact, the name of a deal), in any letter case. At most 3,000 characters."
+          },
+          "limit": {
+            "type": "integer",
+            "default": 10,
+            "minimum": 1,
+            "maximum": 100,
+            "description": "How many records to a page: 10 when left out, 100 at most."
+          },
+          "after": {
+            "type": "string",
+            "description": "Where to go on: paging.next.after of the page before, which is the count of records already given. A whole number as text."
+          },
+          "properties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of the properties to give, besides the record id and the two dates, which always come. A name the type does not have is left out. Without this list the type's usual few properties come."
+          },
+          "sorts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "propertyName": {
+                  "type": "string",
+                  "description": "The property to order by."
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "ASCENDING",
+                    "DESCENDING"
+                  ],
+                  "description": "ASCENDING (smallest or earliest first) or DESCENDING."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "propertyName",
+                "direction"
+              ]
+            },
+            "description": "How to order the records. One rule at most: a second is refused. A record without a value comes last in either direction."
+          },
+          "filterGroups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "filters": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "propertyName": {
+                        "type": "string",
+                        "description": "The property to look at, or associations.<type> (associations.company) with the id of a linked record as value."
+                      },
+                      "operator": {
+                        "type": "string",
+                        "enum": [
+                          "EQ",
+                          "NEQ",
+                          "LT",
+                          "LTE",
+                          "GT",
+                          "GTE",
+                          "BETWEEN",
+                          "IN",
+                          "NOT_IN",
+                          "HAS_PROPERTY",
+                          "NOT_HAS_PROPERTY",
+                          "CONTAINS_TOKEN",
+                          "NOT_CONTAINS_TOKEN"
+                        ],
+                        "description": "EQ, NEQ, LT, LTE, GT and GTE need value. BETWEEN needs value and highValue. IN and NOT_IN need values. HAS_PROPERTY and NOT_HAS_PROPERTY need nothing more. CONTAINS_TOKEN and NOT_CONTAINS_TOKEN need value, which must be the whole text or one word of it; * stands for any characters."
+                      },
+                      "value": {
+                        "description": "The value to compare with, as text: \"20000\", \"2026-11-30\" or milliseconds since 1970 for a day or time, the value (not the label) of a choice in its exact letter case. The lower end for BETWEEN, which counts as inside."
+                      },
+                      "values": {
+                        "type": "array",
+                        "description": "The values for IN and NOT_IN, each as text. For a text property write them in lower case."
+                      },
+                      "highValue": {
+                        "description": "The upper end for BETWEEN, as text. It counts as inside."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "propertyName",
+                      "operator"
+                    ]
+                  },
+                  "description": "The filters of the group. All of them must hold."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "filters"
+              ]
+            },
+            "description": "Groups of filters. A record is found when at least one group holds for it."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "objectType"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "full",
+        "result": "schema"
+      },
+      "result_follows": "The keys the package keeps: results (id, properties, createdAt, updatedAt, archived) and paging; it drops the total of the public API. The inside of a record follows the vendor's public search API.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/objects/searchObjectsTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/search-the-crm.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/objects/search/search-objects.md"
+      ]
+    },
+    "hubspot-batch-create-associations": {
+      "effect": "change",
+      "title": "Create CRM Object Associations in Batch",
+      "description": "Link pairs of records of two object types. The one list of association types goes for every pair. Read hubspot-get-association-definitions first: a type id holds for one direction only. The company's records have one place for each link: a deal, a ticket or a person has one company, a deal one contact, a company one parent, and a note, a call, an email or a meeting stands on one company or one deal (with that deal's company). A link that is there already succeeds and changes nothing, an empty place is filled, and a second one is refused: no link is replaced. An enquiry takes no link, and a line stays in its deal. All inputs are applied, or none: when one cannot be, nothing is written, and the refusal says why and, for several inputs, which one. The answer has status, results (the two ids and type ids of each pair, and labels), startedAt and completedAt.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "fromObjectType": {
+            "type": "string",
+            "description": "The object type of the from records: a plural name (deals), its singular (deal) or a type id (0-3), in any letter case; a custom object by its 2-... id, its full name or its name. The app may write companies, contacts, deals, tickets, line_items, notes, calls, emails and meetings. The company holds no tasks, postal_mail or communications, and the app has no scope to write products, quotes, orders or custom objects."
+          },
+          "toObjectType": {
+            "type": "string",
+            "description": "The object type of the to records: a plural name (deals), its singular (deal) or a type id (0-3), in any letter case; a custom object by its 2-... id, its full name or its name."
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "associationCategory": {
+                  "type": "string",
+                  "enum": [
+                    "HUBSPOT_DEFINED",
+                    "USER_DEFINED",
+                    "INTEGRATOR_DEFINED"
+                  ],
+                  "description": "HUBSPOT_DEFINED for every type of this account."
+                },
+                "associationTypeId": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The typeId for this direction, from hubspot-get-association-definitions, for example 5 from a deal to its primary company."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "associationCategory",
+                "associationTypeId"
+              ]
+            },
+            "minItems": 1,
+            "description": "The association types to set on every pair. At least one, and each a type of this pair and direction."
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "A record id: digits as text, as every answer gives it in id."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "id"
+                  ],
+                  "description": "The record the link starts at."
+                },
+                "to": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "A record id: digits as text, as every answer gives it in id."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "id"
+                  ],
+                  "description": "The record the link ends at."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "from",
+                "to"
+              ]
+            },
+            "minItems": 1,
+            "description": "The pairs of records to link, in this order. At least one; the vendor's words ask for no more than 100."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "fromObjectType",
+          "toObjectType",
+          "types",
+          "inputs"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "full",
+        "result": "described"
+      },
+      "result_follows": "The package passes on the answer of the vendor's public API unchanged; the layout follows that API's page on batches of associations.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/associations/batchCreateAssociationsTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/associations/associate-records/batch/create-associations-labeled.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/associations/associate-records/guide.md"
+      ]
+    },
+    "hubspot-get-association-definitions": {
+      "effect": "read",
+      "title": "Get CRM Association Types",
+      "description": "List the association types from one object type to another, in that direction. The answer has results, each with category, typeId and label; the label of a plain type is null. Links here run between contacts, deals, tickets, quotes, notes, calls, emails or meetings and companies; between deals and contacts, line_items, quotes and the activities; between quotes and line_items; and between a parent company and its child. For any other pair the list is empty. An order and a custom object name the records they belong to in properties of their own.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "fromObjectType": {
+            "type": "string",
+            "description": "The object type the link starts at: a plural name (deals), its singular (deal) or a type id (0-3), in any letter case; a custom object by its 2-... id, its full name or its name."
+          },
+          "toObjectType": {
+            "type": "string",
+            "description": "The object type the link ends at: a plural name (deals), its singular (deal) or a type id (0-3), in any letter case; a custom object by its 2-... id, its full name or its name."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "fromObjectType",
+          "toObjectType"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "full",
+        "result": "described"
+      },
+      "result_follows": "The package passes on the answer of the vendor's public API unchanged: results with category, typeId and label.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/associations/getAssociationDefinitionsTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/associations/associations-schema/labels/get-associations-label.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/associations/associations-schema/guide.md"
+      ]
+    },
+    "hubspot-list-associations": {
+      "effect": "read",
+      "title": "List CRM Object Associations",
+      "description": "List the records of one type that are linked to one record. The answer has results, each with toObjectId (the id of the linked record, here a number) and associationTypes (category, typeId, label). A pair with a labelled type carries the plain type as well. A record without links gives an empty list, and so does an id that is no record. The person of an enquiry has no links: the company is in words in the property company.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectType": {
+            "type": "string",
+            "description": "The object type of the record: a plural name (deals), its singular (deal) or a type id (0-3), in any letter case; a custom object by its 2-... id, its full name or its name. Served here: companies, contacts, deals, tickets, products, line_items, quotes, orders, notes, calls, emails, meetings; also tasks, postal_mail and communications, which hold no record. The app has no scope for users, leads, invoices, subscriptions, carts, appointments, courses, listings, services and marketing_events: they are refused."
+          },
+          "objectId": {
+            "type": "string",
+            "description": "The id of the record whose links to list: digits as text."
+          },
+          "toObjectType": {
+            "type": "string",
+            "description": "The object type of the linked records: a plural name (deals), its singular (deal) or a type id (0-3), in any letter case; a custom object by its 2-... id, its full name or its name."
+          },
+          "after": {
+            "type": "string",
+            "description": "Where to go on: paging.next.after of the page before. A page holds up to 500 links."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "objectType",
+          "objectId",
+          "toObjectType"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "full",
+        "result": "described"
+      },
+      "result_follows": "The package passes on the answer of the vendor's public API unchanged. toObjectId is a number, as in the vendor's samples; its schema says text.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/associations/listAssociationsTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/associations/associate-records/get-associations.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/associations/associate-records/guide.md"
+      ]
+    },
+    "hubspot-batch-create-objects": {
+      "effect": "change",
+      "title": "Create CRM Objects",
+      "description": "Create up to 100 records of one object type, each with links to other records if wanted. Read the properties first. All inputs are applied, or none: when one cannot be, nothing is written, and the refusal says why and, for several inputs, which one. What a new record needs: a company name or domain; a deal dealname, dealstage and closedate; a ticket subject and hs_pipeline_stage; a line item hs_product_id and an association to its deal (type 20); a note, a call, an email or a meeting hs_timestamp. A contact given an association to its company (type 1) is a person at that account and needs a firstname; without one it is an enquiry and needs an email or a firstname. The kind of a contact and the deal of a line are decided here and never change. Every other link can be made here or later with hubspot-batch-create-associations. Also refused: a property the type does not have or that is read-only, and a value of the wrong kind. What the company's records have no place for is refused in a sentence that says what they hold. The answer has status, results (id, properties, createdAt, updatedAt), startedAt and completedAt.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectType": {
+            "type": "string",
+            "description": "Which object type to write: a plural name (deals), its singular (deal) or a type id (0-3), in any letter case; a custom object by its 2-... id, its full name or its name. The app may write companies, contacts, deals, tickets, line_items, notes, calls, emails and meetings. The company holds no tasks, postal_mail or communications, and the app has no scope to write products, quotes, orders or custom objects."
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "properties": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "Property name and value, every value as text: \"1500\", \"2027-02-15\", \"true\". Names and allowed values are in hubspot-list-properties and hubspot-get-property. A day is YYYY-MM-DD; a time is kept as its day in UTC. An owner is an owner id. An empty text is the same as leaving the property out."
+                },
+                "associations": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "types": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "associationCategory": {
+                              "type": "string",
+                              "enum": [
+                                "HUBSPOT_DEFINED",
+                                "USER_DEFINED",
+                                "INTEGRATOR_DEFINED"
+                              ],
+                              "description": "HUBSPOT_DEFINED for every type of this account."
+                            },
+                            "associationTypeId": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "description": "The typeId for the direction from the new record to the other one, from hubspot-get-association-definitions, for example 5 from a deal to its primary company."
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "associationCategory",
+                            "associationTypeId"
+                          ]
+                        },
+                        "minItems": 1,
+                        "description": "The association types of the link. At least one."
+                      },
+                      "to": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "A record id: digits as text, as every answer gives it in id."
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id"
+                        ],
+                        "description": "The record to link to."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "types",
+                      "to"
+                    ]
+                  },
+                  "description": "Links to set on the new record, in this order. For a contact the link to its company (type 1 or 279) makes it a person at that account; without it the contact is an enquiry. A line item needs its deal (type 20)."
+                },
+                "objectWriteTraceId": {
+                  "type": "string",
+                  "description": "A mark of your own for this input, any text. A refusal about this input gives it back in context."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "properties"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "The records to create, 1 to 100."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "objectType",
+          "inputs"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "full",
+        "result": "schema"
+      },
+      "result_follows": "The keys the package keeps: status, results (id, properties, createdAt, updatedAt), startedAt and completedAt. It drops the public API's errors of single inputs.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/objects/batchCreateObjectsTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/objects/batch/create-objects.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/using-object-apis.md"
+      ]
+    },
+    "hubspot-batch-update-objects": {
+      "effect": "change",
+      "title": "Update Multiple CRM Objects",
+      "description": "Change properties of up to 100 records of one object type. Send only the properties to change. All inputs are applied, or none: when one cannot be, nothing is written, and the refusal says why and, for several inputs, which one. A deal moves on with the id of a stage in dealstage. Refused: an id of no record, one record twice, a property the type does not have or that is read-only (for every type), a value of the wrong kind, and clearing what a record must have. What the company's records have no place for is refused in a sentence that says what they hold. Links are not changed here. The answer has status, results (id, properties, createdAt, updatedAt, archived), startedAt and completedAt; properties holds what was written, as it now stands.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectType": {
+            "type": "string",
+            "description": "Which object type to write: a plural name (deals), its singular (deal) or a type id (0-3), in any letter case; a custom object by its 2-... id, its full name or its name. The app may write companies, contacts, deals, tickets, line_items, notes, calls, emails and meetings. The company holds no tasks, postal_mail or communications, and the app has no scope to write products, quotes, orders or custom objects."
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "The record id, digits as text; with idProperty, the value of that property."
+                },
+                "properties": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "Property name and value, every value as text: \"1500\", \"2027-02-15\", \"true\". Names and allowed values are in hubspot-list-properties and hubspot-get-property. A day is YYYY-MM-DD; a time is kept as its day in UTC. An owner is an owner id. An empty text clears the value; what a record must have cannot be cleared. {} changes nothing."
+                },
+                "idProperty": {
+                  "type": "string",
+                  "description": "Find the record by this property and not by its id. Here only hs_object_id, which is the id, and for contacts email, the address of an enquiry in any letter case."
+                },
+                "objectWriteTraceId": {
+                  "type": "string",
+                  "description": "A mark of your own for this input, any text. A refusal about this input gives it back in context."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "properties"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "The records to change, 1 to 100, each once."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "objectType",
+          "inputs"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "full",
+        "result": "schema"
+      },
+      "result_follows": "The keys the package keeps: status, results (id, properties, createdAt, updatedAt, archived), startedAt and completedAt. It drops the public API's errors of single inputs.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/objects/batchUpdateObjectsTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/objects/batch/update-objects.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/contacts/batch/update-contacts.md"
+      ]
+    },
+    "hubspot-batch-read-objects": {
+      "effect": "read",
+      "title": "Read Multiple CRM Objects",
+      "description": "Read up to 100 records of one object type by their ids. The answer has status, results (id, properties, createdAt, updatedAt, archived, and propertiesWithHistory when asked for), startedAt and completedAt. An id that is no record of the type is missing from results, without a word. It gives no links: use hubspot-list-associations.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectType": {
+            "type": "string",
+            "description": "Which object type to read: a plural name (deals), its singular (deal) or a type id (0-3), in any letter case; a custom object by its 2-... id, its full name or its name. Served here: companies, contacts, deals, tickets, products, line_items, quotes, orders, notes, calls, emails, meetings; also tasks, postal_mail and communications, which hold no record. The app has no scope for users, leads, invoices, subscriptions, carts, appointments, courses, listings, services and marketing_events: they are refused."
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "A record id: digits as text, as every answer gives it in id."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "The records to read, 1 to 100."
+          },
+          "properties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of the properties to give, besides the record id and the two dates, which always come. A name the type does not have is left out. Without this list the type's usual few properties come."
+          },
+          "propertiesWithHistory": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Properties to give with their earlier values, newest first. The company keeps a history of a deal's dealstage and closedate and of a company's hubspot_owner_id; any other property gives its present value alone."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "objectType",
+          "inputs"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "full",
+        "result": "schema"
+      },
+      "result_follows": "The keys the package keeps: status, results (id, properties, createdAt, updatedAt, propertiesWithHistory, archived), startedAt and completedAt. The inside of a record follows the vendor's public API.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/objects/batchReadObjectsTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/objects/batch/get-objects.md"
+      ]
+    },
+    "hubspot-list-properties": {
+      "effect": "read",
+      "title": "List CRM Properties",
+      "description": "List the properties of one object type: HubSpot's own, and those this account added (group tarnwell). The answer has results, each with name, label, type, description and groupName. The description says what the property holds here; some of HubSpot's own hold nothing in this account. The choices of a property and whether it can be written are in hubspot-get-property.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectType": {
+            "type": "string",
+            "description": "Which object type to read: a plural name (deals), its singular (deal) or a type id (0-3), in any letter case; a custom object by its 2-... id, its full name or its name. Served here: companies, contacts, deals, tickets, products, line_items, quotes, orders, notes, calls, emails, meetings; also tasks, postal_mail and communications, which hold no record. The app has no scope for users, leads, invoices, subscriptions, carts, appointments, courses, listings, services and marketing_events: they are refused."
+          },
+          "archived": {
+            "type": "boolean",
+            "default": false,
+            "description": "true gives only archived properties. This account has none."
+          },
+          "includeHidden": {
+            "type": "boolean",
+            "default": false,
+            "description": "true gives hidden properties as well. This account has none."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "objectType"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "full",
+        "result": "schema"
+      },
+      "result_follows": "The keys the package keeps: results with name, label, type, description and groupName. The public API sends no paging here, so there is none.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/properties/listPropertiesTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/properties/get-properties.md"
+      ]
+    },
+    "hubspot-get-property": {
+      "effect": "read",
+      "title": "Get CRM Property Details",
+      "description": "Give the whole definition of one property: type, fieldType, options (label and value of each choice), hasUniqueValue, whether HubSpot or this account made it, and modificationMetadata, whose readOnlyValue is true when the value cannot be written. This is the way to learn the stages: dealstage and pipeline of deals, hs_pipeline_stage and hs_pipeline of tickets carry the stage's name as label and its id as value. An unknown name is refused, with the names closest to it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectType": {
+            "type": "string",
+            "description": "Which object type to read: a plural name (deals), its singular (deal) or a type id (0-3), in any letter case; a custom object by its 2-... id, its full name or its name. Served here: companies, contacts, deals, tickets, products, line_items, quotes, orders, notes, calls, emails, meetings; also tasks, postal_mail and communications, which hold no record. The app has no scope for users, leads, invoices, subscriptions, carts, appointments, courses, listings, services and marketing_events: they are refused."
+          },
+          "propertyName": {
+            "type": "string",
+            "description": "The internal name of the property, for example dealstage. Names are in hubspot-list-properties."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "objectType",
+          "propertyName"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "full",
+        "result": "described"
+      },
+      "result_follows": "The package passes on the answer of the vendor's public API unchanged: a property definition, in that API's fields.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/properties/getPropertyTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/properties/get-property.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/properties/guide.md"
+      ]
+    },
+    "hubspot-create-property": {
+      "effect": "change",
+      "title": "Create CRM Property",
+      "description": "Add a property to an object type. In this account it is always refused: the private app has no scope to write a property definition, and the refusal names the missing scope where the vendor prints one for the type. Nothing changes. The name is first put in lower case, with _ for white space, as the product's tool does. To fill in a property that is there, use hubspot-batch-update-objects.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectType": {
+            "type": "string",
+            "description": "The object type the property belongs to: a plural name (deals), its singular (deal) or a type id (0-3), in any letter case; a custom object by its 2-... id, its full name or its name. The app has no scope to write a property of any type."
+          },
+          "name": {
+            "type": "string",
+            "description": "The internal name. It is put in lower case, with _ for white space."
+          },
+          "label": {
+            "type": "string",
+            "description": "The name people see."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the property is for."
+          },
+          "groupName": {
+            "type": "string",
+            "description": "The group the property stands in, for example contactinformation."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "string",
+              "number",
+              "date",
+              "datetime",
+              "enumeration",
+              "bool"
+            ],
+            "default": "string",
+            "description": "What kind of value it holds. string when left out."
+          },
+          "fieldType": {
+            "type": "string",
+            "enum": [
+              "text",
+              "textarea",
+              "date",
+              "file",
+              "number",
+              "select",
+              "radio",
+              "checkbox",
+              "booleancheckbox",
+              "calculation"
+            ],
+            "default": "text",
+            "description": "How the value is entered on the screen. text when left out."
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "description": "The name of the choice that people see."
+                },
+                "value": {
+                  "type": "string",
+                  "description": "The value stored for the choice."
+                },
+                "description": {
+                  "type": "string",
+                  "description": "What the choice means."
+                },
+                "displayOrder": {
+                  "type": "integer",
+                  "description": "Its place in the list, lowest first."
+                },
+                "hidden": {
+                  "type": "boolean",
+                  "description": "true: the choice is not shown."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "description": "The choices of an enumeration."
+          },
+          "formField": {
+            "type": "boolean",
+            "description": "true: the property can stand on a form."
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "true: the property is not shown."
+          },
+          "displayOrder": {
+            "type": "integer",
+            "description": "Its place in the group, lowest first; -1 puts it after the numbered ones."
+          },
+          "hasUniqueValue": {
+            "type": "boolean",
+            "description": "true: no two records may have the same value."
+          },
+          "calculationFormula": {
+            "type": "string",
+            "description": "The formula of a calculated property."
+          },
+          "externalOptions": {
+            "type": "boolean",
+            "description": "true: the choices come from elsewhere, such as the owners. This tool has no argument that says from where."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "objectType",
+          "name",
+          "label",
+          "groupName"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "full",
+        "result": "described"
+      },
+      "result_follows": "Only the refusal is played: the layout of the public API's answer to an app without the scope. Where the call goes through, the package passes on the definition of the new property.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/properties/createPropertyTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/properties/create-property.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/using-object-apis.md"
+      ]
+    },
+    "hubspot-update-property": {
+      "effect": "change",
+      "title": "Update CRM Property",
+      "description": "Change the definition of a property. In this account it is always refused: the private app has no scope to write a property definition, and the refusal names the missing scope where the vendor prints one for the type. Nothing changes. A call that gives nothing to change is refused before that. To change the value of a property on a record, use hubspot-batch-update-objects.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectType": {
+            "type": "string",
+            "description": "The object type the property belongs to: a plural name (deals), its singular (deal) or a type id (0-3), in any letter case; a custom object by its 2-... id, its full name or its name. The app has no scope to write a property of any type."
+          },
+          "propertyName": {
+            "type": "string",
+            "description": "The internal name of the property to change. The name itself stays."
+          },
+          "label": {
+            "type": "string",
+            "description": "The name people see."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the property is for."
+          },
+          "groupName": {
+            "type": "string",
+            "description": "The group the property stands in, for example contactinformation."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "string",
+              "number",
+              "date",
+              "datetime",
+              "enumeration",
+              "bool"
+            ],
+            "description": "What kind of value it holds."
+          },
+          "fieldType": {
+            "type": "string",
+            "enum": [
+              "text",
+              "textarea",
+              "date",
+              "file",
+              "number",
+              "select",
+              "radio",
+              "checkbox",
+              "booleancheckbox",
+              "calculation"
+            ],
+            "description": "How the value is entered on the screen."
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "description": "The name of the choice that people see."
+                },
+                "value": {
+                  "type": "string",
+                  "description": "The value stored for the choice."
+                },
+                "description": {
+                  "type": "string",
+                  "description": "What the choice means."
+                },
+                "displayOrder": {
+                  "type": "integer",
+                  "description": "Its place in the list, lowest first."
+                },
+                "hidden": {
+                  "type": "boolean",
+                  "description": "true: the choice is not shown."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "description": "The choices of an enumeration."
+          },
+          "formField": {
+            "type": "boolean",
+            "description": "true: the property can stand on a form."
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "true: the property is not shown."
+          },
+          "displayOrder": {
+            "type": "integer",
+            "description": "Its place in the group, lowest first; -1 puts it after the numbered ones."
+          },
+          "calculationFormula": {
+            "type": "string",
+            "description": "The formula of a calculated property."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "objectType",
+          "propertyName"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "full",
+        "result": "described"
+      },
+      "result_follows": "Only the refusal is played: the layout of the public API's answer to an app without the scope. Where the call goes through, the package passes on the changed definition.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/properties/updatePropertyTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/properties/update-property.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/using-object-apis.md"
+      ]
+    },
+    "hubspot-create-engagement": {
+      "effect": "change",
+      "title": "Create Engagement",
+      "description": "Write a note, on nothing yet, on one company, or on one deal. A TASK is refused: the company's records hold no tasks. No call, email or meeting can be made with this tool; hubspot-batch-create-objects makes them. The answer has status, engagement (the new engagement in the older layout, see hubspot-get-engagement) and message.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "NOTE",
+              "TASK"
+            ],
+            "description": "NOTE. TASK is refused: the company's records hold no tasks."
+          },
+          "ownerId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The owner id (not the user id) as a number: as in hubspot_owner_id of a record, or id under OwnerInfo in hubspot-get-user-details."
+          },
+          "timestamp": {
+            "type": "integer",
+            "description": "The day of the note, as milliseconds since 1970; the day of that moment in UTC is kept. Left out or 0: the company's present day."
+          },
+          "associations": {
+            "type": "object",
+            "properties": {
+              "contactIds": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "default": [],
+                "description": "Leave it empty: the company's notes name no contact."
+              },
+              "companyIds": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "default": [],
+                "description": "The id of one company, as a number."
+              },
+              "dealIds": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "default": [],
+                "description": "The id of one deal, as a number. The note then stands on the company of that deal too."
+              },
+              "ownerIds": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "default": [],
+                "description": "Leave it empty, or the number in ownerId alone."
+              },
+              "ticketIds": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "default": [],
+                "description": "Leave it empty: the company's notes name no ticket."
+              }
+            },
+            "additionalProperties": false,
+            "description": "What the note is about. {} for nothing yet."
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "For a NOTE: body, its text. Nothing else."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "ownerId",
+          "associations",
+          "metadata"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "full",
+        "result": "described"
+      },
+      "result_follows": "The keys the package writes: status, engagement and message. engagement follows the vendor's older public API for engagements, whose page names its parts and not their fields.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/engagements/createEngagementTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/activities/engagements/post-engagements-v1-engagements.md"
+      ]
+    },
+    "hubspot-get-engagement": {
+      "effect": "read",
+      "title": "Get Engagement",
+      "description": "Read one note, call, email or meeting by its id, in the older engagement layout: engagement (id, portalId, active, createdAt, lastUpdated, ownerId, type, timestamp), associations (contactIds, companyIds, dealIds, ownerIds) and metadata. Ids are numbers and times are milliseconds since 1970. metadata has the text of a note (body); for the others it is empty, since the company holds no text of a call or an email. An id that is none of these is refused.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "engagementId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The id of the note, call, email or meeting, as a number and not as text."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "engagementId"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "full",
+        "result": "described"
+      },
+      "result_follows": "The package passes on the answer of the vendor's older public API for engagements unchanged. That API's page describes no field of metadata; body is the name the package itself uses for a note.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/engagements/getEngagementTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/activities/engagements/get-engagements-v1-engagements-engagement-id.md"
+      ]
+    },
+    "hubspot-update-engagement": {
+      "effect": "change",
+      "title": "Update Engagement",
+      "description": "Change a note (its text, its owner, its day) or a call, an email or a meeting (its owner, its day). Only what is given changes. metadata and associations are both required and may be {}. No link is changed here, and a list of ids in associations is refused: use hubspot-batch-create-associations to add one. The answer has status, engagement and message.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "engagementId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The id of the note, the call, the email or the meeting, as a number and not as text."
+          },
+          "ownerId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The owner id (not the user id) as a number: as in hubspot_owner_id of a record, or id under OwnerInfo in hubspot-get-user-details. Left out: the owner stays. A meeting of the company's calendar takes none."
+          },
+          "timestamp": {
+            "type": "integer",
+            "description": "The new day, as milliseconds since 1970; the day of that moment in UTC is kept. Left out: it stays."
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "For a note: body, its new text. {} leaves it as it is. A call, an email and a meeting have no text in the company's records."
+          },
+          "associations": {
+            "type": "object",
+            "properties": {
+              "contactIds": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "default": [],
+                "description": "Ids of contacts, as numbers."
+              },
+              "companyIds": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "default": [],
+                "description": "Ids of companies, as numbers."
+              },
+              "dealIds": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "default": [],
+                "description": "Ids of deals, as numbers."
+              },
+              "ownerIds": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "default": [],
+                "description": "Owner ids, as numbers."
+              },
+              "ticketIds": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "default": [],
+                "description": "Ids of tickets, as numbers."
+              }
+            },
+            "additionalProperties": false,
+            "description": "Taken because the product's tool demands it. Send {}: a list that is not empty is refused."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "engagementId",
+          "metadata",
+          "associations"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "full",
+        "result": "described"
+      },
+      "result_follows": "The keys the package writes: status, engagement and message. engagement follows the vendor's older public API for engagements, whose page describes no field of this answer.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/engagements/updateEngagementTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/activities/engagements/patch-engagements-v1-engagements-engagement-id.md"
+      ]
+    },
+    "hubspot-generate-feedback-link": {
+      "effect": "read",
+      "title": "Generate Feedback Link",
+      "description": "In the product this gives a link for feedback on these tools. This account is simulated and has no such link: the answer says so in plain words, and there is nobody to send. Takes no argument.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "published": {
+        "arguments": "full",
+        "result": "described"
+      },
+      "result_follows": "Ours: one text block that says there is no feedback link here. The product's answer is not played (see not_served).",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/links/feedbackLinkTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md"
+      ]
+    },
+    "hubspot-get-schemas": {
+      "effect": "read",
+      "title": "Get Object Schemas",
+      "description": "List the custom objects of the account: territory, partner, dealregistration, maintenancesubscription, orderform, dealapproval, customerreference, referencerequest, requestdocument and pricebookentry. Two text blocks come back: a sentence, then JSON with results, each with objectTypeId (2-...), objectType, name and labels. Give the objectTypeId or the name where a tool asks for an object type. All of them can be read and none can be written. Their properties are in hubspot-list-properties. Takes no argument.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "full",
+        "result": "schema"
+      },
+      "result_follows": "Two text blocks with the keys the package keeps: results with objectTypeId, objectType, name and labels. The sentence of the first block is ours.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/objects/getSchemaTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/schemas/get-schemas.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/schemas/guide.md"
+      ]
+    },
+    "hubspot-get-link": {
+      "effect": "read",
+      "title": "Get HubSpot Link",
+      "description": "Make the web addresses of record pages or list pages. It only puts the address together: it does not look whether the record exists. The answer is a list, each with pagetype, objectTypeId, objectId and url. If one request is wrong no address comes back, but errors, with the valid type ids when a type id was wrong. The account's domain is made up, so an address made with it opens nothing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "portalId": {
+            "type": "string",
+            "description": "The account number as text, from hubspot-get-user-details (portalId)."
+          },
+          "uiDomain": {
+            "type": "string",
+            "description": "The domain of the account's pages, from hubspot-get-user-details (uiDomain)."
+          },
+          "pageRequests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pagetype": {
+                  "type": "string",
+                  "enum": [
+                    "record",
+                    "index"
+                  ],
+                  "description": "record for the page of one record, index for the list of all records of a type."
+                },
+                "objectTypeId": {
+                  "type": "string",
+                  "description": "The type id and not the name: 0-1 contacts, 0-2 companies, 0-3 deals, 0-5 tickets; a custom object begins with 2-."
+                },
+                "objectId": {
+                  "type": "string",
+                  "description": "The record id. Needed when pagetype is record."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "pagetype",
+                "objectTypeId"
+              ]
+            },
+            "description": "The pages to make an address for."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "portalId",
+          "uiDomain",
+          "pageRequests"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "published": {
+        "arguments": "full",
+        "result": "schema"
+      },
+      "result_follows": "The keys the package writes: a list of pagetype, objectTypeId, objectId and url, or errors and validObjectTypeIds.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/links/getHubspotLinkTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md"
+      ]
+    },
+    "hubspot-list-workflows": {
+      "effect": "read",
+      "title": "List HubSpot Workflows",
+      "description": "List the workflows of the account. This account has none, so the answer is always an empty results list.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number",
+            "default": 20,
+            "minimum": 1,
+            "maximum": 100,
+            "description": "How many to a page: 20 when left out, 100 at most."
+          },
+          "after": {
+            "type": "string",
+            "description": "Where to go on. There is never a second page here."
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "full",
+        "result": "described"
+      },
+      "result_follows": "The keys the package keeps: results and paging. With no workflow, results is empty and there is no paging.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/workflows/listWorkflowsTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/automation/workflows/get-workflows.md"
+      ]
+    },
+    "hubspot-get-workflow": {
+      "effect": "read",
+      "title": "Get HubSpot Workflow Details",
+      "description": "Read one workflow. This account has no workflow, so every id is refused as not found.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "flowId": {
+            "type": "string",
+            "description": "The id of the workflow."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "flowId"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "full",
+        "result": "described"
+      },
+      "result_follows": "Only the refusal is played. The vendor's public API lays out a workflow, and this account holds none to show.",
+      "sources": [
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/dist/tools/workflows/getWorkflowTool.js",
+        "https://cdn.jsdelivr.net/npm/@hubspot/mcp-server@0.4.0/README.md",
+        "https://developers.hubspot.com/docs/api-reference/legacy/automation/workflows/get-workflow.md"
+      ]
+    }
+  },
+  "not_published": [
+    "The JSON Schema the package sends for each tool, as a client sees it: the schemas here are built from the checks in its code, and the order of the list is the order in which the code registers the tools.",
+    "Whether the package drops an argument it does not know, and the text of a failed argument check. Here such an argument is refused, and a failed check is worded by the door.",
+    "Whether value must be given in every filter. Here it need not be, and an operator that lacks what it needs is refused.",
+    "The protocol version the server speaks.",
+    "Which user and which account are played, a matter of the token in the product. Here the address names an employee of the company (?user=EMP-...), EMP-3351 when it names none, and someone who is not an employee is refused in words of the door's own.",
+    "The details of the account: its number, the number of the app, the account type STANDARD, the currency USD with no other, the time zone UTC, the data location na1 and a domain for its pages that ends in .example are chosen here.",
+    "The scopes of the private app. The list is ours, and every string in it is one the vendor prints; so it is our choice which object types can be read and written.",
+    "Which scope each call needs for every type. For tickets the vendor's pages differ (tickets, or a finer pair), and so they do for products (e-commerce, or a finer pair).",
+    "Which scope notes, calls, emails, meetings, tasks, postal mail and communications need. Here the contacts scopes cover them, as an older page of the vendor has it for notes.",
+    "What an owner is here: every employee is one, with the department as the one team and the first day of work as the created and the updated date.",
+    "How ids are made. Here a record id is made from the company's own key, in digits, and no two records of any type share one; the product promises that only within one type.",
+    "In which order a batch read gives the records, and what an id sent twice gives: here the order of the call, and each record once.",
+    "The owner id and the user id of an employee, the ids of the custom object types, and the ids of the pipelines and stages: digits of ours.",
+    "In which cases a type can be named by its name. Here the plural, the singular and the type id are all taken, in any letter case, and a custom object by its type id, its full name or its name.",
+    "How custom objects are named: the names here are one word without an underscore, because the package cuts the full name at every underscore and keeps only the second piece.",
+    "The names of the created and the last-modified date of a custom object, and what comes back of one when no property is asked for: here hs_createdate, hs_lastmodifieddate and the record id.",
+    "The pipelines and their stages, the account's own data: one pipeline for deals with six stages and one for tickets with two, in the company's words.",
+    "How the account's other records become custom objects: here every field is a read-only property. The mark of a deleted record and the one price book, which is no record of this account, are left out.",
+    "Which properties companies have beyond those the pages name. country is taken for companies too, though the pages print it for contacts.",
+    "The names of the account's own properties, and what each holds.",
+    "A list of the type, field type and read-only mark of the product's standard properties: they are set here from the pages' samples and from what each holds. The mark is false here exactly for what can be written through this door. So it is true for a property the company holds nothing for.",
+    "The choices of the product's own choice properties: only the values the vendor's pages print stand here. hs_lead_status has one, hs_ticket_priority two, and dealtype, industry, hs_timezone and hs_ticket_category none. The two of hs_activity_type of a meeting are the account's own.",
+    "How lifecyclestage follows from other records: here it is worked out from the company's register of customers for a company and its people, and from the state of an enquiry for the person of one.",
+    "The order of the fields in a property definition, the display order (-1 for all), the names of the property groups other than contactinformation, and the words of each description.",
+    "Which property of an account has unique values. Here none has: in the company's own records two registration numbers stand on two accounts each, which a property with unique values could not hold.",
+    "What a property without a value looks like: two guides of the vendor show null, one leaves the name out. Here it is null.",
+    "How a day comes back. Here it is YYYY-MM-DD, the form the pages ask for on writing.",
+    "How a time is written when only the day is known: the first second of the day, in UTC.",
+    "What createdAt and updatedAt hold for a record without a created date in the company's records (a person at an account, a product, a line, and some custom objects): the first second of 1970, and no value in the two date properties.",
+    "What updatedAt holds: here the date of the latest change the company dates, and the created date where it dates none. A change the company's record keeps no date of (a new city, a new name) does not move it.",
+    "The order of a property's history and what its sourceType can be: newest first and CRM_UI here. A property without a kept history gives one entry, its present value.",
+    "How a history begins: for a close date and an owner the value before the first change stands first in time, at the record's created date. For a stage only the moves the company holds are given, also where they stop before the present stage. Asking for a history does not add the property to properties.",
+    "The labels of association types beyond the primary company of a contact: Primary is given to the other primary types, and the types of a parent and a child company get words of ours.",
+    "Which types are listed for a pair of object types of which the company's records hold no association, also where the vendor's table has a type for the pair (contacts and notes, deals and tickets): an empty list here.",
+    "Which types a link between two companies shows: here 13 and 14 for parent and child, without the plain type of that pair.",
+    "Any association type of orders and of custom objects: here such a record carries the id of the related record as a property.",
+    "How associations are keyed in a listed record: here by the plural name of the type, with a type such as deal_to_contact, one entry for each linked record. A type that a record has no link of stands there with an empty list.",
+    "What a type without a scope does in the associations of hubspot-list-objects: the call is refused here. A name that is no object type is left out, as the vendor's pages say.",
+    "What hubspot-list-associations answers for a record that is not there: an empty list here.",
+    "Whether toObjectId is a number or a text: the vendor's samples and its schema differ. Here it is a number.",
+    "What the cursor of hubspot-list-objects is, and in which order the records come: here the order of the ids, and the cursor is the id of the first record of the next page. Any digits are taken as a cursor and anything else is refused.",
+    "What the API does with more than 100 records to a page: the package takes up to 500, and here that many are given.",
+    "The times of a batch: the company has a date and no clock, so startedAt and completedAt are the first second of its present day.",
+    "The words of the refusal of a search over its limits (groups, filters, more than one sort, a too long text): they are ours.",
+    "What happens to an operator without what it needs, to an unknown property in a filter or a sort, and to a value that is no number or no time where one is needed: each is refused here. An unknown name in properties is left out. A property name is taken in its exact letter case, and another case is an unknown name.",
+    "Whether NEQ, NOT_IN and NOT_CONTAINS_TOKEN find a record without a value: here they do.",
+    "Whether BETWEEN takes in its two ends: here it does.",
+    "Whether a filter on a time takes an ISO date: here it does, besides the milliseconds the samples show.",
+    "How a time in a filter is read: here digits alone are always milliseconds, and an ISO time without an offset is UTC.",
+    "How values that are no text or number are compared: here LT, LTE, GT, GTE, BETWEEN and a sort work on text in the order of the alphabet without regard to case, on a choice by its internal value, and on true and false with false first.",
+    "What a capital letter does in the values of IN and NOT_IN on a text property, which the pages want in lower case: here such a value equals nothing.",
+    "What an empty text in a filter does: it counts as missing and is refused. A number, true or false sent as such is taken as its text.",
+    "Which operators a filter on associations.<type> takes: here EQ, NEQ, IN, NOT_IN, HAS_PROPERTY and NOT_HAS_PROPERTY. For a pair of types that holds no association it finds nothing, whatever the operator.",
+    "What a filter group without a filter does: here every record meets it.",
+    "How query matches: here the one text is looked for without the white space at its ends, anywhere in a searchable value, in any letter case. White space alone counts as no query.",
+    "Which properties query looks into for line items, orders and custom objects: their names and keys here.",
+    "What a token is for CONTAINS_TOKEN: here the value must be the whole text or one of its words, with * for any run of characters. A word is what stands between white space, with or without the punctuation around it.",
+    "How query and filters work together, and what a search with nothing in it gives: here both must hold, and an empty search gives every record.",
+    "Where a record without a value stands in a sort, and how equal records are ordered: last in either direction, and in the default order (oldest first, then by id).",
+    "What a cursor of a search that is no whole number, or lies past the end, gets: a refusal, and an empty list.",
+    "The fields of the older engagement layout for the records here: metadata has body for a note and nothing for a call, an email or a meeting; ownerIds is always empty, since the owner stands in ownerId; a meeting of the company's calendar has no owner (null) and a created time of 0.",
+    "What the API answers for a record, a property, an object type, an engagement or a workflow that is not there: here status 404 with the category OBJECT_NOT_FOUND, which other pages of the vendor show, and a message of ours that for a property or an object type also gives the names closest to it.",
+    "The words of a 400 refusal, but for those named below as the API's own: the others are ours.",
+    "The answer without a scope for any case but the one sample (reading deals). Its layout is used for every type and for writing, and without a list of scopes where the vendor prints none for the type.",
+    "Which scope a write of a property definition lacks for the types whose write scope the vendor prints nowhere (line items, leads, users, marketing events, postal mail, communications): the refusal then lists none. For products it lists e-commerce.",
+    "Which scope the two workflow calls need: the vendor's pages differ. Here they answer without one.",
+    "Whether an account's own rules (required properties, the order of the stages) hold a write of an app without a user on the older paths this package calls. Our reading of the vendor's pages is that they do not, and here they do not.",
+    "How the correlationId of a refusal is made: here from the count of calls, in the form of a UUID.",
+    "What the first text of hubspot-get-schemas says is known and not repeated: the sentence here is ours.",
+    "How the end of an error text looks: the package puts a line break and spaces after some of them, and they are left out here.",
+    "The text for a value that is none of the options (<value> was not one of the allowed options: ...): seen only in posts on the vendor's forum or in an issue of its public code that quote the API, not on a page.",
+    "The text for a stage that is none (<value> is not a valid pipeline stage ID. ...): seen only in posts on the vendor's forum or in an issue of its public code that quote the API, not on a page.",
+    "The text for a read-only property (\"<name>\" is a read only property; its value cannot be set.): seen only in posts on the vendor's forum or in an issue of its public code that quote the API, not on a page.",
+    "The text for a day that is not at midnight (<value> is at <time> UTC, not midnight!): seen only in posts on the vendor's forum or in an issue of its public code that quote the API, not on a page, for one property that is no plain day there. Here it is used for the account's own day properties, with the hour in two digits.",
+    "The text for a needed property left out (Error creating <TYPE>. Some required properties were not set.): seen only in posts on the vendor's forum or in an issue of its public code that quote the API, not on a page, for a ticket and a task. For a deal, a note, a call, an email and a meeting the name follows the pattern, and that a deal needs dealstage is ours: the vendor's pages differ.",
+    "The text for an email address another contact has (Contact already exists. Existing ID: <id>): seen only in posts on the vendor's forum or in an issue of its public code that quote the API, not on a page, for a new contact. That a change of the address gets it too is ours, and so is the comparison without regard to letter case.",
+    "The text for ids of an update that are no records (Could not get some <TYPE> objects, ...): seen only in posts on the vendor's forum or in an issue of its public code that quote the API, not on a page, for contacts and companies, as one error inside an answer with status 207. The other names, and status 404 for the whole call, are ours.",
+    "The text for an association to no record (One or more associations are invalid): seen only in posts on the vendor's forum or in an issue of its public code that quote the API, not on a page, for a call that makes one association. That a batch gets it is ours. Only the first such record is named, the from record before the to record.",
+    "The text for an association type of another kind of record in a create (invalid from object type ...): seen only in posts on the vendor's forum or in an issue of its public code that quote the API, not on a page.",
+    "The texts Property \"<name>\" does not exist and <name> was not a valid number stand in samples on the vendor's pages. The frame around them (Property values were not valid: [...]) does too; the keys propertyValue and portalId inside it are as in posts.",
+    "Whether a batch with one bad input is applied in part: the pages show that a batch update and a batch create with trace ids can be. Here a call is applied whole or not at all, its inputs in order, so that a later one sees the earlier.",
+    "How a refusal says which input it is about: a sentence of ours begins with Input 2 of 3. The API's own texts say it only by the objectWriteTraceId in context, where the input has one; the plain sentence in the list of calls always says it.",
+    "What comes first when an input is wrong in several ways: here every value the API would not take, all together and in the order given; then a needed property left out; then all properties the records have no place for (ten names at most); then the first other sentence.",
+    "The order of the checks of an update: a wrong idProperty, then all unknown ids in one refusal, then a record given twice, then the values. A record twice in one call is refused, and the first of the two inputs is named. An input without properties succeeds and changes nothing.",
+    "Whether a batch update of contacts takes email as idProperty: here it does, for the address of an enquiry, without the white space at its ends and in any letter case, as the records stood before the call. The name of the property is taken in its exact letters, and an empty one is as none.",
+    "Whether an update of a deal, a contact or a company refuses a read-only or an unknown property: the vendor's pages say an update of a note or a task ignores it. Here it is refused for every type, so that a caller notices, also when the value is empty. On a create an empty value of a property the type has counts as left out.",
+    "Which refusal a property gets that the product sets itself: the API's text of a read-only property for what the door works out and for what the pages mark read-only (hs_email_from_email and its five fellows, hs_recurring_billing_terms, hs_recurring_billing_number_of_payments, meeting_with), and a sentence of ours for every other one the company's records have no place for (hs_object_source of a ticket among them; list_price and line_note on a line of a deal).",
+    "That a definition cannot say that only one kind of contact takes a property: the description does, in brackets at its end.",
+    "That a pair of object types without an association, a second link where there is one place, and every value the records have no place for are refused at all: the product would take them. The words are ours.",
+    "What is answered when the company's own checks could not read a record after a change: a refusal of ours. With several inputs it names the first after which the check fails.",
+    "The refusal of a value that is no date at all: code INVALID_DATE and a sentence of ours that names the forms taken.",
+    "Which forms of a time are taken: a day, an ISO time with T or a space, with or without seconds and up to six digits of a second, with Z, an offset or none (UTC), and 1 to 18 digits as milliseconds. White space around it, 24:00 and a small t or z are not taken. So 20270215 is a moment in January 1970. The day of the moment in UTC is kept, and the answer shows its first second.",
+    "Which forms of a number are taken: digits with at most one point between them and a minus before them. 1e3, .5, +5 and 1,000 are no numbers. The range 0 to 1,000,000,000, whole cents for money, whole numbers for years, days and employees, and no more digits than can be held exactly are the company's records, in sentences of ours.",
+    "That the number 0 is refused for the amount of a deal without lines and for enquiry_employees: the company's records read 0 there as not known, and an empty value says the same.",
+    "What clearing does where a record always has a value: enquiry_state becomes new, forecast_category pipeline, signatory and consent_given false, and the amount of a deal with lines 0. The answer shows that value and not null.",
+    "What cannot be cleared: name and domain of a company together; dealname, dealstage, pipeline and closedate of a deal; subject, hs_pipeline and hs_pipeline_stage of a ticket; the day and the owner of a note, a call, an email and a meeting; the type of a meeting; quantity and price of a line; lifecyclestage.",
+    "White space: a text of one line loses it at both ends, a long text (a note, the text of an enquiry) is kept as sent, and an owner id, true or false and a choice are taken as sent. The limit of 65,536 characters is measured before that.",
+    "How a domain is kept: a web address is cut to its bare domain, in small letters, and so is the domain of an email address.",
+    "The words for an owner id, true or false, an email address, a domain and a reference that are none: ours, as a call the API would not take.",
+    "How a long value or name is repeated in a refusal, propertyValue among them: 80 characters, then its length.",
+    "What makes a contact a person at an account: an association to a company (type 1 or 279) in the create. A post on the vendor's forum of 2023 shows the product refusing associations in a batch create of contacts, while its reference page lists them. Here they are taken, and the kind never changes.",
+    "How one name is read as two: here the first word is firstname and the rest lastname. A firstname with white space inside it and a lastname without a firstname are refused. The product asks for one of email, firstname and lastname; here an enquiry needs an email or a firstname, and a person at an account a firstname.",
+    "What the API answers when lifecyclestage is set back: here a refusal in words of ours, which names enquiry_state. An enquiry can become lead or salesqualifiedlead, every other stage gets the same refusal, and lifecyclestage and enquiry_state in one input must say the same.",
+    "What a state and an owner of an enquiry do to each other: the company's own record keeping. An owner named on a new one leaves it lead, one named on a sales-ready one makes it with owner, enquiry_state is taken without an owner, and who qualified it and when follow.",
+    "Values held only together: next_step with next_step_date (clearing the step clears its day), competitor with close_reason (clearing the reason clears both), consent_date and consent_where with consent_given true. One alone is refused.",
+    "That a close reason is taken on an open deal, that it is dated on the company's date with the user as the one who recorded it, that a closed deal has the forecast_category closed and no other, and that an open deal may have it too.",
+    "Which kind of refusal the least a record needs is: on a create a call the API would not take, on a change something the company's records cannot hold.",
+    "The owner of a new record: none for a company, a deal and an enquiry unless one is named, as posts say of the product. A note, a call, an email and a meeting are recorded by the user unless another owner is named.",
+    "The quantity of a line made without one: 1. The price of one made without a price is the list price in force on the company's date, and without such a price the line is refused. The product of a line cannot be changed, and sending the same one again is refused as well.",
+    "What follows from the lines of a deal: its amount is their total whenever a line is written, up to 1,000,000,000. An amount written on the deal itself is kept as written. A deal gives 999 numbers of lines at most.",
+    "The answers about tasks, postal mail and communications: a new one is refused before its properties are looked at. Every property of theirs is marked read-only.",
+    "A meeting of the company's calendar takes its day and nothing else, and no other link than it has. One sentence says so for every other property.",
+    "The dates of a new record: a note is dated by its own hs_timestamp; a person at an account and a line have no created date.",
+    "What an association does where the company's record has one place for it: one that is there succeeds, an empty place is filled, and another is refused. A new record may fill the empty place of one that is there: a new company may become the company of a deal.",
+    "The order of the checks of a link: a type the app cannot read, a pair without an association, the scope of quotes, the association types, then the records.",
+    "What a link of an enquiry gets: one refusal, also for one tried before. A company above itself and a circle of companies get one sentence.",
+    "That a refusal about a record made in the same call names the id it would have had, although it was not made.",
+    "That fromObjectId and toObjectId in the answer of the association tool are numbers, as in the vendor's sample; its schema says text. labels holds every label of the pair, whichever of its types was sent, and for two companies that of the type sent.",
+    "That an association type of a create which the account does not have is answered with all types the record's type has. The number 1 or 279 decides the kind of a contact before its category is looked at.",
+    "What an update gives in properties: the record id, the two dates and what was written, a cleared one as null. A create gives every property that has a value.",
+    "How the engagement tools check their call: metadata first, in the words of the door after Error: , and a key the type does not use is refused, where the product's tool passes it on. Then the owner, the time and the links. The same id twice in a list is taken.",
+    "What timestamp 0 means: the company's present day on a new note, 1 January 1970 on a change.",
+    "What hubspot-update-engagement does with a list of associations that is not empty: here it is refused. The vendor's page says only that the call cannot change them.",
+    "How many associations a new record and how many pairs one call of the association tool may carry: no limit here, as in the package's own checks. The vendor's words ask for no more than 100 pairs.",
+    "What an empty body of a note gives: it is taken and kept as an empty text. A body for a call, an email or a meeting is refused, also an empty one.",
+    "That a company can be linked to a note, a call, an email or a meeting on a deal when it is the company of that deal: the record then names it itself.",
+    "What attachments holds in the answer of the engagement tools: always an empty list."
+  ],
+  "not_served": [
+    "The vendor's hosted MCP server (mcp.hubspot.com), its current one: 49 named tools that act for a signed-in user. The vendor publishes the names of the tools and not their arguments, so it cannot be played tool for tool.",
+    "The vendor's developer MCP server, part of its command line tool (hs mcp start): it helps to build apps and web pages for HubSpot and is not made to work on the records of an account.",
+    "The machine's clock: in the product an engagement made without a timestamp gets the present moment. The company has a date and no clock, so here it gets the company's present day.",
+    "The real answer of hubspot-generate-feedback-link. In the product it tells the agent to send the user to a feedback page of the vendor. This door sends nobody to the vendor, so it answers that there is no feedback link here.",
+    "The link to the next page in paging: it would name the vendor's API host. The cursor (after) is given and is all a further call needs.",
+    "The start of the server as a program with a token in its environment. The door is reached at an address with the company's own key, and tokens are not checked.",
+    "The prompts and resources the package declares and offers none of: the door declares tools only.",
+    "Workflows: the simulated company has none. The two tools stand in the list; one gives an empty list and the other finds nothing.",
+    "Tasks, postal mail and communications: the company's records hold none. The types can be asked for and are empty.",
+    "Any change to a property definition: the private app has no scope for it. The two tools stand in the list and refuse as the product does.",
+    "The product's limits on the number of calls, and the short wait before a change is found by a search.",
+    "A part of a batch. In the product a batch update, and a batch create whose inputs carry an objectWriteTraceId, can be applied for the good inputs alone, and the package then drops the list of failures from its answer, so that an agent is told nothing of them. Here a call with one bad input is refused whole and nothing is written.",
+    "The hours and minutes of what is written: the company's records keep a day.",
+    "The company's sales rules. The account's own settings do not hold back a write of an app in the product, and this door refuses by none of the company's rules. A write that breaks one is applied, and the company's own checks show it.",
+    "A second place where the company's records have one: a second company of a contact, a deal or a ticket, a second contact of a deal, a second deal of a note. Such a link is refused and none is replaced."
+  ]
+}

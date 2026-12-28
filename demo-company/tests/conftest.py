@@ -10,7 +10,12 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+pytest.register_assert_rewrite("named_doors_made_up")
+
+import named_guard  # noqa: E402
 from company_demo.app import create_app  # noqa: E402
+
+named_guard.install()
 
 KEY = "test-key-123"
 TODAY = "2026-11-30"
@@ -23,6 +28,26 @@ def make_env(**extra):
     env = {"COMPANY_API_KEY": KEY, "COMPANY_TODAY": TODAY}
     env.update(extra)
     return env
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_protocol(item):
+    """The guard of what reads is on for the tests of the named doors, and for no other."""
+    named_guard.on = item.path.name.startswith("test_named_")
+    named_guard.taken()
+    try:
+        return (yield)
+    finally:
+        named_guard.on = False
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item):
+    result = yield
+    found = named_guard.taken()
+    if found:
+        pytest.fail(" ".join(found), pytrace=False)
+    return result
 
 
 @pytest.fixture()

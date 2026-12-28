@@ -1,0 +1,250 @@
+{
+  "door": "salesforce",
+  "product": "Salesforce",
+  "vendor": "Salesforce, Inc.",
+  "system": "sales",
+  "follows": "The vendor's hosted MCP servers for records: SObject All, SObject Reads, SObject Mutations and SObject Deletes. Their tool sets are fixed by the vendor.",
+  "checked_on": "2026-12-27",
+  "sources": [
+    "https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/servers-reference.html",
+    "https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html",
+    "https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-reads.html",
+    "https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-mutations.html",
+    "https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-deletes.html",
+    "https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/hosted-mcp-servers-overview.html"
+  ],
+  "default_server": "sobject-all",
+  "servers": [
+    {
+      "id": "sobject-all",
+      "name": "SObject All",
+      "real_address": "https://api.salesforce.com/platform/mcp/v1/platform/sobject-all",
+      "path": "platform/mcp/v1/platform/sobject-all",
+      "server_info": {"name": "tarnwell-group-sales-salesforce-sobject-all", "version": "1.0.0"},
+      "server_info_published": false,
+      "tools": ["getObjectSchema", "soqlQuery", "find", "getUserInfo", "listRecentSobjectRecords", "getRelatedRecords", "createSobjectRecord", "updateSobjectRecord", "updateRelatedRecord", "deleteSobjectRecord", "deleteRelatedRecord"]
+    },
+    {
+      "id": "sobject-reads",
+      "name": "SObject Reads",
+      "real_address": "https://api.salesforce.com/platform/mcp/v1/platform/sobject-reads",
+      "path": "platform/mcp/v1/platform/sobject-reads",
+      "server_info": {"name": "tarnwell-group-sales-salesforce-sobject-reads", "version": "1.0.0"},
+      "server_info_published": false,
+      "tools": ["getObjectSchema", "soqlQuery", "find", "getUserInfo", "listRecentSobjectRecords", "getRelatedRecords"]
+    },
+    {
+      "id": "sobject-mutations",
+      "name": "SObject Mutations",
+      "real_address": "https://api.salesforce.com/platform/mcp/v1/platform/sobject-mutations",
+      "path": "platform/mcp/v1/platform/sobject-mutations",
+      "server_info": {"name": "tarnwell-group-sales-salesforce-sobject-mutations", "version": "1.0.0"},
+      "server_info_published": false,
+      "tools": ["getObjectSchema", "soqlQuery", "find", "createSobjectRecord", "updateSobjectRecord", "updateRelatedRecord"]
+    },
+    {
+      "id": "sobject-deletes",
+      "name": "SObject Deletes",
+      "real_address": "https://api.salesforce.com/platform/mcp/v1/platform/sobject-deletes",
+      "path": "platform/mcp/v1/platform/sobject-deletes",
+      "server_info": {"name": "tarnwell-group-sales-salesforce-sobject-deletes", "version": "1.0.0"},
+      "server_info_published": false,
+      "tools": ["getObjectSchema", "soqlQuery", "find", "deleteSobjectRecord", "deleteRelatedRecord"]
+    }
+  ],
+  "tools": {
+    "getObjectSchema": {
+      "effect": "read",
+      "title": null,
+      "description": "Describes the objects this org holds. Call it with no argument for a short list of every object that can be queried, with what each is and how they relate. Call it with an object's API name for that object's fields: type, whether a value is required, picklist values and relationships. Read it before writing a query or a change.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "object-name": {"type": "string", "description": "API name of the object, for example Account. Leave it out for the list of all objects."}
+        },
+        "additionalProperties": false
+      },
+      "published": {"arguments": "full", "result": "described"},
+      "result_follows": "The vendor describes two results: a compact list of objects, and one object's field schema. The layout of each follows the product's public describe API.",
+      "sources": ["https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html"]
+    },
+    "soqlQuery": {
+      "effect": "read",
+      "title": null,
+      "description": "Runs one SOQL query and returns the records. Form: SELECT fields FROM Object WHERE conditions ORDER BY field LIMIT n. A lookup can be followed with a dot (Contact.Account.Name) and child records read with a subquery. Use it when you know which object holds the data. Filter with WHERE and cap the result with LIMIT.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {"type": "string", "description": "A valid SOQL query."}
+        },
+        "required": ["query"],
+        "additionalProperties": false
+      },
+      "published": {"arguments": "full", "result": "described"},
+      "result_follows": "The vendor says: an array of the matching records with the fields named in SELECT. The layout follows the product's public query API (totalSize, done, records, each record with attributes).",
+      "sources": ["https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html"]
+    },
+    "find": {
+      "effect": "read",
+      "title": null,
+      "description": "Searches text across several objects at once with one SOSL search, for example FIND {Acme} IN NAME FIELDS RETURNING Account(Id, Name), Contact(Id, Name, Email). Use it when you do not know which object holds the term. Search groups: ALL FIELDS (the default), NAME FIELDS, EMAIL FIELDS, PHONE FIELDS. It does not follow relationships. WHERE, ORDER BY and LIMIT can stand in the brackets of an object, each for that object alone.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "search": {"type": "string", "description": "A valid SOSL search string."}
+        },
+        "required": ["search"],
+        "additionalProperties": false
+      },
+      "published": {"arguments": "full", "result": "described"},
+      "result_follows": "The vendor says: groups of results by object type, each with the matched records and the fields asked for. The layout follows the product's public search API (searchRecords).",
+      "sources": ["https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html"]
+    },
+    "getUserInfo": {
+      "effect": "read",
+      "title": null,
+      "description": "Says who the signed-in user is: user ID, name, email, username, profile, role, manager, local time and time zone. Use the user ID to filter queries to the user's own records.",
+      "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false},
+      "published": {"arguments": "full", "result": "described"},
+      "result_follows": "The vendor names the facts returned. The layout is ours.",
+      "sources": ["https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html"]
+    },
+    "listRecentSobjectRecords": {
+      "effect": "read",
+      "title": null,
+      "description": "Lists the records of one object that belong to the user: those the user owns or wrote, newest first by the latest date each record carries. In the product this is the list of records the user viewed or changed most recently; this simulated org keeps no log of what a user viewed or changed. A starting point when the user speaks of their accounts, or of a deal they were working on.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sobject-name": {"type": "string", "description": "API name of the object, for example Account, Case or Opportunity."}
+        },
+        "required": ["sobject-name"],
+        "additionalProperties": false
+      },
+      "published": {"arguments": "full", "result": "described"},
+      "result_follows": "The vendor says: an array of records ordered by the date last viewed. The layout of a record follows the product's public API.",
+      "sources": ["https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html"]
+    },
+    "getRelatedRecords": {
+      "effect": "read",
+      "title": null,
+      "description": "Returns the child records of one record through a named relationship, for example the Contacts of an Account or the OpportunityLineItems of an Opportunity. Use it when you hold a record's ID and want what hangs under it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sobject-name": {"type": "string", "description": "API name of the parent object."},
+          "id": {"type": "string", "description": "ID of the parent record."},
+          "relationship-path": {"type": "string", "description": "Name of the relationship, for example Contacts or OpportunityLineItems."}
+        },
+        "required": ["sobject-name", "id", "relationship-path"],
+        "additionalProperties": false
+      },
+      "published": {"arguments": "full", "result": "described"},
+      "result_follows": "The vendor says: an array of the related records. The layout follows the product's public relationship API (totalSize, done, records).",
+      "sources": ["https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html"]
+    },
+    "createSobjectRecord": {
+      "effect": "change",
+      "title": null,
+      "description": "Creates one record. Read the object's schema first: the call fails when a required field is missing, a value is not allowed or a rule of the org is broken. Returns the new record's ID.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sobject-name": {"type": "string", "description": "API name of the object to create a record of."},
+          "body": {"type": "object", "description": "The fields of the new record, as field name and value."}
+        },
+        "required": ["sobject-name", "body"],
+        "additionalProperties": false
+      },
+      "published": {"arguments": "full", "result": "described"},
+      "result_follows": "The vendor says: the new record's ID and a success indicator. The layout follows the product's public API (id, success, errors).",
+      "sources": ["https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html"]
+    },
+    "updateSobjectRecord": {
+      "effect": "change",
+      "title": null,
+      "description": "Changes fields of one record, found by its ID. Send only the fields to change; the others keep their values. Fails when the record does not exist, the user may not edit it or a rule of the org is broken.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sobject-name": {"type": "string", "description": "API name of the object."},
+          "id": {"type": "string", "description": "ID of the record to change."},
+          "body": {"type": "object", "description": "The fields to change, as field name and value."}
+        },
+        "required": ["sobject-name", "id", "body"],
+        "additionalProperties": false
+      },
+      "published": {"arguments": "full", "result": "described"},
+      "result_follows": "The vendor says: a success or error indicator. The layout follows the product's public API (id, success, errors).",
+      "sources": ["https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html"]
+    },
+    "updateRelatedRecord": {
+      "effect": "change",
+      "title": null,
+      "description": "Changes a record that hangs under another, reached from the parent through a relationship. Use it when you hold the parent's ID and not the child's.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sobject-name": {"type": "string", "description": "API name of the parent object."},
+          "id": {"type": "string", "description": "ID of the parent record."},
+          "relationship-path": {"type": "string", "description": "Path of the relationship to the record to change."},
+          "body": {"type": "object", "description": "The fields to change on the related record, as field name and value."}
+        },
+        "required": ["sobject-name", "id", "relationship-path", "body"],
+        "additionalProperties": false
+      },
+      "published": {"arguments": "full", "result": "described"},
+      "result_follows": "The vendor says: a success or error indicator. The layout follows the product's public API (id, success, errors).",
+      "sources": ["https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html"]
+    },
+    "deleteSobjectRecord": {
+      "effect": "change",
+      "title": null,
+      "description": "Deletes one record, found by its ID. Ask the user before deleting. There is no tool here that brings a deleted record back. Fails when the user may not delete it or other records depend on it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sobject-name": {"type": "string", "description": "API name of the object."},
+          "id": {"type": "string", "description": "ID of the record to delete."}
+        },
+        "required": ["sobject-name", "id"],
+        "additionalProperties": false
+      },
+      "published": {"arguments": "full", "result": "described"},
+      "result_follows": "The vendor says: a success or error indicator. The layout follows the product's public API (id, success, errors).",
+      "sources": ["https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html"]
+    },
+    "deleteRelatedRecord": {
+      "effect": "change",
+      "title": null,
+      "description": "Deletes a record that hangs under another, reached from the parent through a relationship. Ask the user before deleting.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sobject-name": {"type": "string", "description": "API name of the parent object."},
+          "id": {"type": "string", "description": "ID of the parent record."},
+          "relationship-path": {"type": "string", "description": "Path of the relationship to the record to delete."}
+        },
+        "required": ["sobject-name", "id", "relationship-path"],
+        "additionalProperties": false
+      },
+      "published": {"arguments": "full", "result": "described"},
+      "result_follows": "The vendor says: a success or error indicator. The layout follows the product's public API (id, success, errors).",
+      "sources": ["https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html"]
+    }
+  },
+  "not_published": [
+    "The serverInfo values and the protocol versions of the hosted servers. The values served here are ours.",
+    "A JSON Schema for each tool. The vendor gives a table of argument, type and required flag; the schemas here are built from those tables.",
+    "The exact layout of each tool's result. The vendor describes it in a sentence; the layouts here follow the product's public API.",
+    "Whether a hosted tool refuses an argument it does not have. Here it is refused."
+  ],
+  "not_served": [
+    {
+      "server": "Headless 360 (Beta)",
+      "real_address": "https://api.salesforce.com/platform/mcp/v1/platform/headless-360",
+      "tools": ["discover", "describe", "dispatch", "dispatch_readonly"],
+      "why": "A beta server whose tools run any operation of the product by address. It is recorded and not played in this version."
+    }
+  ]
+}

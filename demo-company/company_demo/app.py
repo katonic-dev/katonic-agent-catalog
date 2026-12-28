@@ -17,6 +17,8 @@ from .config import COMPANY_NAME, SIMULATED_NOTICE, load_settings
 from .webhook_check import refuse_reason
 from .connect import install_connect
 from .mcp_doors import install_mcp
+from .named import check_systems, forget, has_key, install_named, reads_only
+from .named.api_http import raw_path
 from .store import Store
 from .systems import ledger, legal, marketing, payables, payroll, people, procurement, receivables, registry, sales, support
 
@@ -45,30 +47,105 @@ class DemoHeaderMiddleware:
         await self.app(scope, receive, wrapped)
 
 
+MOST_BODY = 16 * 1024 * 1024  # a request body over this is refused before any system sees it
+_MOST_DRAINED = 4 * MOST_BODY  # the most that is read, and thrown away, so that the refusal reaches the caller
+
+
+class BodyTooLarge(Exception):
+    """The body of a request is over the limit."""
+
+
 class WriteNotes:
     """Notes, after every request that may write, which records changed and for which system.
 
     That is what lets one system be put back without the others (POST /admin/reset/{system}).
     Requests that may write go through one at a time, so a change is never put down to the wrong system.
+    A request takes its turn only once its whole body has arrived, so a caller who never finishes sending
+    holds up nobody. Its answer is sent only once the turn is given back, so a caller who does not read
+    holds up nobody either.
+    A call to a named door that is known to read takes no turn, and no pass over the records follows it. Only a
+    call with the key is looked at for that (has_key): without has_key every call takes its turn.
     """
 
-    def __init__(self, app, store: Store, owner_of):
-        self.app, self.store, self.owner_of = app, store, owner_of
+    def __init__(self, app, store: Store, owner_of, has_key=None):
+        self.app, self.store, self.owner_of, self.has_key = app, store, owner_of, has_key
         self.gate = threading.Lock()
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http" or scope.get("method", "GET") in ("GET", "HEAD", "OPTIONS"):
             await self.app(scope, receive, send)
             return
+        try:
+            body = await whole_body(receive)
+        except BodyTooLarge:
+            too_large = DemoJSONResponse(
+                {"detail": f"The body is over {MOST_BODY // (1024 * 1024)} MB. Send a smaller one. Nothing was read, "
+                           "saved or changed."}, status_code=413, headers={"X-Demo-Data": "simulated"})
+            await too_large(scope, receive, send)
+            return
+        if body is None:  # the caller went away before the body was complete: there is nobody left to answer
+            return
+        if self.has_key is not None and self.has_key(scope) and reads_only(sent_path(scope), scope["method"], body):
+            await self.app(scope, body_then(body, receive), send)
+            return
+        answer = []  # what the route sends is kept here, and sent on only once the turn is given back
+
+        async def keep(message):
+            answer.append(message)
+
         while not self.gate.acquire(blocking=False):
             await asyncio.sleep(0.005)
         try:
-            await self.app(scope, receive, send)
+            await self.app(scope, body_then(body, receive), keep)
         finally:
             try:
                 self.store.note_writes(self.owner_of(scope.get("path", "")))
             finally:
                 self.gate.release()
+        for message in answer:
+            await send(message)
+
+
+async def whole_body(receive) -> bytes | None:
+    """The body of a request, read to its end. None when the caller went away before the end.
+
+    Raises BodyTooLarge for a body over the limit, once it has been read and thrown away.
+    """
+    pieces, size = [], 0
+    while True:
+        message = await receive()
+        if message["type"] == "http.disconnect":
+            return None
+        piece = message.get("body", b"")
+        size += len(piece)
+        if size <= MOST_BODY:
+            pieces.append(piece)
+        else:
+            pieces.clear()
+        if not message.get("more_body", False) or size > _MOST_DRAINED:
+            if size > MOST_BODY:
+                raise BodyTooLarge
+            return b"".join(pieces)
+
+
+def body_then(body: bytes, receive):
+    """What a route reads from: first the body already read, whole and once, and after that the caller itself."""
+    handed_over = False
+
+    async def read():
+        nonlocal handed_over
+        if handed_over:
+            return await receive()
+        handed_over = True
+        return {"type": "http.request", "body": body, "more_body": False}
+
+    return read
+
+
+def sent_path(scope) -> str:
+    """The path of a request as it was sent, from the root of the service."""
+    path, root = raw_path(scope), scope.get("root_path", "").rstrip("/")
+    return path[len(root):] if root and path.startswith(f"{root}/") else path
 
 
 class SubscriptionBody(BaseModel):
@@ -110,12 +187,15 @@ def create_app(env: dict | None = None) -> FastAPI:
                 return "admin"
         return "admin"
 
-    app.add_middleware(WriteNotes, store=store, owner_of=owner_of)
+    app.add_middleware(WriteNotes, store=store, owner_of=owner_of, has_key=lambda scope: has_key(ctx, scope))
 
+    check_systems(system_keys)
     subs = []
+    named = []
     for mod in SYSTEMS:
         sub = mod.build(ctx)
         install_mcp(sub, ctx)
+        named.extend(install_named(mod.KEY, sub, ctx))
 
         async def to_docs(request: Request):
             root = request.scope.get("root_path", "")
@@ -140,6 +220,7 @@ def create_app(env: dict | None = None) -> FastAPI:
     @admin.post("/reset")
     async def reset():
         store.reset()
+        forget()
         return {"applied": True, "message": "Back to the starting data.", "counts": store.counts()}
 
     @admin.post("/reset/{system}")
@@ -149,6 +230,7 @@ def create_app(env: dict | None = None) -> FastAPI:
                                      "POST /admin/reset without a name puts everything back.")
         kinds = tuple(kind for kind, owner in events.SYSTEM_OF.items() if owner == system)
         put_back = store.reset_system(system, kinds)
+        forget(system)
         message = (f"Put back what {system} had changed. The rest of the company is as it was." if put_back
                    else f"{system} had changed nothing, so nothing was put back.")
         return {"applied": True, "system": system, "message": message, "put_back": put_back, "counts": store.counts()}
@@ -278,6 +360,21 @@ def create_app(env: dict | None = None) -> FastAPI:
                     "(COMPANY_AUTH=off).</b> Anyone who can reach this address can read and change the data. "
                     "Use this only on your own laptop.</p>")
         count_rows = "".join(f"<tr><td>{html.escape(k.replace('_', ' '))}</td><td>{v}</td></tr>" for k, v in counts.items())
+        named_part = ""
+        if named:
+            named_rows = "".join(
+                f"<tr><td><b>{html.escape(d.product)}</b><br>on {html.escape(d.system)}</td><td>"
+                + "<br>".join(f"{html.escape(s.name)}: {html.escape(origin)}/{d.system}/{d.key}/{html.escape(s.path)}"
+                              for s in d.servers.values())
+                + (f"<br>{html.escape(d.api['name'])}: {html.escape(origin)}/{d.system}/{d.key}/rest" if d.api else "")
+                + f'</td><td><a href="{root}/{d.system}/{d.key}">what it is</a></td></tr>' for d in named)
+            named_part = (
+                "<h2>Named doors</h2><p>A named door is a second MCP address on a system. Its tool list is the tool "
+                "list of a named product's own MCP server, answered from this company's simulated records. It is not "
+                "the product, and it is not affiliated with or endorsed by its vendor. The plain addresses above "
+                "stay as they are. Where a door has an address that ends in <code>/rest</code>, it also answers a part of "
+                "the product's own API there.</p><table><tr><th>Product</th><th>Addresses</th><th>Facts</th></tr>"
+                f"{named_rows}</table>")
         page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>{COMPANY_NAME} (simulated)</title>
 <style>body{{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1b2430}}
@@ -287,11 +384,13 @@ th{{background:#eef2f7}}code{{background:#eef2f7;padding:1px 4px}}</style></head
 <p><b>{html.escape(SIMULATED_NOTICE)}</b></p>
 {warn}
 <p>This service plays the systems of a company's finance and HR departments so that AI agents have something realistic to read and act on.
-Every JSON answer carries <code>"demo_data": true</code> and the header <code>X-Demo-Data: simulated</code>.</p>
+Every answer carries the header <code>X-Demo-Data: simulated</code>, and every JSON answer <code>"demo_data": true</code>,
+but for the API addresses of a named door (<code>/rest</code>), whose answers hold only what the product's own do.</p>
 <p>Company date: <b>{settings.company_today.isoformat()}</b>. Data operations need a key in the <code>X-API-Key</code> header
 (or <code>Authorization: Bearer ...</code>). The key is not shown here.</p>
 <h2>The systems</h2>
 <table><tr><th>System</th><th>API docs</th><th>OpenAPI document</th><th>MCP addresses</th></tr>{''.join(rows)}</table>
+{named_part}
 <h2>Connect an agent</h2>
 <p>The <a href="{root}/connect">Connect page</a> writes a ready project file for an MCP client, with this
 service's address filled in and a choice of what the agent may do.</p>

@@ -4,7 +4,7 @@ Tarnwell Group is simulated, and so is every employee, candidate, vendor, custom
 
 This is one small service that plays the systems of a company's finance and HR departments, so that AI agents have something realistic to read from and act on. Each system has its own OpenAPI document, its own docs page and its own MCP address, the way a real authority keeps separate systems. It is built on the same skeleton as [the simulated utility](../demo-utility/README.md).
 
-Every JSON answer carries `"demo_data": true` at the top level, and every response carries the header `X-Demo-Data: simulated`.
+Every response carries the header `X-Demo-Data: simulated`, and every JSON answer carries `"demo_data": true` at the top level, but for the API addresses of a named door (`/rest`), whose answers hold only what the product's own do.
 
 Licence: Apache-2.0.
 
@@ -29,6 +29,24 @@ The agents of the seven department packs ([finance](../finance/README.md), [HR](
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
 Where a public standard has words for the records, the systems use them: the words of double-entry bookkeeping and the open e-invoicing vocabularies for finance, and the words of the HR Open Standards for people. The company is not an implementation of any of them and claims no conformance.
+
+## Named doors
+
+A named door is a second MCP address on a system. Its tool list is the tool list of a named product's own MCP server: the product's tool names, arguments and error layout, answered from this company's simulated records. So an agent that was built for that product can be pointed at the company and tested here, with nothing else changed. A named door is not the product, and it is not affiliated with or endorsed by its vendor. It calls nothing outside this service. The plain addresses above stay exactly as they are.
+
+| Product | On the system | MCP address | The vendor's own server paths, also served | Tools | Read | Change | Its page | API routes |
+|---|---|---|---|---|---|---|---|---|
+| Salesforce | `/sales` | `/sales/salesforce/mcp` | `/sales/salesforce/platform/mcp/v1/platform/sobject-all`<br>`/sales/salesforce/platform/mcp/v1/platform/sobject-reads`<br>`/sales/salesforce/platform/mcp/v1/platform/sobject-mutations`<br>`/sales/salesforce/platform/mcp/v1/platform/sobject-deletes` | 11 | 6 | 5 | [what it holds](company_demo/named/salesforce/README.md) | 0 |
+| Intercom | `/support` | `/support/intercom/mcp` | `/support/intercom/mcp` | 26 | 18 | 8 | [what it holds](company_demo/named/intercom/README.md) | 0 |
+| HubSpot | `/sales` | `/sales/hubspot/mcp` | `/sales/hubspot/mcp` | 21 | 14 | 7 | [what it holds](company_demo/named/hubspot/README.md) | 0 |
+
+- Each MCP address takes streamable HTTP. For SSE, the first address has `sse` in the place of `mcp`, and a vendor's server path takes `/sse` at its end. The key is the company's key. `?effects=read` lists only the tools that read, and a call to any other tool is then refused.
+- The door's address without `mcp` (for example `GET /sales/salesforce`) says what the door is: the vendor's servers it plays with their real addresses, the tools, the day the vendor's public pages were read, what the vendor does not publish, and what is not played.
+- A tool list is recorded from the vendor's own public pages, in `company_demo/named/specs/`. The descriptions are in our words. Where the vendor publishes less than a client needs, such as the layout of an answer, the door's page says what is ours.
+- A change through a named door is a real change of the company's records. `GET /admin/changes` shows it, `GET /admin/calls` lists every call with the door's name, and `POST /admin/reset/<system>` puts everything back.
+- A door refuses what the product itself could refuse. Where the product lets an organisation put its own conditions on a record, the company's written rules are applied that way, and the refusal names the rule. Where the product has no such means, the change is applied and the company's own checks show it, as they would after a person had made it. Each door's page lists which rules it refuses by.
+- An argument a tool does not have is refused, as on the plain doors.
+- What every named door keeps to, and how one is added, is in [company_demo/named/README.md](company_demo/named/README.md). `tests/test_named_doors.py` checks it, and each door has its own test files, `tests/test_named_<door>*.py`.
 
 ## Things to know
 

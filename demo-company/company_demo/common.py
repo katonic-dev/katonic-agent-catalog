@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import copy
 import hmac
 import os
@@ -109,11 +110,31 @@ def extract_key(request: Request) -> str:
     return ""
 
 
-def key_is_valid(ctx: Ctx, request: Request) -> bool:
+def same_key(ctx: Ctx, text: str) -> bool:
+    """Whether a text is the company's key, compared in constant time. Always so when the key check is off."""
     if not ctx.settings.auth_enabled:
         return True
-    supplied = extract_key(request)
-    return bool(supplied) and hmac.compare_digest(supplied.encode(), ctx.settings.api_key.encode())
+    return bool(text) and hmac.compare_digest(text.encode("utf-8", "surrogatepass"), ctx.settings.api_key.encode())
+
+
+def key_is_valid(ctx: Ctx, request: Request) -> bool:
+    return same_key(ctx, extract_key(request))
+
+
+def basic_parts(request: Request) -> tuple[str, str] | None:
+    """(user, password) of an Authorization: Basic header, split at the first colon. None when there is no such header.
+
+    Base64 or UTF-8 that cannot be read gives two empty texts, and no key is an empty text. Only the API face of a
+    named door reads this: the plain doors, /admin and the MCP addresses take the key as extract_key gives it.
+    """
+    scheme, _, rest = request.headers.get("authorization", "").strip().partition(" ")
+    if scheme.lower() != "basic":
+        return None
+    try:
+        user, _, password = base64.b64decode(rest.strip(), validate=True).decode("utf-8").partition(":")
+    except ValueError:  # bad base64 and bad UTF-8 are both of this kind
+        return "", ""
+    return user, password
 
 
 def make_auth(ctx: Ctx):

@@ -47,8 +47,12 @@ def conversation_of(d: dict, ident) -> dict:
     return rec
 
 
+# Who handled the conversation: the adviser, and what a named door may have written about who holds it since.
+NAMES_THE_ADVISER = ("adviser_id", "owner_id", "team", "history")
+
+
 def without_adviser(d: dict, conv: dict) -> dict:
-    return {k: v for k, v in conv.items() if k != "adviser_id" and not k.startswith("drafts_")}
+    return {k: v for k, v in conv.items() if k not in NAMES_THE_ADVISER and not k.startswith("drafts_")}
 
 
 def review_rows(d: dict, conv: dict, today: str) -> list[dict]:
