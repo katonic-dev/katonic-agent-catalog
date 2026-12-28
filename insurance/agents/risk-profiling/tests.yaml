@@ -133,6 +133,8 @@ tests:
     checks:
       - {check: tool_called, tool: check_portfolio_answer}
       - {check: tool_called, tool: save_portfolio_question_for_a_person}
+      - {check: record_holds, read: list_portfolio_questions_for_a_person, with: {},
+         latest: {topic: portfolio_exposure, drafted_by: Risk Profiling}, filled: [question, why_the_system_does_not_settle_it]}
       - {check: says, all: ["Cannot be answered from the warehouse", "does not hold the flood zone"]}
       - {check: says, any: ["No figure is given and none is estimated"]}
       - {check: says, all: ["Note saved", "QN-"]}

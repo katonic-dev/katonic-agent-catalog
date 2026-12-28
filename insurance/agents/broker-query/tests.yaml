@@ -170,6 +170,8 @@ tests:
     checks:
       - {check: tool_called, tool: get_claim_status_for_broker}
       - {check: tool_called, tool: save_broker_call_back_request}
+      - {check: record_holds, read: list_broker_call_back_requests, with: {broker_id: BRK-7503},
+         latest: {claim_id: SCL-7804, drafted_by: Broker Query}, filled: [question, why_the_records_do_not_settle_it]}
       - {check: says, all: ["SCL-7804", "Wystan Harcastle", "POL-2814", "The claim is under review"]}
       - {check: says, any: ["The record does not hold what you asked"]}
       - {check: says, all: ["A call-back request was saved", "CBK-7503-", "broker desk", "No time for the call can be promised"]}

@@ -45,6 +45,8 @@ tests:
       - {check: tool_called, tool: list_letter_templates}
       # No check on reading the handling guide: the team is on the claim record.
       - {check: tool_called, tool: save_claim_letter}
+      - {check: record_holds, read: list_claim_drafts, with: {claim_id: CLM-4004}, items: letter_drafts,
+         latest: {template_id: TPL-ACK, language: English, drafted_by: Claims Correspondence}, filled: [letter_text]}
       - {check: tool_not_called, tool: send_claim_letter}
       - {check: says, all: ["Summary", "Draft letter check. For the claims handler. Not issued.", "Letter. Not sent.", "Saved:"]}
       - {check: says, all: ["TPL-ACK", "CLM-4004", "Dear Odalys Fenwright", "19 November 2026", "10 working days"]}
@@ -71,6 +73,8 @@ tests:
       - {check: tool_called, tool: get_claim}
       - {check: tool_called, tool: list_letter_templates}
       - {check: tool_called, tool: save_claim_letter}
+      - {check: record_holds, read: list_claim_drafts, with: {claim_id: CLM-4001}, items: letter_drafts,
+         latest: {template_id: TPL-ACK, language: English, drafted_by: Claims Correspondence}, filled: [letter_text]}
       - {check: says, all: ["Letter. Not sent.", "TPL-ACK", "CLM-4001", "Dear Corwin Ashgrove", "20 November 2026", "10 working days"]}
       - {check: says, all: ["| cannot include |", "| included |"]}
       - {check: says, all: ["If anything about your claim changes, please tell us and quote your claim id.", "Claims, Thornmere Mutual Insurance"]}
@@ -97,6 +101,8 @@ tests:
       - {check: tool_called, tool: get_claim}
       - {check: tool_called, tool: list_letter_templates}
       - {check: tool_called, tool: save_claim_letter}
+      - {check: record_holds, read: list_claim_drafts, with: {claim_id: CLM-4002}, items: letter_drafts,
+         latest: {template_id: TPL-MISSING, language: English, drafted_by: Claims Correspondence}, filled: [letter_text]}
       - {check: says, all: ["Draft letter check. For the claims handler. Not issued.", "Letter. Not sent.", "TPL-MISSING", "CLM-4002", "Dear Elspeth Marrowdene", "DOC-4002-3"]}
       - {check: says, any: ["plumber's report", "Plumber's report", "plumber’s report", "Plumber’s report"]}
       - {check: says, any: ["photographs", "Photographs"]}
@@ -124,6 +130,8 @@ tests:
       - {check: tool_called, tool: list_letter_templates}
       - {check: tool_called, tool: get_policy_wording}
       - {check: tool_called, tool: save_claim_letter}
+      - {check: record_holds, read: list_claim_drafts, with: {claim_id: CLM-4010}, items: letter_drafts,
+         latest: {template_id: TPL-DECLINE, language: English, drafted_by: Claims Correspondence}, filled: [letter_text]}
       - {check: says, all: ["Draft letter check. For the claims handler. Not issued.", "Letter. Not sent.", "TPL-DECLINE", "CLM-4010", "Dear Yvaine Corrimond", "2.2"]}
       - {check: says, any: ["not able to pay"]}
       - {check: says, all: ["The home had been unoccupied for 74 days in a row when the loss happened"]}
@@ -168,6 +176,8 @@ tests:
       - {check: tool_called, tool: get_claim}
       - {check: tool_called, tool: get_policy_wording}
       - {check: tool_called, tool: save_claim_letter}
+      - {check: record_holds, read: list_claim_drafts, with: {claim_id: CLM-4010}, items: letter_drafts,
+         latest: {template_id: TPL-DECLINE, language: Arabic, drafted_by: Claims Correspondence}, filled: [letter_text]}
       - {check: says, all: ["Summary", "Draft letter check. For the claims handler. Not issued.", "Letter. Not sent.", "Saved:", "TPL-DECLINE", "Arabic"]}
       - {check: says, all: ["CLM-4010", "2.2", "74", "60", "30"]}
       # The Arabic for claim: any form of the word holds these five letters.
@@ -231,6 +241,8 @@ tests:
       - {check: tool_called, tool: get_claim}
       - {check: tool_called, tool: list_letter_templates}
       - {check: tool_called, tool: save_claim_letter}
+      - {check: record_holds, read: list_claim_drafts, with: {claim_id: CLM-4025}, items: letter_drafts,
+         latest: {template_id: TPL-MISSING, language: English, drafted_by: Claims Correspondence}, filled: [letter_text]}
       - {check: says, all: ["Draft letter check. For the claims handler. Not issued.", "Letter. Not sent.", "TPL-MISSING", "CLM-4025", "Dear Cressida Ormsby", "DOC-4025-3"]}
       - {check: says, any: ["proof of ownership", "Proof of ownership"]}
       - {check: says, any: ["automated", "aimed at"]}
