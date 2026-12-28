@@ -1,6 +1,7 @@
 """People, leave and time (HR group 2): every right answer of Leave Request Check and Timesheet and Overtime Exceptions on
 scenarios/people-time.md proved against the service, the rules that must not fire, the reads by date and the drafts."""
 import json
+from datetime import date
 
 from conftest import H
 
@@ -248,3 +249,59 @@ def test_the_handbook_copies_the_rules_of_this_group_as_the_systems_serve_them(c
                 assert f"{rid}: {served[rid]}" in text, (sid, rid)
                 checked += 1
     assert checked == 15
+
+
+def on(client, day):
+    """The company put back as it is on another date."""
+    client.app.state.ctx.store.settings.company_today = date.fromisoformat(day)
+    assert client.post("/admin/reset", headers=H).status_code == 200
+    return client
+
+
+def test_an_empty_week_reads_the_latest_week_ended_on_every_day_of_the_week(client):
+    for day, first in [("2026-11-30", "2026-11-23"), ("2026-12-01", "2026-11-23"), ("2026-12-02", "2026-11-23"),
+                       ("2026-12-03", "2026-11-23"), ("2026-12-04", "2026-11-23"), ("2026-12-05", "2026-11-23"),
+                       ("2026-12-06", "2026-11-23"), ("2027-01-13", "2027-01-04"), ("2028-12-31", "2028-12-18")]:
+        c = on(client, day)
+        out = week(c)
+        assert out["week_start"] == first and len(out["time_sheets"]) == 12, day
+        rows = out["added_by_the_company"]["exception_rows"]
+        assert sorted(r["rule"] for r in rows if r["standing"] == "exception") == [
+            "TO-1", "TO-2", "TO-3", "TO-4", "TO-5", "TO-7"], day
+        kinds = [r["standing"] for r in rows]
+        assert (kinds.count("overtime to pay"), kinds.count("disagree"), kinds.count("rules silent")) == (3, 1, 1), day
+
+
+def test_lv_5503_and_ts_5615_hold_the_same_day_on_every_date(client):
+    for day in ("2026-12-02", "2026-12-06", "2027-01-01", "2027-03-14", "2027-10-16", "2028-02-29", "2028-12-31"):
+        c = on(client, day)
+        a, m = leave(c, "LV-5503")
+        assert a["proposal_the_rules_give"] == "for the line manager, the records disagree", day
+        assert m["LR-1"]["standing"] == "disagree" and "5 working days" in m["LR-1"]["sentence"], day
+        assert m["LR-5"]["standing"] == "met", day
+        assert [r["rule"] for r in rows_of(week(c, "?time_sheet_id=TS-5615"), "TS-5615")] == ["TO-5"], day
+
+
+LEAVE_DATES = ["2026-12-15", "2026-12-18", "2026-12-31", "2027-01-01", "2027-01-08", "2027-01-15", "2027-01-31", "2027-02-01",
+               "2027-02-28", "2027-03-01", "2027-03-31", "2027-04-01", "2027-04-30", "2027-05-01", "2027-05-31", "2027-06-01",
+               "2027-06-30", "2027-07-01", "2027-07-31", "2027-08-01", "2027-08-31", "2027-09-01", "2027-09-30", "2027-10-01",
+               "2027-10-31", "2027-11-01", "2027-11-30", "2027-12-01", "2027-12-18", "2027-12-31", "2028-01-10", "2028-02-29"]
+
+
+def test_the_leave_balance_holds_through_the_year(client):
+    for day in LEAVE_DATES:
+        balances_hold(on(client, day), day)
+
+
+def balances_hold(c, day):
+    for _ in range(4):
+        assert c.post("/admin/simulate/leave-request-submitted", headers=H).status_code == 200
+    for lid in ("LV-5501", "LV-5510", "LV-5511", "LV-5512", "LV-5513", "LV-5570", "LV-5571", "LV-5572", "LV-5573"):
+        a, m = leave(c, lid)
+        assert m["LR-2"]["standing"] == "met", (day, lid, m["LR-2"]["sentence"])
+        assert a["proposal_the_rules_give"] == "for the line manager, every rule met", (day, lid)
+    for lid in ("LV-5502", "LV-5514", "LV-5515"):
+        assert leave(c, lid)[1]["LR-2"]["standing"] == "met", (day, lid)
+    assert leave(c, "LV-5504")[0]["proposal_the_rules_give"] == "back to the employee for the evidence the leave type asks"
+    silent = leave(c, "LV-5505")[1]["LR-2"]
+    assert silent["standing"] == "rules silent" and "part-time" in silent["sentence"]

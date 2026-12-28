@@ -1,5 +1,7 @@
 """People, promotion nominations: every right answer of Promotion Case Preparation on scenarios/people-promotion.md
 proved against the service, the rules that must not fire, the withheld detail and the drafts."""
+from datetime import date
+
 from conftest import H
 
 
@@ -67,3 +69,21 @@ def test_a_draft_is_saved_with_a_version(client):
     assert get(client, "/promotion-nominations/PRN-5601/case")["drafts_on_file"] == {"promotion_cases": 2}
     post(client, "/promotion-nominations/PRN-5601/cases", {**body, "proposal": "promote"}, 422)
     post(client, "/promotion-nominations/PRN-5699/cases", body, 404)
+
+
+def on(client, day):
+    """The company put back as it is on another date."""
+    client.app.state.ctx.store.settings.company_today = date.fromisoformat(day)
+    assert client.post("/admin/reset", headers=H).status_code == 200
+    return client
+
+
+def test_the_ratings_are_of_the_two_years_before_the_nomination(client):
+    for day, years in [("2026-11-30", ["2024", "2025"]), ("2027-01-02", ["2024", "2025"]), ("2027-01-31", ["2025", "2026"]),
+                       ("2028-01-01", ["2025", "2026"])]:
+        c = on(client, day)
+        held = get(c, "/promotion-nominations/PRN-5601/case")
+        year = int(held["nominated_on"][:4])
+        assert years == [str(year - 2), str(year - 1)], day
+        sentence = held["added_by_the_company"]["rule_measures"][2]["sentence"]
+        assert f"{years[0]} strong" in sentence and f"{years[1]} exceptional" in sentence, (day, sentence)

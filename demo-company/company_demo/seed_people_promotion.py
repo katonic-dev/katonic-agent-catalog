@@ -37,6 +37,7 @@ GRADE_HISTORY = {
     "EMP-3051": [("G2", "17 Mar 2019")],
     "EMP-3026": [("G1", "6 Nov 2020")],
 }
+# the ratings of the two calendar years before the year of the employee's nomination, 2024 and 2025 for one made in 2026
 RATINGS = {"EMP-3019": {"2024": "strong", "2025": "exceptional"}, "EMP-3035": {"2024": "strong", "2025": "strong"},
            "EMP-3037": {"2024": "strong", "2025": "strong"}, "EMP-3051": {"2024": "strong"},
            "EMP-3026": {"2024": "strong", "2025": "exceptional"}}
@@ -57,11 +58,11 @@ NOMINATIONS = [
 # (GRH-, PRF-, FWN- with the employee's number), so no id is in two record sets.
 def build_promotion(today: date) -> dict:
     w = lambda s: written_to_date(today, s)  # noqa: E731
+    nominated_in = {emp: int(w(on)[:4]) for _, emp, _, _, _, on, *_ in NOMINATIONS}
     return {
         "pp_grade_history": {"GRH-" + emp[4:]: {"id": "GRH-" + emp[4:], "employee_id": emp, "grades": [{"grade": g, "from": w(f)} for g, f in rows]}
                              for emp, rows in GRADE_HISTORY.items()},
-        # the years move with the company date: 2024 and 2025 are the two years before the company's year
-        "pp_performance_ratings": {"PRF-" + emp[4:]: {"id": "PRF-" + emp[4:], "employee_id": emp, "ratings": {str(int(y) - 2026 + today.year): v for y, v in r.items()}}
+        "pp_performance_ratings": {"PRF-" + emp[4:]: {"id": "PRF-" + emp[4:], "employee_id": emp, "ratings": {str(int(y) - 2026 + nominated_in[emp]): v for y, v in r.items()}}
                                    for emp, r in RATINGS.items()},
         "pp_formal_warnings": {"FWN-" + emp[4:]: {"id": "FWN-" + emp[4:], "employee_id": emp, "warnings": [{"given_on": w(a), "live_until": w(b),
                                                                        "detail_withheld": True} for a, b in rows]}

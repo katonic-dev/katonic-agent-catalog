@@ -21,8 +21,8 @@ from ..common import Ctx, ForgivingModel, conflict, reg
 from ..seed_common import is_working_day, whole_months_between
 from ..seed_registry import approver_limit, covers, employee_of, entity_of, named
 from ..store import now_iso
-from .payables_shared import looked_for
-from .people_shared import (add_working_days, day_after, draft_model, first_that_applies, grade_row, long_date, long_time,
+from .payables_shared import NeededText, looked_for, names_nobody
+from .people_shared import (ShownText, add_working_days, day_after, draft_model, first_that_applies, grade_row, long_date, long_time,
                             measure, next_working_day_after, not_held, one_decimal, plural, position_facts, position_info,
                             row_model, strip, weeks_after, who, whole)
 
@@ -471,8 +471,9 @@ def offer_check(d: dict, offer: dict, today: str) -> dict:
         results.append({**r, "notice_end": end, "earliest_start": earliest, "meets_the_rule": ok4})
 
     def r_text(r, lead=True):
-        verdict = ("the start date, which meets the rule" if r["earliest_start"] == offer["start_date"] else
-                   f"and {long_date(start)} is on or after it" if r["meets_the_rule"] else f"and {long_date(start)} is before it")
+        verdict = ("the start date, which meets the rule" if r["earliest_start"] == start else
+                   f"and {long_date(start)} is before it" if start < r["earliest_start"] else
+                   f"and {long_date(start)} is on or after it" + ("" if r["meets_the_rule"] else " but is not a working day"))
         weeks = "1 week's" if r["notice_weeks"] == 1 else f"{r['notice_weeks']} weeks'"
         return (f"{weeks} notice by {r['record']}: notice ends {long_date(r['notice_end'])}, earliest "
                 f"start {long_date(r['earliest_start'])}, {verdict}")
@@ -582,7 +583,7 @@ OF_ROW = row_model("OfferCheckRow", "rule", "The rule (OF-1 to OF-8), or for a c
                    "the approval matrix, the application, the reply form. A hyphen when there is none.", OF_MARKS)
 OF_DRAFT = draft_model("OfferCheck", OF_ROW, OF_PROPOSALS,
                        "OF-1 to OF-8 a row each, in order; then a control point row when the approver drafted the offer.",
-                       {"letter": (str, Field(..., min_length=1, description=(
+                       {"letter": (NeededText, Field(..., min_length=1, description=(
                            "The covering note to the candidate under the heading The letter: the position, the entity, the "
                            "start date, the yearly salary and the accept by date, that the letter and contract are "
                            "attached, and nothing else. Required.")))})
@@ -597,7 +598,7 @@ class SendOffer(ForgivingModel):
     @field_validator("sent_by")
     @classmethod
     def _named(cls, value):
-        if not value.strip():
+        if names_nobody(value):
             raise ValueError("a name is needed: the HR business partner who approved the offer. Nothing was sent.")
         return value.strip()
 
@@ -899,7 +900,8 @@ def register(app, ctx: Ctx) -> None:
          "the offer from ready to send to awaiting response, recording sent_by, the day sent, the time, and the covering "
          "note of that check. The simulated company sends nothing real. Refused with 409, and nothing sent, when no offer "
          "check is saved (\"No offer check is saved for OFR-5301. Nothing was sent.\") or the version given is not saved, "
-         "or the offer is not ready to send. Refused with 422 when no name is given; 404 for an offer not held. It changes "
+         "the offer is not ready to send, or another offer to the candidate for the same requisition is awaiting response "
+         "or accepted. Refused with 422 when no name is given; 404 for an offer not held. It changes "
          "no salary and no other field of the offer.")
     def send_offer_letter(body: SendOffer):
         x = held("offer", "pp_offers", body.offer_id, "Nothing was sent.")
@@ -914,6 +916,12 @@ def register(app, ctx: Ctx) -> None:
             raise conflict(f"{x['id']} is {x['state']}, not ready to send. Nothing was sent.")
         draft = drafts[-1]
         with st.lock:
+            other = next((o for o in d().get("pp_offers", {}).values()
+                          if o["id"] != x["id"] and o["candidate_id"] == x["candidate_id"]
+                          and o["requisition_id"] == x["requisition_id"] and o["state"] in ("awaiting response", "accepted")), None)
+            if other:
+                raise conflict(f"{other['id']}, another offer to {x['candidate_id']} for {x['requisition_id']}, is "
+                               f"{other['state']}. Nothing was sent.")
             x.update({"state": "awaiting response", "sent_by": body.sent_by, "sent_on": today(), "sent_at": now_iso(),
                       "letter_sent": {"text": draft["letter"], "from_check_version": draft["version"]}})
             st.save()

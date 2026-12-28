@@ -270,7 +270,14 @@ def leaver_recorded(store, n: int):
     today = store.settings.company_today
     d = store.data
     book = d.setdefault("pp_leavers", {})
-    emp, grade, notice, last, salary = LEAVER_ARRIVALS[n % len(LEAVER_ARRIVALS)]
+    leaving = {x["employee_id"] for x in book.values()}
+    size = len(LEAVER_ARRIVALS)
+    n = next((k for k in range(n, n + size) if LEAVER_ARRIVALS[k % size][0] not in leaving), None)
+    if n is None:
+        from .common import conflict  # the seed is built before the systems' shared pieces are
+
+        raise conflict("EMP-3049, EMP-3209 and EMP-3220 each hold a leaver record. No resignation was recorded.")
+    emp, grade, notice, last, salary = LEAVER_ARRIVALS[n % size]
     lid = store.next_free("leaver", 5970, book, lambda k: f"LVR-{k}")
     book[lid] = leaver(today, lid, emp, "resigned", [("the HR leaver record", 0)], notice, last, grade, salary,
                        ["laptop", "badge"], None, None, None, None, None)
@@ -281,9 +288,10 @@ def leaver_recorded(store, n: int):
         "id": f"FST-{lid[4:]}", "leaver_id": lid, "payables": ["the final pay"], "receivables": [],
         "assets_allocated": ["laptop", "badge"], "status": "unpaid", "marked_ready": None, "paid_on": None}
     year = written_to_date(today, last)[:4]
-    d.setdefault("pp_leave_records", {})[f"LB-{emp}-{year}"] = {
+    # a leave record already held for that year stands as it is
+    d.setdefault("pp_leave_records", {}).setdefault(f"LB-{emp}-{year}", {
         "id": f"LB-{emp}-{year}", "employee_id": emp, "year": int(year), "carried_over": None,
-        "carried_over_projection": float(2 + n % 3), "taken": 0.0}
+        "carried_over_projection": float(2 + n % 3), "taken": 0.0})
     return lid, f"A resignation was recorded: {lid} for {emp}. Check offboarding for leaver {lid}."
 
 
