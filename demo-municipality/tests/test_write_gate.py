@@ -3,6 +3,9 @@
 Requests that may write go through one at a time (app.py, WriteNotes). The turn used to be taken first and the body
 read while it was held. So one POST whose body never ended held up every other change in the service until its
 connection closed, and it needed no key to do so. These tests hold such a request open and send another.
+
+The answer used to be sent while the turn was held, too. So a caller who did not read its answers held up every
+other change in the same way. The answer is now sent only once the turn is given back.
 """
 
 import asyncio
@@ -153,6 +156,27 @@ def test_complete_requests_still_go_through_one_at_a_time_each_put_down_to_its_o
     asyncio.run(go())
 
 
+def test_a_caller_who_does_not_take_its_answer_holds_up_no_other_request():
+    async def go():
+        inner, notes = Inner(), Notes()
+        gate = WriteNotes(inner, notes, owner_of)
+        never = asyncio.Event()
+
+        async def never_takes(message):  # a caller who does not read: nothing it is sent is ever taken
+            await never.wait()
+
+        stalled = asyncio.create_task(gate(post("/one/x"), caller(piece(b"1")), never_takes))
+        await asyncio.sleep(0.05)
+        second_sent = Sent()
+        await asyncio.wait_for(gate(post("/two/y"), caller(piece(b"2")), second_sent), timeout=2)
+        assert second_sent[0]["status"] == 200
+        assert inner.bodies == [b"1", b"2"] and notes.noted == ["one", "two"]  # the first was done and put down
+        assert not stalled.done()  # and is still waiting for its caller to take the answer
+        stalled.cancel()
+
+    asyncio.run(go())
+
+
 def test_a_request_that_only_reads_is_passed_straight_on():
     async def go():
         seen, notes = [], Notes()
@@ -254,3 +278,37 @@ def test_a_body_that_arrives_slowly_is_still_answered_on_a_real_server(live_serv
         while chunk := sock.recv(4096):
             answer += chunk
     assert answer.startswith(b"HTTP/1.1 200") and b'"id":7' in answer.replace(b" ", b"")
+
+
+def unread_answers(base: str) -> socket.socket:
+    """One connection that asks for a public page and then sends a complete POST without a key, sixty times over, and
+    reads nothing. The answers pile up until the server can send no more on it."""
+    host, port = base.removeprefix("http://").split(":")
+    pair = (f"GET /{SYSTEMS[0]}/openapi.json HTTP/1.1\r\nHost: {host}:{port}\r\n\r\n"
+            f"POST {MCP} HTTP/1.1\r\nHost: {host}:{port}\r\nContent-Type: application/json\r\n"
+            "Content-Length: 2\r\n\r\n{}")
+    sock = socket.socket()
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 2048)
+    sock.connect((host, int(port)))
+    sock.settimeout(3.0)
+    try:
+        sock.sendall(pair.encode() * 60)
+    except OSError:  # the server takes no more for now: enough is waiting
+        pass
+    return sock
+
+
+def test_a_caller_who_does_not_read_its_answers_holds_up_no_other_change_on_a_real_server(live_server):
+    said = "a caller without a key who does not read its answers"
+    before = changed_by(live_server)
+    sock = unread_answers(live_server)
+    try:
+        time.sleep(2.0)
+        assert another_callers_post(live_server, said) == 200
+        assert another_callers_post(live_server, said) == 200
+        assert httpx.get(live_server + "/admin/state", headers=H, timeout=5.0).status_code == 200
+    finally:
+        sock.close()
+    time.sleep(0.2)
+    assert another_callers_post(live_server, said + ", now gone,") == 200
+    assert changed_by(live_server) == before
