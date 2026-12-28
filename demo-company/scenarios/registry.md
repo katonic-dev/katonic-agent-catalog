@@ -2,7 +2,7 @@
 
 The registry is the fixed register both packs read and none changes. Eight operations, all reads: `list_employees` and `get_employee` (parameter `employee_id`), `list_vendors` and `get_vendor`, `list_customers` and `get_customer`, `list_cost_centres` (with the entities and departments) and `get_approval_matrix` (with an employee, a kind of approval, an amount and a date, it gives that employee's highest limit and whether it covers the amount). No agent of finance group 1 saves anything here; every agent reads the register through the payables system's reads, which name each person, vendor and limit.
 
-Not held: EMP-4299, VEN-599, CUS-699, and every id between EMP-3061 and EMP-3099 (and in HR's ranges, every id the HR groups do not name) and between VEN-541 and VEN-549. Each answers 404 with the id written out, for example "No employee with id EMP-4299."
+Not held: EMP-4299, VEN-599, CUS-699, and every id between EMP-3061 and EMP-3099 (and in HR's ranges, every id the HR groups do not name), between VEN-541 and VEN-559, between VEN-572 and VEN-589, and between CUS-621 and CUS-639. Each answers 404 with the id written out, for example "No employee with id EMP-4299."
 
 ### Entities
 
@@ -245,6 +245,22 @@ Terms "2% 10, net 30" mean 2% of the invoice's gross off when paid within 10 cal
 | VEN-538 | Axholme Lifting Gear | lifting gear | Meridia | axholme-lifting.example | net 30 | no |
 | VEN-539 | Bramwell Hand Tools | hand tools | Meridia | bramwell-tools.example | net 30 | no |
 | VEN-540 | Castleton Instruments | test instruments | Ostrenia | castleton-instruments.example | net 60 | no |
+| VEN-560 | Kirkstone Steel Stockholders | steel bar and sheet | Meridia | kirkstone-steel.example | net 30 | no |
+| VEN-561 | Lowmoor Metals | steel bar and sheet | Meridia | lowmoor-metals.example | net 30 | no |
+| VEN-562 | Brindle Materials Handling | forklift hire | Meridia | brindle-handling.example | net 30 | no |
+| VEN-563 | Coldharbour Lift Trucks | forklift hire | Meridia | coldharbour-lift.example | net 30 | no |
+| VEN-564 | Ashby Corrugated | cartons | Meridia | ashby-corrugated.example | net 30 | no |
+| VEN-565 | Penhallow Box Company | cartons | Meridia | penhallow-box.example | net 30 | no |
+| VEN-566 | Treleven Packaging | cartons | Meridia | treleven-packaging.example | net 30 | no |
+| VEN-567 | Garrick Workwear | protective clothing | Meridia | garrick-workwear.example | net 30 | no |
+| VEN-568 | Hollins Safety Supply | protective clothing | Meridia | hollins-safety.example | net 30 | no |
+| VEN-569 | Dunstall Forge | forged brackets and blanks | Calvaro | dunstall-forge.example | net 45 | no |
+| VEN-570 | Marbury Drop Forgings | forged brackets and blanks | Meridia | marbury-forgings.example | net 45 | no |
+| VEN-571 | Pellow Valve Company | valves | Meridia | pellow-valve.example | net 30 | no |
+| VEN-590 | Harcastle Pryde | legal services | Meridia | harcastle-pryde.example | net 30 | no |
+| VEN-591 | Ellingham Rooke | legal services | Meridia | ellingham-rooke.example | net 30 | no |
+| VEN-592 | Pennistone Vale | legal services | Meridia | pennistone-vale.example | net 30 | no |
+| VEN-593 | Brindle and Coombe | patent and trade mark attorneys | Meridia | brindle-coombe.example | net 30 | no |
 
 A search matches any word: `list_vendors` with `country=Ostrenia` finds VEN-506 and VEN-540.
 
@@ -274,6 +290,11 @@ Credit limits, invoices and dunning are the receivables system's.
 | CUS-618 | Stavely Rail Depots | ENT-1 | Meridia | net 45 |
 | CUS-619 | Tilbrook Hotels | ENT-3 | Meridia | net 30 |
 | CUS-620 | Upholland Agricultural Supplies | ENT-2 | Meridia | net 30 |
+| CUS-640 | Hartlegate Fabrications | ENT-1 | Meridia | net 30 |
+| CUS-641 | Marrowby Heating Installers | ENT-2 | Meridia | net 30 |
+| CUS-642 | Saltrigg Property Services | ENT-3 | Meridia | net 45 |
+| CUS-643 | Kestle Valley Farms | ENT-2 | Meridia | net 30 |
+| CUS-644 | Tamberley Leisure Centres | ENT-3 | Meridia | net 30 |
 
 ### Banks and countries
 

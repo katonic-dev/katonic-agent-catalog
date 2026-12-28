@@ -12,7 +12,7 @@ item set aside and counted. The reconciliation is saved as a draft. Nothing here
 from __future__ import annotations
 
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
@@ -21,8 +21,8 @@ from ..common import Ctx, ForgivingModel, reg
 from ..seed_common import add_working_days
 from ..seed_ledger_intercompany import FIRST_MONTH_BACK, PAIRS, TOLERANCE, month_back
 from ..seed_registry import named
-from .ledger_shared import (amt, c, clean_proposal, long_date, long_time, measure, money, money_c, month_label, plural,
-                            read_month)
+from .ledger_shared import (Author, NeededText, amt, c, clean_proposal, long_date, long_time, measure, money, money_c,
+                            month_label, once, plural, read_month)
 
 MARK = Literal["agree", "explained", "within tolerance", "unexplained", "control point", "disagree", "rules silent"]
 AGREE = "for the group reporting accountant, the balances agree"
@@ -41,10 +41,10 @@ IC_ACCOUNTS = ("1200", "2200")
 
 
 class PairRow(ForgivingModel):
-    pair: str = Field(..., min_length=1, description=(
+    pair: NeededText = Field(..., min_length=1, description=(
         "Both entities and the record id (ENT-1 and ENT-2, IC-2026-10-12), or for a control point row the journal. Never a "
         "hyphen."))
-    balances_and_items: str = Field(..., min_length=1, description=(
+    balances_and_items: NeededText = Field(..., min_length=1, description=(
         "The balance each side holds, the difference with its side, and each item with its amount, as the system gave "
         "them. Where nothing was found, say so in plain words."))
     unexplained: str = Field("-", description="none; the amount with its side (USD 100.00, ENT-1's side higher); or "
@@ -59,15 +59,16 @@ class PairRow(ForgivingModel):
 
 
 class IcReconciliation(ForgivingModel):
-    month: str = Field("", description="The month, October 2026 or 2026-10. Empty, today or a hyphen is the company's month.")
-    rows: list[PairRow] = Field(..., min_length=1, description="One row per pair, with a control point row of its own after "
+    month: str = Field("", description="The month, October 2026 or 2026-10. Empty, today or a hyphen is the last "
+                                       "month ended.")
+    rows: Annotated[list[PairRow], once("pair")] = Field(..., min_length=1, description="One row per pair, with a control point row of its own after "
                                                                  "its pair.")
     proposal: PROPOSAL = Field(..., description=(
         "The first that applies: for the group reporting accountant, the rules do not cover it; the records disagree; a "
         "control point first; an unexplained difference; differences explained; the balances agree (each after 'for the "
         "group reporting accountant, '). Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the group reporting accountant. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -252,15 +253,17 @@ def register(app, ctx: Ctx) -> None:
     def d() -> dict:
         return st.data
 
+    def month_read(value) -> tuple[str, str]:
+        """The month read and its sentence. A clock run sends no month: it reads the last month that has ended."""
+        if str(value or "").strip().lower() not in ("", "today", "-"):
+            return read_month(value, st.settings.company_today)
+        period = month_back(st.settings.company_today, 1)
+        return period, (f"Read the last month ended, {month_label(period)}, from "
+                        f"{str(value or '').strip() or 'an empty value'!r}.")
+
     def month_or_answer(value) -> tuple[str, str, dict | None]:
         """The month read, its sentence, and the short answer for a month not ended (or None)."""
-        if str(value or "").strip().lower() in ("", "today", "-"):
-            # A clock run sends no month: it reads the last month that has ended.
-            period = month_back(st.settings.company_today, 1)
-            read = (f"Read the last month ended, {month_label(period)}, from "
-                    f"{str(value or '').strip() or 'an empty value'!r}.")
-        else:
-            period, read = read_month(value, st.settings.company_today)
+        period, read = month_read(value)
         first = month_back(st.settings.company_today, FIRST_MONTH_BACK)
         if period < first:
             raise HTTPException(404, f"The intercompany records start with {month_label(first)}. {read} Nothing was looked "
@@ -289,10 +292,10 @@ def register(app, ctx: Ctx) -> None:
          "then a control point row for each journal on 1200 or 2200 with no link (IR-6). Each row has unexplained_cell "
          "(none, the amount with its side, or cannot be told) and a standing in the words of the marks (agree, explained, "
          "within tolerance, unexplained, control point, disagree, rules silent). Then proposal_the_rules_give. The month is "
-         "October 2026 or 2026-10; empty, today or a hyphen is the company's month, and the answer names the month read. A "
+         "October 2026 or 2026-10; empty, today or a hyphen is the last month ended, and the answer names the month read. A "
          "month not yet ended answers 200 with the sentence giving the clock's run day and no rows. A month before the "
          "records start answers 404. It changes nothing.")
-    def get_intercompany_reconciliation(month: str | None = Query(None, description="The month, October 2026 or 2026-10. Empty, today or a hyphen is the company's month.")):
+    def get_intercompany_reconciliation(month: str | None = Query(None, description="The month, October 2026 or 2026-10. Empty, today or a hyphen is the last month ended.")):
         period, read, short = month_or_answer(month)
         if short:
             return short
@@ -302,7 +305,8 @@ def register(app, ctx: Ctx) -> None:
         return {"id": f"IC-{period}", "month": period, "month_written_out": month_label(period), "date_read_sentence": read,
                 "month_ended": True, "month_end": month_end(period), "month_end_written_out": long_date(month_end(period)),
                 "pairs": [{"record": {k: v for k, v in p["record"].items() if k != "reconciliation_drafts"},
-                           "journals": p["journals"]} for p in r["pairs"]],
+                           "journals": [{k: v for k, v in j.items() if k != "review_drafts"}
+                                        for j in p["journals"]]} for p in r["pairs"]],
                 "drafts_on_file": {"intercompany_reconciliations": len(drafts)},
                 "added_by_the_company": {
                     "tolerance": TOLERANCE, "rule_measures": r["rows"],
@@ -334,9 +338,9 @@ def register(app, ctx: Ctx) -> None:
          "Read every intercompany reconciliation saved for one month, oldest first, each with its version number, who wrote "
          "it and when, its rows, its proposal and its summary. A saved reconciliation changes nothing. With none saved the "
          "list is empty and a sentence says so. The month is October 2026 or 2026-10; empty, today or a hyphen is the "
-         "company's month.")
-    def list_intercompany_reconciliations(month: str | None = Query(None, description="The month, October 2026 or 2026-10.")):
-        period, read = read_month(month, st.settings.company_today)
+         "last month ended.")
+    def list_intercompany_reconciliations(month: str | None = Query(None, description="The month, October 2026 or 2026-10. Empty, today or a hyphen is the last month ended.")):
+        period, read = month_read(month)
         items = d().get("gl_intercompany", {}).get(f"IC-{period}-12", {}).get("reconciliation_drafts", [])
         return {"count": len(items), "items": items, "month": period, "date_read_sentence": read,
                 "sentence": f"{plural(len(items), 'reconciliation')} saved for {month_label(period)}." if items else
@@ -351,7 +355,8 @@ def register(app, ctx: Ctx) -> None:
          "explained; an unexplained difference; a control point first; the records disagree; the rules do not cover it) and "
          "an optional summary. This is a draft: stored with who wrote it, a time and a version number, earlier versions "
          "kept. It posts nothing and settles nothing. Refused with 422, and nothing saved, when a mark or the proposal is "
-         "not one of the words above or no row is sent; refused with 409, and nothing saved, for a month not yet ended; 404 "
+         "not one of the words above, no row is "
+         "sent, two rows bear the same name, or a needed text is blank; refused with 409, and nothing saved, for a month not yet ended; 404 "
          "for a month before the records start.")
     def save_intercompany_reconciliation(body: IcReconciliation):
         period, read, short = month_or_answer(body.month)

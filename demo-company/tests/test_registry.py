@@ -108,6 +108,21 @@ def test_vendors_customers_cost_centres_and_the_matrix(client):
     assert get(client, "/approval-matrix?employee_id=EMP-3099", 404)
 
 
+def test_the_matrix_refuses_what_it_cannot_read(client):
+    path = "/registry/approval-matrix"
+    for q in ({"on": "yesterday"}, {"on": "2026-99-99"}, {"on": "9999-12"}, {"on": "0000-10"}, {"amount": "nan"},
+              {"amount": "inf"}, {"amount": "-1"}, {"kind": "holidays"}):
+        for who in ({"employee_id": "EMP-3025"}, {}):
+            r = client.get(path, headers=H, params={**who, **q})
+            assert r.status_code == 422 and r.json()["applied"] is False, (q, r.text)
+    refused = get(client, "/approval-matrix?kind=holidays", 422)["detail"]
+    assert "purchase orders, expense claims, requisitions, offers, payments, manual journals" in refused
+    assert "nothing was saved" in refused
+    for on in ("30 Nov 2026", "2026-11-30", "today", "-", ""):
+        a = get(client, f"/approval-matrix?employee_id=EMP-3025&kind=Purchase_Order&amount=5000&on={on}")["added_by_the_company"]
+        assert a["date_read"] == TODAY and a["limits"][0]["covers_the_amount"] is True, on
+
+
 def test_every_operation_reads_and_none_writes(client):
     doc = client.get("/registry/openapi.json").json()
     methods = [m for item in doc["paths"].values() for m in item]
@@ -120,4 +135,9 @@ def test_the_scenarios_file_holds_the_register():
     for x in ("EMP-3001", "EMP-3060", "VEN-501", "VEN-540", "CUS-601", "CUS-620", "AL-1", "AL-9", "EMP-4299", "VEN-599",
               "CUS-699", "Marrowgate Bank", "Ostrenia Union Bank", "approver_limit"):
         assert x in text, x
+    for book in ("rg_vendors", "rg_customers"):
+        assert {f"| {x['id']} | {x['name']} |" for x in D[book].values()} <= {
+            " | ".join(line.split(" | ")[:2]) + " |" for line in text.splitlines()}, book
+    row = (ROOT / "scenarios" / "registry-readme.md").read_text(encoding="utf-8")
+    assert f"{len(D['rg_vendors'])} vendors (VEN-501" in row and f"{len(D['rg_customers'])} customers (CUS-601" in row
     assert "| registry | /registry |" in (ROOT / "scenarios" / "registry-readme.md").read_text(encoding="utf-8")

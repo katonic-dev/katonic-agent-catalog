@@ -7,12 +7,13 @@ Every other system reads the register and none changes it. Every operation here 
 
 from __future__ import annotations
 
-from fastapi import Path, Query
+from fastapi import HTTPException, Path, Query
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import long_date
 from ..seed_registry import (GRADE_RANK, NON_PO_LIST_WORDS, approver_limit, customer_of, employee_of, management_line, named,
                              terms_in_words, vendor_of)
+from .payables_shared import read_date
 
 KEY = "registry"
 TITLE = "Registry"
@@ -181,22 +182,27 @@ def build(ctx: Ctx):
          "their meaning. An amount equal to a limit is within it; a limit counts for the person who holds it on the date of the "
          "approval, and an employee holds nothing before the start date. Optional: an employee, a kind of approval (purchase "
          "orders, expense claims, requisitions, offers, payments, manual journals), an amount and a date (YYYY-MM-DD; empty, "
-         "today or a hyphen is the company date); with an employee and a kind the answer adds under added_by_the_company the "
+         "today or a hyphen is the company date). The kind, the amount and the date are read for the employee named, and without "
+         "an employee they change nothing; with an employee and a kind the answer adds under added_by_the_company the "
          "highest limit that employee holds for the kind on the date, and with an amount whether it covers the amount and the "
-         "amount over. An employee the register does not hold answers 404 with the id written out. It reads only.")
+         "amount over. An employee the register does not hold answers 404 with the id written out; a kind that is not one of the "
+         "six, a date that cannot be read and an amount below zero answer 422. It reads only.")
     def get_approval_matrix(employee_id: str | None = Query(None, description="An employee, for example EMP-3025."),
                             kind: str | None = Query(None, description="purchase orders, expense claims, requisitions, offers, payments or manual journals."),
-                            amount: float | None = Query(None, description="An amount in USD to check against the limit, for example 6200."),
+                            amount: float | None = Query(None, ge=0, allow_inf_nan=False, description="An amount in USD, zero or more, to check against the limit, for example 6200."),
                             on: str | None = Query(None, description="The date of the approval, YYYY-MM-DD. Empty, today or a hyphen is the company date.")):
         out = listing(list(d().get("rg_approval_limits", {}).values()), grades=list(d().get("rg_grades", {}).values()),
                       sentence="An amount equal to a limit is within it. A limit counts for the person who holds it on the "
                                "date of the approval.")
+        want = next((k for k in KINDS if flat(k).rstrip("s") == flat(kind).rstrip("s")), None)
+        if flat(kind) and want is None:
+            raise HTTPException(422, f"{kind.strip()!r} is not a kind of approval the matrix holds. Send one of: "
+                                     f"{', '.join(KINDS)}. Nothing was looked up and nothing was saved.")
+        day, _ = read_date(on, st.settings.company_today)
         if employee_id:
             e = employee_of(d(), employee_id)
             if e is None:
                 raise not_found("employee", employee_id.strip().upper(), "The register holds no employee with that id.")
-            day = st.settings.company_today.isoformat() if (on or "").strip().lower() in ("", "today", "-") else on.strip()[:10]
-            want = next((k for k in KINDS if flat(k) == flat(kind) or flat(k).rstrip("s") == flat(kind).rstrip("s")), None)
             kinds = [want] if want else list(KINDS)
             limits = [approver_limit(d(), e["id"], k, day) for k in kinds]
             for lim in limits:
