@@ -13,7 +13,7 @@ from fastapi import Path, Query
 
 from ..common import Ctx, reg
 from ..seed_registry import employee_of, entity_of, named
-from .people_shared import (add_working_days, draft_model, facts_of, first_that_applies, long_date, long_time, measure,
+from .people_shared import (add_working_days, days_late, draft_model, facts_of, first_that_applies, long_date, long_time, measure,
                             not_held, plural, read_date, row_model, strip, wd, who, working_days_before)
 
 DUE_DAYS = {"ON-1": 10, "ON-2": 3, "ON-3": 10, "ON-4": 2, "ON-5": 5, "ON-6": 5, "ON-7": 3, "ON-8": 3}
@@ -58,7 +58,7 @@ def readiness(d: dict, case: dict, today: str) -> dict:
         owner = OWNER[rule]
         facts = {"owner": owner, "due_date": due, "due_date_written_out": long_date(due)}
         when, late = timing(due, today)
-        late_text = f"due {long_date(due)}" + (f", {plural(late, 'working day')} late" if when == "late" else
+        late_text = f"due {long_date(due)}" + (f", {days_late(late)}" if when == "late" else
                                                ", due today, not late" if when == "due today" else ", not yet due")
         if rec.get("done_on"):
             standing = "done"

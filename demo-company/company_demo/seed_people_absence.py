@@ -4,13 +4,15 @@ Cases, as at the company date 30 Nov 2026 (the 26 weeks run from 2 Jun 2026): EM
 trigger, with a note withheld; EMP-3052 exactly 8 working days across two spells (Lantern Day, 12 Oct 2026, not
 counted); EMP-3204 a day of unauthorised absence; EMP-3203 two spells and 7 working days inside the 26 weeks and a spell
 before them, under every trigger (the clean case); EMP-3210 an absence with no last day recorded. A reason is never held;
-the record keeps the kind only. Every date is written against 30 Nov 2026 and moves with the company date.
+the record keeps the kind only. Every date is written against 30 Nov 2026 and moves with the company date; the day of
+unauthorised absence moves on to a working day as well.
 """
 
 from __future__ import annotations
 
 from datetime import date
 
+from .seed_people_rules import working_day_from
 from .seed_registry import written_to_date
 
 AB_RULES = [
@@ -34,7 +36,7 @@ ABSENCES = [
     ("ABR-5903", "EMP-3031", "sickness absence", "9 Nov 2026", "9 Nov 2026", 1),
     ("ABR-5904", "EMP-3052", "sickness absence", "5 Oct 2026", "14 Oct 2026", 0),
     ("ABR-5905", "EMP-3052", "sickness absence", "3 Nov 2026", "3 Nov 2026", 0),
-    ("ABR-5906", "EMP-3204", "unauthorised absence", "17 Nov 2026", "17 Nov 2026", 0),
+    ("ABR-5906", "EMP-3204", "unauthorised absence", "20 Oct 2026", "20 Oct 2026", 0),
     ("ABR-5907", "EMP-3203", "sickness absence", "20 Apr 2026", "24 Apr 2026", 0),
     ("ABR-5908", "EMP-3203", "sickness absence", "6 Jul 2026", "8 Jul 2026", 0),
     ("ABR-5909", "EMP-3203", "sickness absence", "19 Oct 2026", "22 Oct 2026", 0),
@@ -43,10 +45,13 @@ ABSENCES = [
 
 
 def build_absence(today: date) -> dict:
-    w = lambda s: written_to_date(today, s) if s else None  # noqa: E731
+    def w(written, kind):
+        day = written_to_date(today, written) if written else None
+        return working_day_from(day) if kind == "unauthorised absence" else day
+
     return {
         "pp_absence_records": {
-            rid: {"id": rid, "employee_id": emp, "kind": kind, "first_day": w(first), "last_day": w(last),
+            rid: {"id": rid, "employee_id": emp, "kind": kind, "first_day": w(first, kind), "last_day": w(last, kind),
                   "notes": [{"personal_details": True}] * withheld}
             for rid, emp, kind, first, last, withheld in ABSENCES},
         "pp_absence_rules": {rid: {"id": rid, "text": text} for rid, text in AB_RULES},

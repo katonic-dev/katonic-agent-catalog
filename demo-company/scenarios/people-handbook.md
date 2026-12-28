@@ -2,14 +2,14 @@
 
 Operations: `search_handbook` (any word, over the id, the title and the text; every section when the text is empty; sections holding more of the words first) and `get_handbook_section` (HB-1 to HB-40; another id answers 404). `list_people_rules` lists the rules RQ- to OB- with the grade table and the contract templates. Handbook Q&A is a chat agent with no desk and no wrapper: it reads no grievance, review, leaver, leave request, payslip or employee, and counts nothing.
 
-Every section is written out. A section that copies a rule of the systems states the rule word for word after its words for the employee ("The rules this section restates, word for word: ..."); `restates` names them. Group 2's rules (LR-, TO-, PC-6, the rosters, the payroll calendar) are not served by a system yet; their texts wait in `seed_people_rules.py` and the handbook reads them from there. The same texts are written as documents in [hr/library/handbook](../hr/library/handbook/README.md) for a knowledge source.
+Every section is written out. A section that copies a rule of the systems states the rule word for word after its words for the employee ("The rules this section restates, word for word: ..."); `restates` names them. The rules LR-1 to LR-8 and TO-1 to TO-7 and the rosters are served by `list_leave_and_time_rules`; PC-6 and the payroll calendar are served by the payroll system's `get_payroll_rules`. Their texts are held in `seed_people_rules.py`, and the handbook reads them from there. The same texts are written as documents in [hr/library/handbook](../hr/library/handbook/README.md) for a knowledge source.
 
 | Section | Title | Restates |
 |---|---|---|
 | HB-1 | About this handbook | - |
 | HB-2 | Who this handbook covers | - |
 | HB-3 | Contacting the HR team | - |
-| HB-4 | Your contract and your grade | - |
+| HB-4 | Your contract and your grade | WP-1, WP-2, WP-3, WP-4, WP-5 |
 | HB-5 | Probation | PB-1, PB-2, PB-3, PB-4, PB-7; the grade table's probation column |
 | HB-6 | Working hours | the rosters; TO-3 |
 | HB-7 | Overtime | TO-1, TO-2, TO-6, TO-7 |
@@ -17,11 +17,11 @@ Every section is written out. A section that copies a rule of the systems states
 | HB-9 | Annual leave | LR-1, LR-2, LR-3, LR-4; the grade table's annual leave column |
 | HB-10 | Block days and team cover | LR-6, LR-7, LR-8 |
 | HB-11 | Public holidays | - |
-| HB-12 | Sick leave and sick pay | LR-5 |
+| HB-12 | Sick leave and sick pay | LR-5; AB-1, AB-2, AB-3, AB-4, AB-5 |
 | HB-13 | Family care leave | LR-5 |
 | HB-14 | Expenses | EX-2, EX-4, EX-7; the first words of EX-5 |
 | HB-15 | Pay day and payslips | the payroll calendar; PC-6 |
-| HB-16 | Pay reviews | - |
+| HB-16 | Pay reviews | PM-1, PM-2, PM-3, PM-4, PM-5, PM-6; SB-1, SB-2, SB-3, SB-4, SB-5 |
 | HB-17 | Variable pay | - |
 | HB-18 | Flexible working requests | - |
 | HB-19 | Part-time working | - |
@@ -39,8 +39,8 @@ Every section is written out. A section that copies a rule of the systems states
 | HB-31 | Using company equipment and systems | - |
 | HB-32 | Resigning and notice | OB-1 |
 | HB-33 | Your last day | OB-2, OB-3, OB-4, OB-5, OB-7 |
-| HB-34 | References | - |
-| HB-35 | Training and development | - |
+| HB-34 | References | RK-1, RK-2, RK-3, RK-4, RK-5 |
+| HB-35 | Training and development | TC-1, TC-2, TC-3, TC-4 |
 | HB-36 | Driving for work | the grade table's car allowance column |
 | HB-37 | Pension | the grade table's pension column |
 | HB-38 | Employee assistance | - |

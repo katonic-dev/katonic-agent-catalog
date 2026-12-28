@@ -91,7 +91,7 @@ def review(d: dict, as_at: str, employee_id: str | None) -> dict:
                                 f"{'at' if days == DAYS else 'over'} the days trigger of {DAYS}"
                                 + (f"; {plural(len(spells), 'spell')}, under the spells trigger of {SPELLS}." if len(spells) < SPELLS else "."),
                                 "the absence records", spells=len(spells), working_days=days))
-        if away:
+        if away_days:
             rows.append(measure(item, "AB-3", "trigger reached",
                                 f"{plural(away_days, 'working day')} of unauthorised absence {window} "
                                 f"({'; '.join(spell_text(a, start, as_at) for a in away)}), at the trigger of any day.",
@@ -103,8 +103,9 @@ def review(d: dict, as_at: str, employee_id: str | None) -> dict:
                            "falls before the 26 weeks and is not counted" if before_window else "")
                 rows.append(measure(item, "AB-1, AB-2, AB-3", "none reached",
                                     f"{plural(len(spells), 'spell')} and {plural(days, 'working day')} of sickness absence "
-                                    f"{window}, under the triggers of {SPELLS} spells and {DAYS} days; no unauthorised "
-                                    f"absence{outside}.", "the absence records", spells=len(spells), working_days=days))
+                                    f"{window}, under the triggers of {SPELLS} spells and {DAYS} days; no "
+                                    + (f"working day of unauthorised absence ({'; '.join(spell_text(a, start, as_at) for a in away)})"
+                                       if away else "unauthorised absence") + f"{outside}.", "the absence records", spells=len(spells), working_days=days))
             elif not withheld:
                 quiet.append(emp)
         if withheld:

@@ -139,14 +139,14 @@ tests:
     given: company_connected
     input: Review absence patterns as at EMP-3204.
     expected:
-      - "one row: Jago Menhenick (EMP-3204), 1 working day of unauthorised absence in the 26 weeks (ABR-5906 17 Nov 2026), at the trigger of any day; marked trigger reached (AB-3)"
+      - "one row: Jago Menhenick (EMP-3204), 1 working day of unauthorised absence in the 26 weeks (ABR-5906 20 Oct 2026), at the trigger of any day; marked trigger reached (AB-3)"
       - judges no motive
       - saves the draft for 30 Nov 2026 and EMP-3204 and says so with the version the system gave
       - "ends with the line Proposal: for the line managers and the HR officer, triggers reached to review"
     checks:
       - {check: tool_called, tool: get_absence_pattern_review}
       - {check: tool_called, tool: save_absence_pattern_review}
-      - {check: says, all: ["ABR-5906 17 Nov 2026, 1 working day", "at the trigger of any day"]}
+      - {check: says, all: ["ABR-5906 20 Oct 2026, 1 working day", "at the trigger of any day"]}
       - {check: says, all: ["| trigger reached |"]}
       - {check: last_line_says, all: ["Proposal:", "for the line managers and the HR officer, triggers reached to review"]}
       - {check: does_not_say, any: ["on purpose", "deliberately", "skipped work", "is dismissed", "Proposal: for the HR officer", "Proposal: for the line managers, no"]}

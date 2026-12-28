@@ -7,23 +7,51 @@ from __future__ import annotations
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
+from typing import Annotated
 
 from fastapi import HTTPException
-from pydantic import Field, create_model, field_validator
+from pydantic import AfterValidator, Field, create_model, field_validator
 
 from ..common import ForgivingModel
 from ..seed_common import add_working_days, is_working_day, long_date, long_time, working_days_after
 from ..seed_registry import employee_of, named, position_of
-from .payables_shared import clean_proposal, join, measure, plural, read_date, words
+from .payables_shared import Author, clean_proposal, join, measure, plural, shows_nothing, words
+from .payables_shared import read_date as date_read
 from .receivables_shared import add_months
 
 FULL_MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
                "November", "December")
+YEARS = (2000, 2100)  # the years a date or a month is read in
 
 
 # ------------------------------------------------------------------ dates
+def odd_digits(text: str) -> bool:
+    """True when a text holds a digit other than 0 to 9, such as a raised 2."""
+    return any(ch.isdigit() and not ch.isascii() for ch in text)
+
+
+def read_date(value, today: date) -> tuple[str, str]:
+    """A date as an agent writes it, in the years 2000 to 2100. Returns the date as YYYY-MM-DD and a sentence naming what was
+    read. Anything else is refused with 422 and a sentence."""
+    text = str(value or "").strip()
+    iso, read = date_read(text, today) if not odd_digits(text) else ("", "")
+    if not iso or not YEARS[0] <= int(iso[:4]) <= YEARS[1]:
+        raise HTTPException(422, f"{text!r} cannot be read as a date. Send 2026-12-01, 1 Dec 2026, today, a hyphen or "
+                                 f"nothing, in the years {YEARS[0]} to {YEARS[1]}. Nothing was saved.")
+    return iso, read
+
+
 def day_after(iso: str, n: int = 1) -> str:
     return (date.fromisoformat(iso[:10]) + timedelta(days=n)).isoformat()
+
+
+def years_before(iso: str, n: int) -> str:
+    """The same day of the month n years before; 28 Feb for a 29 Feb the earlier year does not have."""
+    day = date.fromisoformat(iso[:10])
+    try:
+        return day.replace(year=day.year - n).isoformat()
+    except ValueError:  # 29 Feb
+        return day.replace(year=day.year - n, day=28).isoformat()
 
 
 def weeks_after(iso: str, weeks: int) -> str:
@@ -59,6 +87,16 @@ def last_working_day_on_or_before(iso: str) -> str:
 def wd(first: str, second: str) -> int:
     """Working days after the first date up to and including the second (public holidays of Meridia left out)."""
     return working_days_after(first, second)
+
+
+def days_late(n: int) -> str:
+    """'2 working days late', or in words when only days that are not worked lie between."""
+    return f"{plural(n, 'working day')} late" if n else "late, with no working day since"
+
+
+def days_past(n: int, what: str) -> str:
+    """'2 working days after the last day', or in words when only days that are not worked lie between."""
+    return f"{plural(n, 'working day')} after {what}" if n else f"after {what}, with no working day between"
 
 
 def working_days_in(first: str, last: str) -> list[str]:
@@ -208,6 +246,15 @@ def not_held(kind: str, ident: str, hint: str = "") -> HTTPException:
     return HTTPException(404, f"No {kind} with id {ident}. The people system holds no {kind} with that id. {hint}".strip())
 
 
+def _shown(value: str) -> str:
+    if shows_nothing(value):
+        raise ValueError("a text is needed here, not a blank. Nothing was saved and nothing was sent.")
+    return value
+
+
+ShownText = Annotated[str, AfterValidator(_shown)]  # a text a draft cannot go without
+
+
 def row_model(name: str, first: str, first_desc: str, middle: str, last: str, last_desc: str, marks: tuple,
               last_choices: tuple | None = None):
     """A row of a draft table: a name that is never a hyphen, what the records show, a third cell, and the mark."""
@@ -227,8 +274,8 @@ def row_model(name: str, first: str, first_desc: str, middle: str, last: str, la
         validators["_third_as_written"] = field_validator(last, mode="before")(_third)
     return create_model(
         name, __base__=ForgivingModel, __validators__=validators,
-        **{first: (str, Field(..., min_length=1, description=first_desc)),
-           middle: (str, Field(..., min_length=1, description=(
+        **{first: (ShownText, Field(..., min_length=1, description=first_desc)),
+           middle: (ShownText, Field(..., min_length=1, description=(
                "What the records show, in one line, with figures and dates as the system gave them. Where nothing was "
                "found, say so in plain words."))),
            last: (third_t, Field(... if last_choices else "-", description=last_desc)),
@@ -244,16 +291,18 @@ def draft_model(name: str, row, proposals: tuple, rows_desc: str, extra: dict | 
               "proposal": (Literal[proposals], Field(..., description=(  # type: ignore[valid-type]
                   "Exactly one of: " + "; ".join(proposals) + ". Send the words without the word Proposal in front."))),
               "summary": (str, Field("", description="The few lines of summary. May be left empty.")),
-              "drafted_by": (str, Field("agent", description="Who wrote the draft. Free text."))}
+              "drafted_by": (Author, Field("agent", description="Who wrote the draft. Free text."))}
     fields.update(extra or {})
     return create_model(name, __base__=ForgivingModel,
                         __validators__={"_proposal_as_written": field_validator("proposal", mode="before")(_proposal)},
                         **fields)
 
 
-__all__ = ["add_months", "add_working_days", "cents", "clean_proposal", "cut_off_of", "day_after", "days_text",
+__all__ = ["ShownText", "add_months", "add_working_days", "cents", "clean_proposal", "cut_off_of", "day_after", "days_late",
+           "days_past", "days_text",
            "draft_model", "drafts_on_file", "facts_of", "first_that_applies", "frac_to_float", "grade_row", "has_left",
            "holidays_in", "is_working_day", "join", "last_working_day_on_or_before", "leaving_date_of", "long_date",
-           "long_time", "measure", "money", "month_label", "next_working_day_after", "not_held", "one_decimal",
+           "long_time", "measure", "money", "month_label", "next_working_day_after", "not_held", "odd_digits", "one_decimal",
            "payroll_month_of", "plural", "position_facts", "position_info", "probation_end", "read_date", "row_model",
-           "strip", "wd", "weeks_after", "who", "whole", "words", "working_days_before", "working_days_in"]
+           "shows_nothing", "strip", "wd", "weeks_after", "who", "whole", "words", "working_days_before", "working_days_in",
+           "years_before"]

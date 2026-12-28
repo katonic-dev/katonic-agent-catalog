@@ -5,7 +5,8 @@ Cases: REQ-5101 to REQ-5105, CAN-5201 to CAN-5206, OFR-5301 to OFR-5305. Plain: 
 filled requisitions REQ-5116 to REQ-5122; CAN-5210 to CAN-5216 and CAN-5220 to CAN-5226; OFR-5310 to OFR-5316. Arrivals:
 REQ-5170, CAN-5270 and OFR-5370 upward. The facts the people system holds beside the register for group 1's employees
 (leaving dates, a leave category, an earlier employment) are here too. A date written in the area file is built with
-written_to_date, so it moves with the company date.
+written_to_date, so it moves with the company date; the start date of an offer that is not yet on the register moves on to a
+working day as well.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import at, d_ago
+from .seed_people_rules import working_day_from
 from .seed_registry import written_to_date
 
 RECRUITER, HRBP, HRBP_NAME = "EMP-3108", "EMP-3015", "Dorian Elsdon"
@@ -130,6 +132,7 @@ STARTERS = [
 ]
 START_WRITTEN = {"EMP-3131": "7 Dec 2026", "EMP-3132": "1 Dec 2026", "EMP-3133": "14 Dec 2026", "EMP-3134": "9 Dec 2026",
                  "EMP-3135": "3 Dec 2026", "EMP-3136": "15 Dec 2026", "EMP-3137": "23 Nov 2026"}
+RIGHT_TO_WORK = {"EMP-3132": "work permit, expiry date held"}  # the others are citizens
 GRADE_BENEFITS = {"G1": (22, 5, 3), "G2": (22, 5, 3), "G3": (24, 6, 6), "G4": (24, 6, 6), "G5": (26, 7, 6)}
 
 
@@ -224,7 +227,7 @@ def case_candidates(today) -> dict:
     return out
 
 
-def plain_candidate(today, cid, name, req, state, notice, day, panel, outcome_day):
+def plain_candidate(today, cid, name, req, state, notice, day, panel, outcome_day, right_to_work="citizen"):
     """A candidate with nothing to flag: every criterion of the requisition shown and met."""
     hist, docs, scores, exp = [], [], [], []
     for c in req["criteria"]:
@@ -235,7 +238,8 @@ def plain_candidate(today, cid, name, req, state, notice, day, panel, outcome_da
         else:
             scores.append((c["number"], (4, 4)))
             exp.append((c["number"], 3.0, day + 8, "09:00"))
-    return candidate(cid, name, req["id"], state, application(today, day + 12, hist, notice), docs, [],
+    return candidate(cid, name, req["id"], state,
+                     application(today, day + 12, hist, notice, right_to_work=right_to_work), docs, [],
                      interview(today, day, "10:00", scores, expected=exp, panel=panel, outcome_day=outcome_day))
 
 
@@ -258,7 +262,7 @@ def offer(today, oid, cid, name, rid, pos, ent, grade, contract, salary, start, 
     return {"id": oid, "candidate_id": cid, "candidate_name": name, "requisition_id": rid, "position_id": pos,
             "entity_id": ent, "grade": grade, "contract_type": contract, "days_a_week": days_a_week,
             "salary_full_time": float(salary), "salary_paid": float(paid if paid is not None else salary),
-            "start_date": written_to_date(today, start) if isinstance(start, str) and " " in start else start,
+            "start_date": working_day_from(written_to_date(today, start)) if " " in start else start,
             "template": template, "benefits": {"annual_leave_days": leave, "pension_company_share_percent": pension,
                                                "car_allowance": car},
             "probation_months": probation, "drafted_by": drafted_by,
@@ -311,11 +315,13 @@ def build_hiring(today: date) -> dict:
                                         simple_criteria(12, "in a role of the same kind",
                                                         "Explains the work to a colleague clearly.")))
         reqs[rid]["filled_by_offer_id"] = oid
-        cands[cid] = plain_candidate(today, cid, name, reqs[rid], "hired", notice, sent + 6, (requester, HRBP), sent + 4)
+        cands[cid] = plain_candidate(today, cid, name, reqs[rid], "hired", notice, sent + 6, (requester, HRBP), sent + 4,
+                                     RIGHT_TO_WORK.get(emp, "citizen"))
         leave, pension, prob = GRADE_BENEFITS[grade]
         car = 3600.0 if pos == "POS-2131" and grade in ("G3", "G4") else None
-        offers[oid] = offer(today, oid, cid, name, rid, pos, ent, grade, "permanent", salary, START_WRITTEN[emp],
-                            "permanent v4", (leave, pension, car), prob, RECRUITER, approver, "accepted", sent_day=sent)
+        start = written_to_date(today, START_WRITTEN[emp])  # the register's start date, as it stands
+        offers[oid] = offer(today, oid, cid, name, rid, pos, ent, grade, "permanent", salary, start, "permanent v4",
+                            (leave, pension, car), prob, RECRUITER, approver, "accepted", sent_day=sent)
     budgets = {f"HCB-{cc}": {"id": f"HCB-{cc}", "cost_centre_id": cc, "year": today.year, "budget": b, "filled": f,
                              "new_positions_counted": list(new),
                              "note": "Filled counts every seat with a holder, a holder on leave or with a leaving date "
@@ -370,7 +376,13 @@ def offer_drafted(store, n: int):
     today = store.settings.company_today
     d = store.data
     offers = d.setdefault("pp_offers", {})
-    cid = ("CAN-5214", "CAN-5215", "CAN-5216")[n % 3]
+    offered = {x["candidate_id"] for x in offers.values()}
+    n = next((k for k in range(n, n + 3) if f"CAN-{5214 + k % 3}" not in offered), None)
+    if n is None:
+        from .common import conflict  # the seed is built before the systems' shared pieces are
+
+        raise conflict("CAN-5214, CAN-5215 and CAN-5216 each hold an offer. No offer was drafted.")
+    cid = f"CAN-{5214 + n % 3}"
     cand = d.get("pp_candidates", {}).get(cid, {})
     rid = cand.get("requisition_id", "REQ-5114")
     pos = {"REQ-5114": "POS-2114", "REQ-5115": "POS-2115"}.get(rid, "POS-2114")

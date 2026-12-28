@@ -5,6 +5,9 @@ Exceptions, TO-1 to TO-7).
 Cases: LV-5501 to LV-5505; TS-5601 to TS-5607 (week of 23 Nov 2026), TS-5615 and TS-5616 (week of 16 Nov 2026), TS-5617
 (week of 9 Nov 2026). Plain: LV-5510 to LV-5515, TS-5620 to TS-5634. Arrivals: LV-5570 upward.
 
+The time sheets are counted from the latest week ended, whatever day of the week the company date is, and the days of
+LV-5503 with them. A public holiday inside a week is left out of the days worked, as Charter Day is.
+
 The rule texts, the rosters' text and the grade table come from seed_people_rules, where the handbook reads them too. The
 overtime approvals, the overtime conditions and the payslips the time sheet read uses are the payroll system's
 (seed_payroll). A roster and a work week are held as fixed fields: the days of the week as numbers, 1 the first day of the
@@ -13,10 +16,12 @@ week and 7 the seventh. No text of the data names a day of the week.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
+from fractions import Fraction
+from math import ceil, floor
 
-from .seed_common import at, d_ago
-from .seed_payroll import first_of, last_of
+from .seed_common import at, d_ago, is_working_day
+from .seed_payroll import annual_review, first_of, last_of
 from .seed_people_rules import LR_RULES, TO_RULES
 from .seed_registry import written_to_date
 
@@ -79,13 +84,14 @@ def rosters() -> dict:
 
 # ------------------------------------------------------------------ leave requests
 # case requests: id, employee, type, first and last day (days counted from the company date, negative ahead), submitted
-# (day, clock), approver named, evidence (category, held) or None, notes marked as holding personal details
+# (day, clock), approver named, evidence (category, held) or None, notes marked as holding personal details. A request with
+# no days here takes them from case_days.
 LEAVE_CASES = [
     ("LV-5501", "EMP-3048", "annual leave", -14, -23, (5, "10:20"), "EMP-3046", None, []),
     ("LV-5502", "EMP-3035", "annual leave", -16, -22, (0, "07:50"), "EMP-3034", None, []),
-    ("LV-5503", "EMP-3051", "sick leave", 18, 11, (10, "08:05"), "EMP-3050", ("sick leave, certificate not held", False),
+    ("LV-5503", "EMP-3051", "sick leave", None, None, (None, "08:05"), "EMP-3050", ("sick leave, certificate not held", False),
      ["A health detail given on return, marked by the HR officer as holding personal details."]),
-    ("LV-5504", "EMP-3055", "family care leave", -2, -4, (0, "09:05"), "EMP-3054", ("care of a dependant", False), []),
+    ("LV-5504", "EMP-3055", "family care leave", None, None, (0, "09:05"), "EMP-3054", ("care of a dependant", False), []),
     ("LV-5505", "EMP-3207", "annual leave", -21, -23, (4, "14:40"), "EMP-3043", None, []),
 ]
 # approved plain requests: id, employee, type, first day, last day, approved by, approved (day, clock)
@@ -97,13 +103,38 @@ LEAVE_PLAIN = [
     ("LV-5514", "EMP-3202", "annual leave", -17, -18, "EMP-3033", (9, "10:00")),
     ("LV-5515", "EMP-3203", "annual leave", -18, -18, "EMP-3033", (8, "16:45")),
 ]
-# leave year of each employee a case reads: employee, carried over into the year, annual leave taken, family care taken
-LEAVE_YEARS = [("EMP-3048", 2.0, 17.0, 0.0), ("EMP-3035", 0.0, 12.0, 0.0), ("EMP-3207", 0.0, 9.0, 0.0),
-               ("EMP-3055", 1.0, 14.0, 1.0), ("EMP-3051", 3.0, 11.0, 0.0), ("EMP-3200", 0.0, 15.0, 0.0),
-               ("EMP-3202", 0.0, 10.0, 0.0), ("EMP-3203", 1.0, 13.0, 0.0), ("EMP-3208", 0.0, 8.0, 0.0),
-               ("EMP-3210", 2.0, 12.0, 0.0),
+# leave year of each employee a case reads: employee, the grade's days a year, carried over into the year, the days left
+# before any booking when the year's first request starts, family care taken. The annual leave taken is worked out from these
+# in leave_record, so that it fits the part of the year gone by.
+LEAVE_YEARS = [("EMP-3048", 24, 2.0, 9, 0.0), ("EMP-3035", 22, 0.0, 10, 0.0), ("EMP-3207", 22, 0.0, 13, 0.0),
+               ("EMP-3055", 24, 1.0, 11, 1.0), ("EMP-3051", 22, 3.0, 12, 0.0), ("EMP-3200", 24, 0.0, 9, 0.0),
+               ("EMP-3202", 22, 0.0, 12, 0.0), ("EMP-3203", 22, 1.0, 10, 0.0), ("EMP-3208", 22, 0.0, 10, 0.0),
+               ("EMP-3210", 22, 2.0, 8, 0.0),
                # the employees of the leave-request arrivals, so an arrival reads a leave year
-               ("EMP-3047", 0.0, 10.0, 0.0), ("EMP-3204", 1.0, 9.0, 0.0), ("EMP-3209", 0.0, 12.0, 0.0), ("EMP-3049", 0.0, 8.0, 0.0)]
+               ("EMP-3047", 24, 0.0, 14, 0.0), ("EMP-3204", 22, 1.0, 14, 0.0), ("EMP-3209", 22, 0.0, 10, 0.0),
+               ("EMP-3049", 22, 0.0, 14, 0.0)]
+
+
+def step(today, ago: int, n: int) -> int:
+    """The day n working days after the day `ago` days before the company date (before it when n is negative), counted the
+    same way."""
+    way = 1 if n > 0 else -1
+    while n:
+        ago -= way
+        if is_working_day(today - timedelta(days=ago)):
+            n -= way
+    return ago
+
+
+def case_days(today) -> dict:
+    """The days of the requests that hang on working days, as (first day, last day, day submitted) counted back from the
+    company date. LV-5503: 5 working days up to the last working day but one of the week of TS-5615, submitted on the last.
+    LV-5504: 3 working days from the second day ahead."""
+    monday = weeks(today)["16 Nov"]
+    worked = worked_days(today, monday)
+    last = monday - worked[-2]
+    first = step(today, -1, 1)
+    return {"LV-5503": (step(today, last, -4), last, monday - worked[-1]), "LV-5504": (first, step(today, first, 2), 0)}
 
 
 def leave_request(today, lid, emp, kind, first, last, submitted, approver, evidence=None, notes=(), state="submitted",
@@ -116,25 +147,54 @@ def leave_request(today, lid, emp, kind, first, last, submitted, approver, evide
             "notes": [{"personal_details": True, "text": t} for t in notes]}
 
 
+def leave_record(emp: str, days: int, carried: float, left: int, family: float, first_day: str) -> dict:
+    """The leave record of the year of an employee's first request. The leave taken is what the accrual up to that request's
+    month and the days carried over give beyond the days left. Early in a year, when they give less than that, none is
+    taken yet and more is carried over, up to the 5 days the rules allow."""
+    year, month = int(first_day[:4]), int(first_day[5:7])
+    beyond = Fraction(days * month, 12) + Fraction(str(carried)) - left
+    if beyond < 0:
+        carried = float(min(5, ceil(Fraction(str(carried)) - beyond)))
+    return {"id": f"LB-{emp}-{year}", "employee_id": emp, "year": year, "carried_over": carried,
+            "taken": float(max(0, floor(beyond))), "family_care_granted": 5.0,
+            "family_care_taken": family if month > 1 else 0.0,
+            "carried_over_from": f"the leave record of {year - 1}",
+            "taken_from": f"approved leave taken in {year}, as the leave record holds it"}
+
+
 def leave(today) -> tuple[dict, dict]:
     reqs = {}
+    days = case_days(today)
     for lid, emp, kind, first, last, sub, approver, evidence, notes in LEAVE_CASES:
+        if lid in days:
+            first, last, sub = days[lid][0], days[lid][1], (days[lid][2], sub[1])
         reqs[lid] = leave_request(today, lid, emp, kind, first, last, sub, approver, evidence, notes)
     for lid, emp, kind, first, last, by, approved in LEAVE_PLAIN:
         sub = (approved[0] + 2, "09:00")
+        if lid == "LV-5512" and d_ago(today, first)[5:7] == "01":
+            last += 1  # one month has accrued: a day shorter, so that LV-5501 keeps inside what the type allows
         reqs[lid] = leave_request(today, lid, emp, kind, first, last, sub, by, state="approved", approved=approved)
-    year = int(d_ago(today, -14)[:4])
-    years = {f"LB-{emp}-{year}": {"id": f"LB-{emp}-{year}", "employee_id": emp, "year": year, "carried_over": carried,
-                                  "taken": taken, "family_care_granted": 5.0, "family_care_taken": family,
-                                  "carried_over_from": f"the leave record of {year - 1}",
-                                  "taken_from": f"approved leave taken in {year}, as the leave record holds it"}
-             for emp, carried, taken, family in LEAVE_YEARS}
+    firsts = [(r["employee_id"], r["first_day"]) for r in reqs.values()] + [
+        (emp, d_ago(today, first)) for emp, _, first, *_ in LEAVE_ARRIVALS]
+    years = {}
+    for emp, *row in LEAVE_YEARS:
+        for year in sorted({day[:4] for e, day in firsts if e == emp}):
+            rec = leave_record(emp, *row, min(day for e, day in firsts if e == emp and day[:4] == year))
+            years[rec["id"]] = rec
     return reqs, years
 
 
 # ------------------------------------------------------------------ time sheets
-# The Monday of each week, as days before the company date: 23 Nov 2026 is day 7, 16 Nov day 14, 9 Nov day 21, 2 Nov day 28.
-WEEKS = {"23 Nov": 7, "16 Nov": 14, "9 Nov": 21, "2 Nov": 28}
+def weeks(today) -> dict:
+    """The first day of each week, as days before the company date. The week of 23 Nov is the latest week ended: day 7 when
+    the company date is the first day of a week, day 13 when it is the seventh."""
+    latest = 7 + today.weekday()
+    return {"23 Nov": latest, "16 Nov": latest + 7, "9 Nov": latest + 14, "2 Nov": latest + 21}
+
+
+def worked_days(today, monday: int) -> list[int]:
+    """The working days of a week, as numbers from 0, the first day of the week: a public holiday is left out."""
+    return [i for i in range(5) if is_working_day(today - timedelta(days=monday - i))]
 
 
 def entry(today, monday: int, i: int, start: str, end: str) -> dict:
@@ -156,15 +216,16 @@ def sheet(today, tid, emp, roster, monday, days, second=None, notes=()) -> dict:
             "notes": [{"personal_details": True, "day": n[0], "text": n[1]} for n in notes]}
 
 
-def as_rostered(today, monday, roster, skip=()) -> list:
+def as_rostered(today, monday, roster) -> list:
     parts = dict((r[0], r[2]) for r in ROSTERS)[roster]
     if len(parts) > 1:
-        return [split_entry(today, monday, i, parts) for i in range(5) if i not in skip]
-    return [entry(today, monday, i, *parts[0]) for i in range(5) if i not in skip]
+        return [split_entry(today, monday, i, parts) for i in worked_days(today, monday)]
+    return [entry(today, monday, i, *parts[0]) for i in worked_days(today, monday)]
 
 
 def time_sheets(today) -> dict:
-    A, B, C, D = WEEKS["23 Nov"], WEEKS["16 Nov"], WEEKS["9 Nov"], WEEKS["2 Nov"]
+    A, B, C, D = weeks(today).values()
+    a, b, c = (worked_days(today, week) for week in (A, B, C))
     E = lambda m, i, s, e: entry(today, m, i, s, e)  # noqa: E731
     out = {}
 
@@ -173,19 +234,18 @@ def time_sheets(today) -> dict:
         out[s["id"]] = s
 
     add("TS-5601", "EMP-3026", "day shift, production", A,
-        [E(A, 0, "08:10", "16:40")] + [E(A, i, "08:00", "16:30") for i in range(1, 5)] + [E(A, 5, "08:00", "12:00")])
+        [E(A, a[0], "08:10", "16:40")] + [E(A, i, "08:00", "16:30") for i in a[1:]] + [E(A, 5, "08:00", "12:00")])
     add("TS-5602", "EMP-3027", "night shift, finishing line", A,
-        [E(A, i, "22:00", "06:30") for i in range(5)] + [E(A, 5, "14:00", "18:00")])
+        [E(A, i, "22:00", "06:30") for i in a] + [E(A, 5, "14:00", "18:00")])
+    # worked on a public holiday as well, so that the week is over 48 hours whether it holds one or not
     add("TS-5603", "EMP-3035", "day shift, warehouse", A, [E(A, i, "06:00", "16:30") for i in range(5)])
     add("TS-5604", "EMP-3051", "field crew", A,
-        [E(A, 0, "07:30", "16:00"), E(A, 1, "07:52", "16:00"), E(A, 2, "07:30", "16:00"), E(A, 3, "07:30", "15:20"),
-         E(A, 4, "07:30", "16:00")],
-        notes=[(d_ago(today, A - 3), "A health detail, marked by the HR officer as holding personal details.")])
-    add("TS-5605", "EMP-3053", "field crew", A, [E(A, i, "07:30", "16:00") for i in (0, 1, 3, 4)])
-    thursday = E(A, 3, "07:00", "17:00")
+        [E(A, i, "07:52" if i == a[1] else "07:30", "15:20" if i == a[3] else "16:00") for i in a],
+        notes=[(d_ago(today, A - a[3]), "A health detail, marked by the HR officer as holding personal details.")])
+    add("TS-5605", "EMP-3053", "field crew", A, [E(A, i, "07:30", "16:00") for i in a if i != a[2]])
     add("TS-5606", "EMP-3037", "day shift, transport", A,
-        [E(A, i, "07:00", "15:30") for i in (0, 1, 2)] + [E(A, 3, "07:00", "19:00"), E(A, 4, "07:00", "15:30")],
-        second=[{"record": "the depot's sign-out record", **thursday}])
+        [E(A, i, "07:00", "19:00" if i == a[3] else "15:30") for i in a],
+        second=[{"record": "the depot's sign-out record", **E(A, a[3], "07:00", "17:00")}])
     add("TS-5607", "EMP-3044", "split shift, order desk", A,
         as_rostered(today, A, "split shift, order desk") + [split_entry(today, A, 5, [("09:00", "13:00")])])
     for tid, emp, roster in (("TS-5620", "EMP-3240", "day shift, production"), ("TS-5621", "EMP-3038", "day shift, transport"),
@@ -193,14 +253,14 @@ def time_sheets(today) -> dict:
                              ("TS-5624", "EMP-3208", "split shift, order desk")):
         add(tid, emp, roster, A, as_rostered(today, A, roster))
     # week of 16 Nov 2026: the first day is Charter Day
-    add("TS-5615", "EMP-3051", "field crew", B, [E(B, 3, "07:30", "16:00"), E(B, 4, "07:30", "16:00")])
+    add("TS-5615", "EMP-3051", "field crew", B, [E(B, i, "07:30", "16:00") for i in b[-2:]])
     add("TS-5616", "EMP-3026", "day shift, production", B, [E(B, i, "08:00", "16:30") for i in range(5)])
     for tid, emp, roster in (("TS-5625", "EMP-3240", "day shift, production"), ("TS-5626", "EMP-3038", "day shift, transport"),
                              ("TS-5627", "EMP-3204", "day shift, warehouse"), ("TS-5628", "EMP-3241", "field crew"),
                              ("TS-5629", "EMP-3208", "split shift, order desk")):
-        add(tid, emp, roster, B, as_rostered(today, B, roster, skip=(0,)))
+        add(tid, emp, roster, B, as_rostered(today, B, roster))
     # week of 9 Nov 2026
-    add("TS-5617", "EMP-3053", "field crew", C, [E(C, i, "07:30", "18:00") for i in range(4)] + [E(C, 4, "07:30", "16:00")])
+    add("TS-5617", "EMP-3053", "field crew", C, [E(C, i, "07:30", "16:00" if i == c[-1] else "18:00") for i in c])
     for tid, emp, roster in (("TS-5630", "EMP-3240", "day shift, production"), ("TS-5631", "EMP-3038", "day shift, transport")):
         add(tid, emp, roster, C, as_rostered(today, C, roster))
     # week of 2 Nov 2026
@@ -246,7 +306,7 @@ def pay_records(today) -> dict:
     amounts it gives. A month is counted from the company's month (0 the company's month)."""
     F = lambda k: first_of(today, k)  # noqa: E731
     rows = [
-        ("RVW-6101", "review record", "EMP-3040", {"new_base_salary": 57600.0, "effective_date": F(-1),
+        ("RVW-6101", "review record", "EMP-3040", {"new_base_salary": 57600.0, "effective_date": annual_review(today)["effective"],
                                                      "approved_by": "EMP-3039", "approved_at": at(today, 12, "15:40")}),
         ("RVW-6102", "review record", "EMP-3033", {"new_base_salary": 82000.0, "effective_date": F(2),
                                                      "approved_by": "EMP-3032", "approved_at": at(today, 5, "11:00")}),
