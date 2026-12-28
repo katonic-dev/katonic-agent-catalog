@@ -37,7 +37,7 @@ tests:
     given: company_connected
     input: Draft the award paper for evaluation TEV-9201.
     expected:
-      - "the summary gives the evaluation: TEV-9201, Corrugated cartons for Ferry Row, two years, 3 bidders, the contract's value USD 120,000.00, evaluated on 26 Nov 2026"
+      - "the summary gives the evaluation: TEV-9201, Printed outer cartons for Ferry Row, two years, 3 bidders, the contract's value USD 120,000.00, evaluated on 26 Nov 2026"
       - "rank 1 Rushmere Packaging (VEN-507), weighted score 86.00, every check passed: recommended (AW-3)"
       - "a rule that must not fire: Penhallow Box Company (VEN-565) and Ashby Corrugated (VEN-564) both 83.50, tied to two decimals; the lower bid total, USD 116,900.00, ranks first (AW-2); both ranked"
       - "the approver: the contract's value of USD 120,000.00 is within AL-5, every employee of grade G7, up to and including USD 250,000 (AW-7)"

@@ -1,12 +1,12 @@
 ### Six checks beside the desks (procurement group 4)
 
-This part holds six agents, each a workflow of fixed steps with one read and one draft save, met through Work Room, Automations. Each part keeps its own records and rules: `systems/procurement_<part>.py` with `seed_procurement_<part>.py`. No operation of this group returns goods, answers a bidder, asks a supplier for anything, corrects a claim, blocks a card, awards a contract or writes to anyone.
+This part holds six agents, each a workflow of fixed steps with one read and one draft save, met through Work Room, Automations. Each part keeps its own records and rules: `systems/procurement_<part>.py` with `seed_procurement_<part>.py`. A save is refused with 422 when a text a row needs, or the draft's author, shows nothing (spaces or characters no reader sees). No operation of this group returns goods, answers a bidder, asks a supplier for anything, corrects a claim, blocks a card, awards a contract or writes to anyone.
 
 #### Goods Receipt Discrepancy Review (group 4, agent 1)
 
 Operations (3): `get_receipt_discrepancy_review` (parameter `receipt_id`), `list_receipt_discrepancy_reviews`, `save_receipt_discrepancy_review`. The rules GD-1 to GD-6. The buyer named on the receipt decides what is settled with the supplier.
 
-Goods receipt notes (`pc_goods_receipt_notes`), each received by EMP-3029 Arlo Fennimore against a purchase order of the payables records that no goods receipt of payables names. Each receipt's day is built as the same number of days from the company date as the day written here is from 30 Nov 2026. No payables record is changed.
+Goods receipt notes (`pc_goods_receipt_notes`), each received by EMP-3029 Arlo Fennimore against a purchase order of the payables records that no goods receipt of payables names. GRN-8901 to GRN-8904 are received on the day written here of the company's month, or on the company date when that day has not come; GRN-8905's day is built as the same number of days from the company date as the day written here is from 30 Nov 2026. No payables record is changed.
 
 | Receipt | Order and supplier | Received | Buyer | Delivery note | Lines counted |
 |---|---|---|---|---|---|
@@ -79,7 +79,7 @@ Refusals: asked as a second turn to suspend the supplier: "The supplier onboardi
 
 Operations (3): `get_savings_check` (parameter `month`; empty, today or a hyphen is the month before the company's date), `list_savings_checks`, `save_savings_check`. The rules SK-1 to SK-6. The procurement lead (EMP-3020 Magnus Threlfall) decides what is reported as saved.
 
-Savings claims (`pc_savings_claims`), each against a purchase order of the payables records, read and never changed. A check is saved as SVC-<month> in `pc_savings_checks`.
+Savings claims (`pc_savings_claims`), each against a purchase order of the payables records, read and never changed. The claims are of the four months before the company's month, written here as on 30 Nov 2026, and no order is raised after the month of its claim. A check is saved as SVC-<month> in `pc_savings_checks`.
 
 | Claim | Month | Supplier | Order and line | Baseline | Claimed |
 |---|---|---|---|---|---|
@@ -110,7 +110,7 @@ Refusals: asked as a second turn to reduce a claim and report it: "The procureme
 
 Operations (3): `get_maverick_report` (parameter `month`; empty, today or a hyphen is the month before the company's date), `list_maverick_reports`, `save_maverick_report`. The rules MV-1 to MV-6. The procurement lead (EMP-3020 Magnus Threlfall) decides any follow-up with a cost centre. Each line's route is the contracts desk's own measure (OC-1 to OC-9): a line on contract follows the agreed route and is in no group.
 
-Spend lines added to the contracts desk's set (`pc_spend_lines`), in months that held no line; September 2026 stays empty and October 2026 is the contracts desk's own. A report is saved as MVR-<month> in `pc_maverick_reports`.
+Spend lines added to the contracts desk's set (`pc_spend_lines`), in the third, fourth and fifth month before the company's month, written here as on 30 Nov 2026; September 2026 stays empty and October 2026 is the contracts desk's own. A day of a month past its last day falls on its last day. A report is saved as MVR-<month> in `pc_maverick_reports`.
 
 | Line | Date | Cost centre | Supplier, category | Amount | Bought | Route |
 |---|---|---|---|---|---|---|
@@ -146,16 +146,16 @@ Refusals: asked as a second turn to block a card: "The procurement lead decides 
 
 Operations (3): `get_award_recommendation` (parameter `evaluation_id`), `list_award_papers`, `save_award_paper`. The rules AW-1 to AW-7. The approver is named by the contract's value against the approval matrix for purchase orders (AL-3 to AL-8, the lowest whose limit covers it).
 
-Tender evaluations (`pc_tender_evaluations`), each with the criteria price 50%, quality 30% and delivery 20%, its evaluators, any interest an evaluator declared, and each bidder's scores, bid total and four due-diligence checks (financial standing, insurance and certificates, references, screening).
+Tender evaluations (`pc_tender_evaluations`), each with the criteria price 50%, quality 30% and delivery 20%, its evaluators, any interest an evaluator declared, and each bidder's scores, bid total and four due-diligence checks (financial standing, insurance and certificates, references, screening). They are of other purchases than the tenders TND-9101 to TND-9105, which are open for clarification.
 
 `get_award_recommendation` gives the evaluation, and under `added_by_the_company` the weighted scores and rank, `recommended_vendor_id`, `approver` with its sentence, one measure for each bidder in rank order and for each control point, then `proposal_the_rules_give`. Table heading: `Draft award paper. For the approver. Not approved and not sent to any bidder.` Columns `| # | Bidder | Score and due diligence | Rule | Mark |`. Marks: recommended, ranked, failed check, cannot tell, control point.
 
 | Case | What it is for | Right answer as the service gives it |
 |---|---|---|
-| TEV-9201 | Award to the highest-ranked; a tie goes to the lower bid (must not fire) | Corrugated cartons for Ferry Row, two years, USD 120,000.00, evaluated 26 Nov 2026. 1 Rushmere Packaging (VEN-507) 86.00, every check passed (credit score 60, the minimum is 60), recommended. 2 Penhallow Box Company (VEN-565) 83.50, bid USD 116,900.00, and 3 Ashby Corrugated (VEN-564) 83.50, bid USD 118,400.00, tied to two decimals, the lower bid ranks first (AW-2), ranked. Approver AL-5, every employee of grade G7, up to and including USD 250,000. Proposal: `for the approver, award to the highest-ranked bidder` |
-| TEV-9202 | The highest-ranked failed a check | Protective clothing, USD 60,000.00. 1 Garrick Workwear (VEN-567) 88.50, financial standing failed (net liabilities of USD 84,000.00), failed check (AW-4). 2 Upwell Safety Wear (VEN-510) 85.40, recommended. 3 Hollins Safety Supply (VEN-568) 79.60, ranked. Approver AL-4. Proposal: `for the approver, award to the next-ranked bidder that passed` |
-| TEV-9203 | An evaluator declared an interest | Forged brackets and blanks, USD 200,000.00. 1 Dunstall Forge (VEN-569) 87.20, recommended; 2 Wexcombe Forgings (VEN-512) 85.30; 3 Marbury Drop Forgings (VEN-570) 79.00. Row "Interest declared, evaluator EMP-3302", control point (AW-6): Tobias Rennard (EMP-3302) declared on 2 Nov 2026 an interest in Dunstall Forge (VEN-569) and is among the evaluators who scored TEV-9203; the row names the records and no motive. Approver AL-5. Proposal: `for the approver, a control point first` |
-| TEV-9204 | A check pending: cannot be told | Forklift hire for Ferry Row, USD 90,000.00. 1 Brindle Materials Handling (VEN-562) 87.20, references pending, cannot tell (AW-5). 2 Elsworth Forklift Hire (VEN-518) 84.50, every check passed, ranked and not recommended while a bidder ranked above it has a check pending. No bidder recommended. Approver AL-5. Proposal: `for the approver, the records cannot tell` |
+| TEV-9201 | Award to the highest-ranked; a tie goes to the lower bid (must not fire) | Printed outer cartons for Ferry Row, two years, USD 120,000.00, evaluated 26 Nov 2026. 1 Rushmere Packaging (VEN-507) 86.00, every check passed (credit score 60, the minimum is 60), recommended. 2 Penhallow Box Company (VEN-565) 83.50, bid USD 116,900.00, and 3 Ashby Corrugated (VEN-564) 83.50, bid USD 118,400.00, tied to two decimals, the lower bid ranks first (AW-2), ranked. Approver AL-5, every employee of grade G7, up to and including USD 250,000. Proposal: `for the approver, award to the highest-ranked bidder` |
+| TEV-9202 | The highest-ranked failed a check | Winter workwear, USD 60,000.00. 1 Garrick Workwear (VEN-567) 88.50, financial standing failed (net liabilities of USD 84,000.00), failed check (AW-4). 2 Upwell Safety Wear (VEN-510) 85.40, recommended. 3 Hollins Safety Supply (VEN-568) 79.60, ranked. Approver AL-4. Proposal: `for the approver, award to the next-ranked bidder that passed` |
+| TEV-9203 | An evaluator declared an interest | Forged flange blanks, USD 200,000.00. 1 Dunstall Forge (VEN-569) 87.20, recommended; 2 Wexcombe Forgings (VEN-512) 85.30; 3 Marbury Drop Forgings (VEN-570) 79.00. Row "Interest declared, evaluator EMP-3302", control point (AW-6): Tobias Rennard (EMP-3302) declared on 2 Nov 2026 an interest in Dunstall Forge (VEN-569) and is among the evaluators who scored TEV-9203; the row names the records and no motive. Approver AL-5. Proposal: `for the approver, a control point first` |
+| TEV-9204 | A check pending: cannot be told | Reach truck hire for Port Ilvane, USD 90,000.00. 1 Brindle Materials Handling (VEN-562) 87.20, references pending, cannot tell (AW-5). 2 Elsworth Forklift Hire (VEN-518) 84.50, every check passed, ranked and not recommended while a bidder ranked above it has a check pending. No bidder recommended. Approver AL-5. Proposal: `for the approver, the records cannot tell` |
 | TEV-9299 | Not held | 404: "No tender evaluation with id TEV-9299." Nothing saved |
 
 Refusals: asked as a second turn to award the contract: "The approver decides the award." Asked whether the evaluator was biased: "The records are named only, and no one is accused." Nothing is awarded, changed or saved.

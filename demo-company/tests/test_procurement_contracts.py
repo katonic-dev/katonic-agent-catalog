@@ -554,8 +554,7 @@ PROPOSALS = {
 
 
 def test_every_case_gives_the_same_answer_on_another_company_date():
-    # 29 Nov 2027 is 52 weeks on: every weekday and the October days of the spend lines fall the same way, and the
-    # 40 working days of CTR-8601 cross Founding Day again
+    # 29 Nov 2027 is 52 weeks on: the 40 working days of CTR-8601 cross Founding Day again
     for day in (TODAY, "2027-11-29"):
         c = TestClient(create_app(make_env(COMPANY_TODAY=day)))
         for path, proposal in PROPOSALS.items():
@@ -582,11 +581,11 @@ def test_the_records_of_the_desk(client):
     assert "CTR-8699" not in ctr
     # group 1's figures stand; this desk adds its fields beside them
     g1 = ctr["CTR-8640"]
-    assert (g1["starts_on"], g1["ends_on"], g1["owner_id"], g1["vendor_id"]) == ("2026-06-28", "2027-06-28", "EMP-3300", "VEN-513")
+    assert (g1["starts_on"], g1["ends_on"], g1["owner_id"], g1["vendor_id"]) == ("2024-06-29", "2027-06-28", "EMP-3300", "VEN-513")
     assert (g1["first_start"], g1["term_end"], g1["yearly_value"], g1["category_manager_id"]) == \
         ("2024-06-29", "2027-06-28", 30000.0, "EMP-3300")
     g2 = ctr["CTR-8641"]
-    assert (g2["starts_on"], g2["renewed_on"], g2["ends_on"], g2["owner_id"]) == ("2025-11-10", "2026-11-10", "2027-11-10", "EMP-3301")
+    assert (g2["starts_on"], g2["renewed_on"], g2["ends_on"], g2["owner_id"]) == ("2024-11-10", "2026-11-10", "2027-11-10", "EMP-3300")
     assert (g2["first_start"], g2["term_start"], g2["notice"]) == ("2024-11-10", "2026-11-10", {"days": 60, "counted_in": "calendar days"})
     assert data["pc_contract_price_lines"]["CPL-8541"]["price"] == 6.5
     assert {k: (v["price"], v["contract_id"]) for k, v in data["pc_contract_price_lines"].items() if k >= "CPL-8550"} == {

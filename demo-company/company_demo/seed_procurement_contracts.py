@@ -9,16 +9,19 @@ category spend of eight more vendors, the rules CT-1 to CT-9, OC-1 to OC-9 and C
 PP-1 to PP-40.
 
 Every date is built from the company date. A contract's dates are written out in the area file; each is built as the same
-number of days from the company date as the written date is from 30 Nov 2026 (`on`). Spend lines are days counted back.
+number of days from the company date as the written date is from 30 Nov 2026 (`on`), but for CTR-8601, whose term is counted
+out from its notice date (`gas_term`). Spend lines are placed in the month before the company's, on the day of the month
+written days before 30 Nov 2026 fall on.
 Arrivals: `contract-draft`, CTR-8670 upward.
 """
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from .seed_common import at, d_ago, long_date
 from .seed_ledger_policy import matrix_row
+from .seed_procurement_days import DESIGN_DATE, arrival_id, gas_term, in_month, month_name
 from .seed_procurement_receipts import RULES as RECEIPT_RULES
 from .seed_procurement_awards import RULES as AWARD_RULES
 from .seed_procurement_maverick import RULES as MAVERICK_RULES
@@ -243,6 +246,7 @@ def active_contracts(today: date) -> dict:
     for cid, vendor, title, cat, ents, cm, first, start, end, ren, notice, value, review in ACTIVE:
         out[cid] = {"id": cid, "title": title, "vendor_id": vendor,
                     **contract_terms(today, cat, ents, cm, first, start, end, ren, notice, value, review)}
+    out["CTR-8601"].update(zip(("first_start", "term_start", "term_end"), gas_term(today)))
     return out
 
 
@@ -406,6 +410,8 @@ def catalogue(today: date) -> tuple[dict, dict]:
         lines[lid] = {"id": lid, "catalogue_item_id": cid, "vendor_id": vendor, "contract_id": ctr, "price": price,
                       "unit": unit, "valid_from": on(today, start), "valid_to": on(today, end),
                       "created_on": on(today, start), "created_by": "EMP-3302", "valid_to_changes": []}
+    _, start, end = gas_term(today)  # CPL-8552 runs with CTR-8601
+    lines["CPL-8552"].update(valid_from=start, created_on=start, valid_to=end)
     return items, lines
 
 
@@ -437,7 +443,7 @@ SPEND = [
      None),
     ("SPL-8804", 56, "CC-115", "VEN-508", "industrial gases", "LPG cylinder 18 kg, forklift", 120, 42.00, 5040.00,
      invoice("SIG-77120"), "CTR-8601"),
-    ("SPL-8805", 48, "CC-115", "VEN-528", "telecoms", "data lines for 12 handheld scanners, October", None, None, 430.00,
+    ("SPL-8805", 48, "CC-115", "VEN-528", "telecoms", "data lines for 12 handheld scanners, {month}", None, None, 430.00,
      invoice("LT-90311"), "CTR-8602"),
     ("SPL-8806", 40, "CC-115", "VEN-563", "industrial gases", "LPG cylinder 18 kg, forklift", 60, 47.50, 2850.00,
      invoice("CLT-5521"), None),
@@ -455,21 +461,21 @@ SPEND = [
      invoice("UW-41188"), None),
     ("SPL-8813", 59, "CC-125", "VEN-508", "industrial gases", "calibration gas, 4 cylinders", None, None, 1160.00,
      invoice("SIG-77085"), "CTR-8601"),
-    ("SPL-8814", 54, "CC-125", "VEN-528", "telecoms", "mobile data for field tablets, October", None, None, 450.00,
+    ("SPL-8814", 54, "CC-125", "VEN-528", "telecoms", "mobile data for field tablets, {month}", None, None, 450.00,
      invoice("LT-90287"), "CTR-8602"),
     ("SPL-8815", 39, "CC-125", "VEN-537", "hand tools", "pipe cutter 15 to 28 mm", 20, 27.50, 550.00, card("EMP-3051"), None),
     ("SPL-8816", 39, "CC-125", "VEN-537", "hand tools", "crimping tool", 10, 64.00, 640.00, card("EMP-3051"), None),
     ("SPL-8819", 52, "CC-126", "VEN-515", "truck tyres", "8 van tyres fitted", None, None, 2050.00, invoice("BT-8907"), None),
-    ("SPL-8818", 32, "CC-126", "VEN-536", ["van hire", "fuel"], "van hire, 3 vans, October, with fuel", None, None, 4350.00,
+    ("SPL-8818", 32, "CC-126", "VEN-536", ["van hire", "fuel"], "van hire, 3 vans, {month}, with fuel", None, None, 4350.00,
      invoice("UVH-2210"), None),
-    ("SPL-8817", 31, "CC-126", "VEN-516", "fuel", "fuel card statement, October", None, None, 24600.00, invoice("CFC-1030"),
+    ("SPL-8817", 31, "CC-126", "VEN-516", "fuel", "fuel card statement, {month}", None, None, 24600.00, invoice("CFC-1030"),
      "CTR-8608"),
     # plain lines
-    ("SPL-8831", 57, "CC-105", "VEN-528", "telecoms", "office phone lines, October", None, None, 620.00,
+    ("SPL-8831", 57, "CC-105", "VEN-528", "telecoms", "office phone lines, {month}", None, None, 620.00,
      invoice("LT-90250"), "CTR-8602"),
-    ("SPL-8832", 50, "CC-105", "VEN-528", "telecoms", "mobile handsets data, October", None, None, 380.00,
+    ("SPL-8832", 50, "CC-105", "VEN-528", "telecoms", "mobile handsets data, {month}", None, None, 380.00,
      invoice("LT-90266"), "CTR-8602"),
-    ("SPL-8833", 33, "CC-105", "VEN-526", "IT support", "service desk support, October", None, None, 8000.00,
+    ("SPL-8833", 33, "CC-105", "VEN-526", "IT support", "service desk support, {month}", None, None, 8000.00,
      invoice("IIS-6120"), "CTR-8605"),
     ("SPL-8834", 52, "CC-110", "VEN-508", "industrial gases", "argon cylinders", 6, 55.00, 330.00, invoice("SIG-77102"),
      "CTR-8601"),
@@ -480,18 +486,18 @@ SPEND = [
      invoice("GP-3341"), "CTR-8604"),
     ("SPL-8838", 38, "CC-116", "VEN-520", "wooden pallets", "wooden pallets 1200 x 1000", 160, 12.50, 2000.00,
      invoice("GP-3378"), "CTR-8604"),
-    ("SPL-8839", 45, "CC-118", "VEN-519", "road freight", "trunking Northgate to Ferry Row, first half of October", None,
+    ("SPL-8839", 45, "CC-118", "VEN-519", "road freight", "trunking Northgate to Ferry Row, first half of {month}", None,
      None, 7200.00, invoice("FF-12077"), "CTR-8603"),
-    ("SPL-8840", 31, "CC-118", "VEN-519", "road freight", "trunking Northgate to Ferry Row, second half of October", None,
+    ("SPL-8840", 31, "CC-118", "VEN-519", "road freight", "trunking Northgate to Ferry Row, second half of {month}", None,
      None, 7450.00, invoice("FF-12102"), "CTR-8603"),
-    ("SPL-8841", 31, "CC-127", "VEN-516", "fuel", "fuel card statement, October, planning vans", None, None, 1840.00,
+    ("SPL-8841", 31, "CC-127", "VEN-516", "fuel", "fuel card statement, {month}, planning vans", None, None, 1840.00,
      invoice("CFC-1031"), "CTR-8608"),
     ("SPL-8842", 53, "CC-127", "VEN-525", "office supplies", "copier paper and toner", None, None, 245.00, card("EMP-3055"),
      None),
     ("SPL-8843", 41, "CC-127", "VEN-525", "office supplies", "ring binders and labels", None, None, 96.00, card("EMP-3055"),
      None),
     ("SPL-8844", 34, "CC-127", "VEN-525", "office supplies", "desk diaries", None, None, 120.00, card("EMP-3055"), None),
-    ("SPL-8845", 31, "CC-127", "VEN-516", "fuel", "fuel card fees, October", None, None, 60.00, invoice("CFC-1032"),
+    ("SPL-8845", 31, "CC-127", "VEN-516", "fuel", "fuel card fees, {month}", None, None, 60.00, invoice("CFC-1032"),
      "CTR-8608"),
 ]
 
@@ -499,7 +505,9 @@ SPEND = [
 def spend_lines(today: date) -> dict:
     out = {}
     for sid, day, cc, vendor, cat, item, qty, price, amount, bought, ctr in SPEND:
-        rec = {"id": sid, "date": d_ago(today, day), "cost_centre_id": cc, "vendor_id": vendor, "item": item,
+        written = DESIGN_DATE - timedelta(days=day)
+        rec = {"id": sid, "date": in_month(today, 1, written.day), "cost_centre_id": cc, "vendor_id": vendor,
+               "item": item.format(month=month_name(today, 1)),
                "quantity": qty, "unit_price": price, "amount": amount, "bought": bought, "contract_named": ctr}
         if isinstance(cat, list):
             rec["category"] = None
@@ -707,7 +715,7 @@ def contract_draft(store, n: int):
     d = store.data
     book = d.setdefault("pc_contracts", {})
     clauses = d.setdefault("pc_contract_clauses", {})
-    cid = store.next_free("contract-draft", 8670, book, lambda k: f"CTR-{k}")
+    cid = store.next_free("contract-draft", 8670, book, arrival_id("CTR", 8600))
     vendor, goods_what, services_what = ARRIVAL_SUPPLIERS[n % len(ARRIVAL_SUPPLIERS)]
     name = (d.get("rg_vendors", {}).get(vendor) or {}).get("name") or VENDOR_NAMES[vendor]
     by = "EMP-3300" if n % 2 == 0 else "EMP-3301"

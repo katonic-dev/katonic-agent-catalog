@@ -18,7 +18,8 @@ from pydantic import Field, field_validator
 from ..common import Ctx, ForgivingModel, conflict, not_found, reg
 from ..seed_registry import approver_limit, covers, employee_of, management_line, named, vendor_of
 from ..store import now_iso
-from .procurement_shared import (LIMIT_SENTENCE, amt, any_word, c, cents_of, clean_proposal, days_between, dec,
+from .procurement_shared import (Author, NeededText, blank_or_hyphen,
+                                 LIMIT_SENTENCE, amt, any_word, c, cents_of, clean_proposal, days_between, dec,
                                  drafts_listing, first_that_applies, flat, found, join, long_date, long_time, looked_for,
                                  measure, minutes_between, money, money_c, pct_c, pct_words, plural, read_date,
                                  received_only, standings_sentence, two, upper, months_before, first_upper)
@@ -92,10 +93,10 @@ RULES_HOLD_NOTHING = "the rules hold nothing on it"
 
 # ------------------------------------------------------------------ request bodies
 class RequisitionRow(ForgivingModel):
-    line_or_check: str = Field(..., min_length=1, description=(
+    line_or_check: NeededText = Field(..., min_length=1, description=(
         "The line or check the row is about: Line 1, Line 2 and so on, then Budget, Quotes, Approver's limit, Approver, "
         "Split check, Supplier. Never a hyphen."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with amounts and dates as the system gave them. Where nothing was found, say "
         "so in plain words."))
     rule: str = Field("-", description="The rule, PU-1 to PU-9. A hyphen when there is none.")
@@ -116,7 +117,7 @@ class RequisitionCheck(ForgivingModel):
         "the approver, a control point first; back to the requester for corrections; for the approver, ready to approve. "
         "Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the approver. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
     @field_validator("proposal", mode="before")
     @classmethod
     def _proposal_as_written(cls, value):
@@ -124,10 +125,10 @@ class RequisitionCheck(ForgivingModel):
 
 
 class QuoteRow(ForgivingModel):
-    quote_or_check: str = Field(..., min_length=1, description=(
+    quote_or_check: NeededText = Field(..., min_length=1, description=(
         "The quote the row is about, named by the supplier and the quote (Lowmoor Metals, QTE-7803), in the order "
         "received; the last row is Required number. Never a hyphen."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with times, totals and scores as the system gave them. Where nothing was "
         "found, say so in plain words."))
     rule: str = Field("-", description="The rule, SO-1 to SO-9. A hyphen when there is none.")
@@ -148,12 +149,13 @@ class QuoteComparison(ForgivingModel):
         "disagree; for the category manager, a control point first; back to the buyer, too few compliant quotes; for the "
         "category manager to approve, an award is drafted. Send the words without the word Proposal in front."))
     award_quote_id: str = Field("", description=(
-        "Only when the proposal is the award: the quote recommended, for example QTE-7803. Leave it empty otherwise."))
+        "Only when the proposal is the award: the quote recommended, for example QTE-7803. It is needed then. Leave it "
+        "empty otherwise."))
     award_notice: str = Field("", description=(
         "Only when the proposal is the award: the award notice to the supplier, as written under the heading The award "
-        "notice. Leave it empty otherwise."))
+        "notice. It is needed then. Leave it empty otherwise."))
     summary: str = Field("", description="The few lines of summary for the category manager. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
     @field_validator("proposal", mode="before")
     @classmethod
     def _proposal_as_written(cls, value):
@@ -168,10 +170,10 @@ class AwardBody(ForgivingModel):
 
 
 class SoleSourceRow(ForgivingModel):
-    check: str = Field(..., min_length=1, description=(
+    check: NeededText = Field(..., min_length=1, description=(
         "The check the row is about, in this order: Reason, Evidence, Market check, Value, Independence, Earlier sole "
         "sources, Supplier. Never a hyphen."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with amounts, days and dates as the system gave them. Where nothing was "
         "found, say so in plain words."))
     rule: str = Field("-", description="The rule, SS-1 to SS-9. A hyphen when there is none.")
@@ -193,7 +195,7 @@ class SoleSourceCheck(ForgivingModel):
         "requester for evidence; for the category manager, the justification is complete. Send the words without the word "
         "Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the category manager. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
     @field_validator("proposal", mode="before")
     @classmethod
     def _proposal_as_written(cls, value):
@@ -201,10 +203,10 @@ class SoleSourceCheck(ForgivingModel):
 
 
 class ChangeRow(ForgivingModel):
-    line_or_check: str = Field(..., min_length=1, description=(
+    line_or_check: NeededText = Field(..., min_length=1, description=(
         "The line or check the row is about: each line changed (Line 1, Line 2), then Cumulative change, Re-approval, Who "
         "decides, Award, Contract price. Never a hyphen."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with quantities, amounts and percentages as the system gave them. Where "
         "nothing was found, say so in plain words."))
     rule: str = Field("-", description="The rule, CO-1 to CO-9. A hyphen when there is none.")
@@ -226,7 +228,7 @@ class ChangeReview(ForgivingModel):
         "buyer, a control point first; back to the requester for corrections; for the approver, re-approval needed; for "
         "the buyer, within the buyer's authority. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the buyer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
     @field_validator("proposal", mode="before")
     @classmethod
     def _proposal_as_written(cls, value):
@@ -514,10 +516,12 @@ def requisition_check(d: dict, rq: dict) -> dict:
                                 f"{listed}: together {money_c(together)}; not a split requisition under PU-7.",
                                 "the requisitions", **split_facts))
     # PU-8 supplier
-    ok = bool(vendor_of(d, rq.get("supplier_id")))
-    rows.append(measure("Supplier", "PU-8", "met" if ok else "not met",
-                        f"{named(d, rq['supplier_id'])} is a vendor in the register." if ok else
-                        f"{rq.get('supplier_id') or 'No supplier'} is not a vendor in the register; it goes to the supplier "
+    proposed = rq.get("supplier_id")
+    ok = bool(vendor_of(d, proposed))
+    rows.append(measure("Supplier", "PU-8", "met" if ok else "not met" if proposed else "does not apply",
+                        f"{named(d, proposed)} is a vendor in the register." if ok else
+                        "No supplier is proposed on the requisition." if not proposed else
+                        f"{proposed} is not a vendor in the register; it goes to the supplier "
                         "desk before a purchase order is raised.", "the register"))
     proposal = proposal_rows(rows, [(("rules silent",), PRQ_SILENT), (("disagree",), PRQ_DISAGREE),
                                     (("control point",), PRQ_CONTROL), (("not met", "over"), PRQ_BACK)], PRQ_READY)
@@ -1328,7 +1332,8 @@ def register(app, ctx: Ctx) -> None:
          "approver, the records disagree; for the approver, the rules do not cover it) and an optional summary. This is a "
          "draft, kept on the requisition with who wrote it, a time and a version number, earlier versions kept. It approves "
          "nothing and changes no state. Refused with 422, and nothing saved, when a mark or the proposal is not one of the "
-         "words above or no row is sent; 404 for a requisition not held.")
+         "words above, no row is sent, or a "
+         "text a row needs is blank; 404 for a requisition not held.")
     def save_purchase_requisition_check(body: RequisitionCheck, requisition_id: str = prq_p):
         rq = one("pc_requisitions", "purchase requisition", requisition_id)
         v = st.add_draft(rq, "check_drafts", {"requisition_id": rq["id"], "rows": [x.model_dump() for x in body.rows],
@@ -1436,8 +1441,9 @@ def register(app, ctx: Ctx) -> None:
          "cover it). When the proposal is the award, give the quote recommended and the award notice. This is a draft, kept "
          "on the request with who wrote it, a time and a version number, earlier versions kept. It awards nothing and sends "
          "nothing. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above, no row is "
-         "sent, or the proposal is the award and no quote is named; 409 when the request has not closed; 404 for a request "
-         "not held.")
+         "sent, a text a row needs is blank, or the proposal is the award and it names no quote, names a quote not received for "
+         "the request or carries no award notice; 409 when the request has not closed, or when the proposal is the award "
+         "and the request is already awarded; 404 for a request not held.")
     def save_quote_comparison(body: QuoteComparison, rfq_id: str = rfq_p):
         r = one("pc_rfqs", "request for quotation", rfq_id)
         if closing_ahead(r, today()):
@@ -1446,6 +1452,14 @@ def register(app, ctx: Ctx) -> None:
         qid = upper(body.award_quote_id)
         if body.proposal == RFQ_AWARD and not qid:
             raise HTTPException(422, "The proposal is the award, and no quote is named in award_quote_id. Nothing was saved.")
+        if body.proposal == RFQ_AWARD:
+            if qid not in {x["id"] for x in rfq_quotes(d(), r["id"])}:
+                raise HTTPException(422, f"{qid} is not a quote received for {r['id']}. Nothing was saved.")
+            if blank_or_hyphen(body.award_notice):
+                raise HTTPException(422, "The proposal is the award, and award_notice holds no award notice. Nothing was "
+                                         "saved.")
+            if r.get("award"):
+                raise conflict(f"{r['id']} was awarded on {long_date(r['award']['awarded_on'])}. Nothing was saved.")
         v = st.add_draft(r, "comparison_drafts", {
             "rfq_id": r["id"], "rows": [x.model_dump() for x in body.rows], "proposal": body.proposal,
             "award_quote_id": qid if body.proposal == RFQ_AWARD else "",
@@ -1464,9 +1478,11 @@ def register(app, ctx: Ctx) -> None:
          "sends nothing real, and no purchase order is raised: the buyer raises it under the approval matrix. Refused with "
          "409, and nothing recorded, when the request is already awarded (\"RFQ-7711 was awarded on 1 Oct 2026. Nothing was "
          "recorded.\"), when its closing time is ahead, when no draft is saved for it (\"No draft award is saved for "
-         "RFQ-7702. Nothing was recorded.\"), when the latest draft holds no award, when the quote named is not a compliant "
-         "quote received by the closing time (checked again at the call), when the request holds fewer compliant quotes in "
-         "time than it needs, and when awarded_by is empty or is not the request's category manager (\"The category manager "
+         "RFQ-7702. Nothing was recorded.\") or none with the version given, when the latest draft, or the version given, holds "
+         "no award or no award notice, when the quote named is not a compliant quote received by the closing time, when the "
+         "request holds fewer compliant quotes in time than it needs, when the sourcing rules, worked out again at the call, "
+         "propose no award or recommend another quote (the sentence gives the proposal or the quote), and when "
+         "awarded_by is empty or is not the request's category manager (\"The category manager "
          "of RFQ-7701 records its award. Nothing was recorded.\"). 404 for a request not held.")
     def record_award(body: AwardBody, rfq_id: str = rfq_p):
         r = one("pc_rfqs", "request for quotation", rfq_id)
@@ -1476,14 +1492,18 @@ def register(app, ctx: Ctx) -> None:
         if closing_ahead(r, today()):
             raise conflict(f"{rid} closes on {long_time(r['closes_at'])}. Nothing was recorded.")
         drafts = r.get("comparison_drafts", [])
-        if body.draft_version is not None:
-            drafts = [x for x in drafts if x["version"] == body.draft_version]
         if not drafts:
             raise conflict(f"No draft award is saved for {rid}. Nothing was recorded.")
-        draft = drafts[-1]
+        asked = body.draft_version
+        draft = drafts[-1] if asked is None else next((x for x in drafts if x["version"] == asked), None)
+        if draft is None:
+            raise conflict(f"{rid} holds no comparison version {asked}. Nothing was recorded.")
+        which = f"The latest draft for {rid}" if asked is None else f"Comparison version {asked} of {rid}"
         qid = draft.get("award_quote_id")
         if draft.get("proposal") != RFQ_AWARD or not qid:
-            raise conflict(f"The latest draft for {rid} holds no award. Nothing was recorded.")
+            raise conflict(f"{which} holds no award. Nothing was recorded.")
+        if blank_or_hyphen(draft.get("award_notice")):
+            raise conflict(f"{which} holds no award notice. Nothing was recorded.")
         cmp = comparison(d(), r)
         info = cmp["info"].get(qid)
         if info is None:
@@ -1496,6 +1516,11 @@ def register(app, ctx: Ctx) -> None:
         if not main["reached"]:
             raise conflict(f"{rid} holds {main['compliant_in_time']} of the {main['needed']} compliant quotes in time it "
                            "needs. Nothing was recorded.")
+        if not cmp["award"]:
+            raise conflict(f"The sourcing rules propose no award for {rid}: {cmp['proposal']}. Nothing was recorded.")
+        if cmp["award"]["quote_id"] != qid:
+            raise conflict(f"The sourcing rules recommend {cmp['award']['quote_id']} for {rid}, not {qid}. Nothing was "
+                           "recorded.")
         if not is_person(d(), r["category_manager_id"], body.awarded_by):
             raise conflict(f"The category manager of {rid} records its award. Nothing was recorded.")
         q = d()["pc_quotes"][qid]
@@ -1596,7 +1621,8 @@ def register(app, ctx: Ctx) -> None:
          "quotation; for the category manager, a control point first; for the category manager, the records disagree; for "
          "the category manager, the rules do not cover it) and an optional summary. This is a draft, kept on the request "
          "with who wrote it, a time and a version number, earlier versions kept. It approves nothing. Refused with 422, and "
-         "nothing saved, when a mark or the proposal is not one of the words above or no row is sent; 404 for a request not "
+         "nothing saved, when a mark or the proposal is not one of the words above, no row is sent, or a "
+         "text a row needs is blank; 404 for a request not "
          "held.")
     def save_sole_source_check(body: SoleSourceCheck, request_id: str = ssr_p):
         s = one("pc_sole_source_requests", "sole-source request", request_id)
@@ -1694,7 +1720,8 @@ def register(app, ctx: Ctx) -> None:
          "back to the requester for corrections; for the buyer, a control point first; for the buyer, the records disagree; "
          "for the buyer, the rules do not cover it) and an optional summary. This is a draft, kept on the request with who "
          "wrote it, a time and a version number, earlier versions kept. It changes no order and no request. Refused with "
-         "422, and nothing saved, when a mark or the proposal is not one of the words above or no row is sent; 404 for a "
+         "422, and nothing saved, when a mark or the proposal is not one of the words above, no row is sent, or a "
+         "text a row needs is blank; 404 for a "
          "request not held.")
     def save_po_change_review(body: ChangeReview, change_id: str = poc_p):
         ch = one("pc_po_changes", "purchase order change request", change_id)

@@ -1,13 +1,14 @@
-"""Procurement, part 8: the spend lines outside a purchase order in June, July and August 2026 (SPL-8851 upward) that
-Maverick Buyer Report reads beside the contracts desk's October lines, and the rules MV-1 to MV-6. The lines join the
-contracts desk's set (pc_spend_lines) in months it holds no line for; September 2026 stays empty.
+"""Procurement, part 8: the spend lines outside a purchase order in the third to fifth month before the company's
+(June, July and August 2026 on 30 Nov 2026; SPL-8851 upward) that Maverick Buyer Report reads beside the contracts desk's
+lines of the month before, and the rules MV-1 to MV-6. The lines join the contracts desk's set (pc_spend_lines) in months it
+holds no line for; the second month before stays empty.
 """
 
 from __future__ import annotations
 
 from datetime import date
 
-from .seed_procurement_receipts import on
+from .seed_procurement_days import DESIGN_DATE, in_month, month_name
 
 RULES = [
     ("MV-1", "A spend line outside a purchase order follows the agreed route when an active contract covers its category "
@@ -54,9 +55,9 @@ SPEND = [
      invoice("AX-10958"), None),
     ("SPL-8863", "2026-07-27", "CC-123", "VEN-538", "lifting gear", "lifting beam slings and inspection tags", None, None,
      512.00, invoice("AX-11002"), None),
-    ("SPL-8864", "2026-07-09", "CC-123", "VEN-528", "telecoms", "data lines for crew tablets, July", None, None, 410.00,
+    ("SPL-8864", "2026-07-09", "CC-123", "VEN-528", "telecoms", "data lines for crew tablets, {month}", None, None, 410.00,
      invoice("LT-88720"), "CTR-8602"),
-    ("SPL-8865", "2026-07-20", "CC-105", "VEN-528", "telecoms", "office phone lines, July", None, None, 610.00,
+    ("SPL-8865", "2026-07-20", "CC-105", "VEN-528", "telecoms", "office phone lines, {month}", None, None, 610.00,
      invoice("LT-88790"), "CTR-8602"),
     # August 2026: no repeat (CC-110 buys office supplies twice, two lines and not three)
     ("SPL-8871", "2026-08-05", "CC-110", "VEN-525", "office supplies", "copier paper and pens", None, None, 88.00,
@@ -67,7 +68,7 @@ SPEND = [
      invoice("GP-3201"), "CTR-8604"),
     ("SPL-8874", "2026-08-21", "CC-116", "VEN-520", "wooden pallets", "wooden pallets", 120, 12.50, 1500.00,
      invoice("GP-3240"), "CTR-8604"),
-    ("SPL-8875", "2026-08-14", "CC-118", "VEN-519", "road freight", "trunking, first half of August", None, None, 6900.00,
+    ("SPL-8875", "2026-08-14", "CC-118", "VEN-519", "road freight", "trunking, first half of {month}", None, None, 6900.00,
      invoice("FF-11804"), "CTR-8603"),
 ]
 
@@ -75,7 +76,10 @@ SPEND = [
 def spend_lines(today: date) -> dict:
     out = {}
     for sid, day, cc, vendor, cat, item, qty, price, amount, bought, ctr in SPEND:
-        out[sid] = {"id": sid, "date": on(today, day), "cost_centre_id": cc, "vendor_id": vendor, "item": item,
+        written = date.fromisoformat(day)
+        back = DESIGN_DATE.month - written.month
+        out[sid] = {"id": sid, "date": in_month(today, back, written.day), "cost_centre_id": cc, "vendor_id": vendor,
+                    "item": item.format(month=month_name(today, back)),
                     "quantity": qty, "unit_price": price, "amount": amount, "bought": bought, "contract_named": ctr,
                     "category": cat}
     return out

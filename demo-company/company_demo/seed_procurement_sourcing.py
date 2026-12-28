@@ -16,6 +16,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import at, d_ago, d_ahead, long_date
+from .seed_procurement_days import arrival_id
 
 YEAR_RULES = [
     ("PU-1", "A line priced from a catalogue item or a contract price line is at most that price. A price equal to it is met; "
@@ -116,19 +117,19 @@ YEAR_RULES = [
 # ------------------------------------------------------------------ catalogue, contracts, budgets
 def catalogue(today: date) -> tuple[dict, dict, dict]:
     contracts = {
-        "CTR-8640": {"id": "CTR-8640", "title": "Lubricants supply", "vendor_id": "VEN-513", "starts_on": d_ago(today, 155),
+        "CTR-8640": {"id": "CTR-8640", "title": "Lubricants supply", "vendor_id": "VEN-513", "starts_on": d_ago(today, 884),
                      "renewed_on": None, "ends_on": d_ahead(today, 210), "owner_id": "EMP-3300"},
-        "CTR-8641": {"id": "CTR-8641", "title": "Installation spares", "vendor_id": "VEN-537", "starts_on": d_ago(today, 385),
-                     "renewed_on": d_ago(today, 20), "ends_on": d_ahead(today, 345), "owner_id": "EMP-3301"},
+        "CTR-8641": {"id": "CTR-8641", "title": "Installation spares", "vendor_id": "VEN-537", "starts_on": d_ago(today, 750),
+                     "renewed_on": d_ago(today, 20), "ends_on": d_ahead(today, 345), "owner_id": "EMP-3300"},
     }
     cpl = {}
     for lid, ctr, item, unit, price in (("CPL-8540", "CTR-8640", "hydraulic oil ISO 46, 20 litre drum", "drum", 86.00),
                                         ("CPL-8541", "CTR-8640", "grease cartridge, 400 g", "cartridge", 6.50),
                                         ("CPL-8542", "CTR-8641", "isolation valve 22 mm", "valve", 13.60)):
         c = contracts[ctr]
+        since = c["renewed_on"] or d_ago(today, 155)  # the day the price in force was agreed
         cpl[lid] = {"id": lid, "contract_id": ctr, "item": item, "vendor_id": c["vendor_id"], "price": price, "unit": unit,
-                    "valid_from": c["renewed_on"] or c["starts_on"], "valid_to": c["ends_on"],
-                    "created_on": c["renewed_on"] or c["starts_on"], "created_by": "EMP-3300" if ctr == "CTR-8640" else "EMP-3301"}
+                    "valid_from": since, "valid_to": c["ends_on"], "created_on": since, "created_by": "EMP-3300" if ctr == "CTR-8640" else "EMP-3301"}
     cat = {}
     for cid, item, vendor, unit, price in (("CAT-8440", "beam lock pins, box of 50", "VEN-517", "box", 18.00),
                                            ("CAT-8441", "isolation valve 22 mm", "VEN-537", "valve", 14.20),
@@ -144,17 +145,18 @@ CASE_BUDGETS = {"CC-113": (180000.00, 21500.00, 153500.00), "CC-115": (240000.00
                 "CC-105": (150000.00, 22000.00, 117400.00)}
 
 
-def budgets(today: date) -> dict:
-    year = today.year
+def budgets(today: date, oldest: str) -> dict:
+    """The budgets of the company's year and, in the first weeks of a year, of the year of the oldest requisition held."""
     out = {}
-    for n in range(101, 131):
-        cc = f"CC-{n}"
-        budget, committed, spent = CASE_BUDGETS.get(cc, (90000.00 + 5000.00 * (n % 7), 6000.00 + 750.00 * (n % 5),
-                                                          52000.00 + 1500.00 * (n % 9)))
-        bid = f"PB-{cc}-{year}"
-        out[bid] = {"id": bid, "cost_centre_id": cc, "year": year, "budget": budget, "committed": committed, "spent": spent,
-                    "committed_means": "open purchase orders not yet invoiced, and approved requisitions not yet ordered",
-                    "spent_means": "invoiced"}
+    for year in range(int(oldest[:4]), today.year + 1):
+        for n in range(101, 131):
+            cc = f"CC-{n}"
+            budget, committed, spent = CASE_BUDGETS.get(cc, (90000.00 + 5000.00 * (n % 7), 6000.00 + 750.00 * (n % 5),
+                                                              52000.00 + 1500.00 * (n % 9)))
+            bid = f"PB-{cc}-{year}"
+            out[bid] = {"id": bid, "cost_centre_id": cc, "year": year, "budget": budget, "committed": committed,
+                        "spent": spent, "spent_means": "invoiced",
+                        "committed_means": "open purchase orders not yet invoiced, and approved requisitions not yet ordered"}
     return out
 
 
@@ -177,6 +179,8 @@ def requisition(today, rid, requester, cc, entity, submitted, approver, supplier
 PLAIN_ORDERED = [("PRQ-7611", "PO-7118", "CC-113"), ("PRQ-7612", "PO-7122", "CC-115"), ("PRQ-7614", "PO-7129", "CC-111"),
                  ("PRQ-7615", "PO-7130", "CC-105"), ("PRQ-7616", "PO-7123", "CC-107"), ("PRQ-7617", "PO-7126", "CC-129"),
                  ("PRQ-7618", "PO-7127", "CC-107"), ("PRQ-7619", "PO-7128", "CC-117"), ("PRQ-7620", "PO-7116", "CC-117")]
+# the two more quotes of a plain requisition above USD 5,000.00 (PU-4)
+MORE_QUOTES = {"PRQ-7618": ("VEN-503", "VEN-537"), "PRQ-7620": ("VEN-536", "VEN-562")}
 
 # requisitions passed to a buyer for a request for quotation: id, requester, cost centre, entity, approver, day, item, qty,
 # unit, estimated unit price, request
@@ -233,7 +237,8 @@ def requisitions(today: date) -> dict:
         add(requisition(today, rid, o["requester_id"], cc, o["entity_id"], (raised + 3, "10:00"), o["approver_id"],
                         o["vendor_id"], f"{o['lines'][0]['item'].capitalize()}.",
                         [rq_line(1, o["lines"][0]["item"], 1, "lot", o["lines"][0]["unit_price"])],
-                        quotes=[(f"{o['vendor_id'][4:]}-Q-{rid[4:]}", o["vendor_id"], raised + 6)], state="ordered",
+                        quotes=[(f"{v[4:]}-Q-{rid[4:]}", v, raised + 6)
+                                for v in (o["vendor_id"], *MORE_QUOTES.get(rid, ()))], state="ordered",
                         approved_by=o["approver_id"], approved_day=raised + 1, po_id=pid))
     for rid, requester, cc, ent, approver, day, item, qty, unit, price, rfq in PLAIN_FOR_RFQ:
         add(requisition(today, rid, requester, cc, ent, (day, "09:30"), approver, None,
@@ -453,7 +458,7 @@ def po_changes(today: date) -> tuple[dict, dict]:
                 {"kind": "delivery date", "line": None, "what": "what remains of lines 1 and 2",
                  "from_date": d_ahead(today, 10), "to_date": d_ahead(today, 24)}]))
     add(change(today, "POC-8011", "PO-7161", "EMP-3022", (31, "11:00"), "4,000 more parts for a customer order.",
-               [{"kind": "quantity", "line": 1, "new_quantity": 44000}], state="approved", decided_by="EMP-3022",
+               [{"kind": "quantity", "line": 1, "new_quantity": 44000}], state="approved", decided_by="EMP-3021",
                decided_day=30))
     add(change(today, "POC-8002", "PO-7161", "EMP-3022", (2, "09:40"), "The vendor's surcharge notice PCN-118.",
                [{"kind": "unit price", "line": 1, "new_unit_price": 0.38, "applies_to_quantity": 24000}],
@@ -482,9 +487,10 @@ def build_sourcing(today: date) -> dict:
     cat, cpl, contracts = catalogue(today)
     rfqs, quotes = sourcing_requests(today)
     changes, notes = po_changes(today)
+    reqs = requisitions(today)
     return {"pc_rules": {rid: {"id": rid, "text": text} for rid, text in YEAR_RULES},
-            "pc_budgets": budgets(today), "pc_catalogue_items": cat, "pc_contract_price_lines": cpl,
-            "pc_contracts": contracts, "pc_requisitions": requisitions(today), "pc_rfqs": rfqs, "pc_quotes": quotes,
+            "pc_budgets": budgets(today, min(r["submitted_at"] for r in reqs.values())), "pc_catalogue_items": cat, "pc_contract_price_lines": cpl,
+            "pc_contracts": contracts, "pc_requisitions": reqs, "pc_rfqs": rfqs, "pc_quotes": quotes,
             "pc_sole_source_requests": sole_sources(today), "pc_po_changes": changes, "pc_delivery_notes": notes}
 
 
@@ -512,7 +518,7 @@ def purchase_requisition(store, n: int):
     cid, qty = ARRIVAL_ITEMS[n % len(ARRIVAL_ITEMS)]
     item = d.get("pc_catalogue_items", {}).get(cid) or catalogue(today)[0][cid]
     price = item["price"] if n % 2 == 0 else round(item["price"] * 1.1, 2)
-    rid = store.next_free("purchase-requisition", 7670, reqs, lambda k: f"PRQ-{k}")
+    rid = store.next_free("purchase-requisition", 7670, reqs, arrival_id("PRQ", 7600))
     reqs[rid] = requisition(today, rid, requester, cc, ent, (0, "09:00"), approver, item["vendor_id"],
                             f"Stock of {item['item']} for the team.",
                             [rq_line(1, item["item"], qty, item["unit"], price, catalogue_item_id=cid)])
@@ -528,7 +534,7 @@ def rfq_closed(store, n: int):
     d = store.data
     rfqs = d.setdefault("pc_rfqs", {})
     quotes = d.setdefault("pc_quotes", {})
-    rid = store.next_free("rfq-closed", 7770, rfqs, lambda k: f"RFQ-{k}")
+    rid = store.next_free("rfq-closed", 7770, rfqs, arrival_id("RFQ", 7700))
     cm, buyer = (("EMP-3300", "EMP-3021"), ("EMP-3301", "EMP-3302"))[n % 2]
     rfqs[rid] = rfq(today, rid, "ENT-1", None, "workshop consumables packs, 500", cm, buyer, 14, (0, "08:00"),
                     list(ARRIVAL_RFQ_VENDORS), [("workshop consumables pack", 500, "pack")], [],
@@ -558,7 +564,7 @@ def sole_source_request(store, n: int):
     d = store.data
     book = d.setdefault("pc_sole_source_requests", {})
     vendor, requester, cc, what, value, asked = ARRIVAL_SOLE_SOURCES[n % len(ARRIVAL_SOLE_SOURCES)]
-    sid = store.next_free("sole-source-request", 7970, book, lambda k: f"SSR-{k}")
+    sid = store.next_free("sole-source-request", 7970, book, arrival_id("SSR", 7900))
     vname = d.get("rg_vendors", {}).get(vendor, {}).get("name", vendor)
     check = market_check(today, "EMP-3022", 1, asked)
     if n % 2 == 0:
@@ -587,7 +593,7 @@ def po_change_request(store, n: int):
     po_id = ARRIVAL_ORDERS[n % len(ARRIVAL_ORDERS)]
     order = d.get("ap_purchase_orders", {}).get(po_id, {})
     first = (order.get("lines") or [{"line": 1, "quantity": 100, "unit_price": 1.0}])[0]
-    cid = store.next_free("po-change-request", 8070, book, lambda k: f"POC-{k}")
+    cid = store.next_free("po-change-request", 8070, book, arrival_id("POC", 8000))
     if n % 2 == 0:
         changes = [{"kind": "quantity", "line": first["line"], "new_quantity": round(first["quantity"] * 1.05)}]
         reason = "5% more for a customer order."

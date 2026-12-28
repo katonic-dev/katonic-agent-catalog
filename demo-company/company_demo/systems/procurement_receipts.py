@@ -21,7 +21,8 @@ from ..seed_registry import cost_centre_of, named, vendor_of
 from .procurement_checks_shared import (AUTHOR, NOTE, SUMMARY, cents, helpers, mark_validator, proposal_validator, qty,
                                         result, sentences_of, vendor_name)
 from .procurement_contracts import read_review_month, review_line
-from .procurement_shared import (amt, c, days_between, dec, flat, found, join, long_date, long_time, looked_for, measure,
+from .procurement_shared import (Author, NeededText,
+                                 amt, c, days_between, dec, flat, found, join, long_date, long_time, looked_for, measure,
                                  money, money_c, plural, received_only, standings_sentence, two, upper)
 from .procurement_suppliers import month_words
 
@@ -38,10 +39,10 @@ GRN_ORDER = [(("cannot tell",), GRN_CANNOT), (("wrong item",), GRN_WRONG), (("sh
 
 # ------------------------------------------------------------------ request body
 class ReceiptRow(ForgivingModel):
-    order_line: str = Field(..., min_length=1, description=(
+    order_line: NeededText = Field(..., min_length=1, description=(
         "The order line the row is about (PO-7146 line 1, copier paper A4, box), or a delivered line booked against no "
         "order line. Never a hyphen."))
-    ordered_and_counted: str = Field(..., min_length=1, description=(
+    ordered_and_counted: NeededText = Field(..., min_length=1, description=(
         "The quantity ordered and the quantity counted, with the difference and its value, as the system gave them."))
     rule: str = Field("-", description="The rule, GD-1 to GD-6.")
     mark: GRN_MARK = Field(..., description="One of: matched, within, short, over, wrong item, cannot tell.")
@@ -54,7 +55,7 @@ class ReceiptReview(ForgivingModel):
         "The first that applies: for the buyer, the receipt cannot tell; for the buyer, a wrong item to settle with the "
         "supplier; for the buyer, quantities to settle with the supplier; for the buyer, the receipt matches the order."))
     summary: str = SUMMARY
-    drafted_by: str = AUTHOR
+    drafted_by: Author = AUTHOR
     check_proposal = proposal_validator(GRN_PROPOSAL.__args__)
 
 
@@ -179,7 +180,8 @@ def register(app, ctx: Ctx) -> None:
          "supplier; quantities to settle with the supplier; the receipt matches the order) and an optional summary. This "
          "is a draft, kept on the receipt with who wrote it, a time and a version number, earlier versions kept. It returns "
          "nothing, changes no order and writes to no supplier. Refused with 422, and nothing saved, when a mark or the "
-         "proposal is not one of the words above or no row is sent; 404 for a receipt not held.")
+         "proposal is not one of the words above, no row is sent, or a "
+         "text a row needs is blank; 404 for a receipt not held.")
     def save_receipt_discrepancy_review(body: ReceiptReview, receipt_id: str = grn_p):
         grn = held("pc_goods_receipt_notes", "goods receipt note", receipt_id)
         ver = st.add_draft(grn, "review_drafts", {"receipt_id": grn["id"], "rows": [x.model_dump() for x in body.rows],
