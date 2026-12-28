@@ -59,7 +59,7 @@ def install(app, ctx: Ctx):
                              f"{plural(len(over), 'reading')}: " + ", ".join(f"{r['value']} on {long_date(r['on'])}"
                                                                            for r in over))
         for f in sorted(d()["au_findings"].values(), key=lambda f: f["id"]):
-            if f["area_id"] in k["area_ids"]:
+            if f["area_id"] in k["area_ids"] and not f.get("closed_on"):
                 found.append(f"finding {f['id']} {f['title']}, still open")
         if not found:
             return measure(k["id"], k["title"], "nothing new", f"{text} Nothing logged since then (RX-CA-3).", last["id"])

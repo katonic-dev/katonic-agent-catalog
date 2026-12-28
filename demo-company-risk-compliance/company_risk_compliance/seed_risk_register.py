@@ -1,4 +1,4 @@
-"""Seed of the register part of the risk system: the risks of each risk unit, RXR-1 to RXR-16, the key risk indicators
+"""Seed of the register part of the risk system: the risks of each risk unit, RXR-1 to RXR-19, the key risk indicators
 with their readings, RXK-1 to RXK-6, and the incident log, RXI-1 to RXI-4.
 
 A risk belongs to a unit, has an owner and the controls of the control library that treat it, and the day it was last
@@ -31,6 +31,10 @@ RISKS = [
     ("RXR-14", "RXU-6", "Loss of the finance system", "technology", "EMP-3018", ["RXC-9"], 91, 1000),
     ("RXR-15", "RXU-6", "Unauthorised access to the finance system", "technology", "EMP-3018", ["RXC-3"], 91, 1000),
     ("RXR-16", "RXU-6", "Access kept by a leaver", "technology", "EMP-3019", ["RXC-6"], 91, 600),
+    ("RXR-17", "RXU-3", "An installation job started with defective brackets", "product quality", "EMP-3046", ["RXC-7"], 365,
+     900),
+    ("RXR-18", "RXU-3", "A fall from height on a customer's site", "health and safety", "EMP-3047", [], 91, 900),
+    ("RXR-19", "RXU-3", "A job stopped because fittings are short", "operations", "EMP-3046", ["RXC-15"], 91, 50),
 ]
 
 # The month-end readings of every indicator, days before the company date.

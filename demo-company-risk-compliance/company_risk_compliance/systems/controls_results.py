@@ -23,7 +23,8 @@ def install(app, ctx: Ctx):
     @reg(app, "get", "/issues", "list_control_issues", "List the issues of the issue tracker",
          "List the issues of the issue tracker: id, the control it was raised against (control_id), title, the owner "
          "(owner_id), the day it was opened (opened_on), the day it was closed (closed_on, empty while it is open) and "
-         "status. No filter. It closes nothing and reads only.")
+         "status. An issue raised from a check also has raised_by and raised_from. No filter. It closes nothing and reads "
+         "only.")
     def list_control_issues():
         items = list(d().get("ct_issues", {}).values())
         return listing(items, sentence=f"The issue tracker holds {plural(len(items), 'issue')}.")

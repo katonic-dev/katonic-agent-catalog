@@ -1,6 +1,7 @@
 """Seed of the declarations part of the compliance system: the declaration rules RX-GC-1 to RX-GC-4, the customer list
 RXCU-1 to RXCU-3, the live tenders RXTN-1 and RXTN-2 with their bidders, the gift, hospitality and conflict
-declarations RXGD-1 to RXGD-9, and the weekly reviews RXGW-9101 to RXGW-9105.
+declarations RXGD-1 to RXGD-14, and the weekly reviews RXGW-9101 to RXGW-9106. The week RXGW-9106, with RXGD-10 to
+RXGD-14, holds the cases of the change decide_declaration (systems/compliance_decisions.py), and no agent's tests read it.
 
 Staff declare the gifts and hospitality they give or receive and any conflict of interest. Each week the compliance
 officer reviews the week's declarations against the thresholds, the vendor and customer lists and the live tenders:
@@ -52,7 +53,15 @@ DECLARATIONS = [
     ("RXGD-8", "EMP-3041", "gift", "received", "RXCU-2", 30, None, 4, "A box of chocolates."),
     ("RXGD-9", "EMP-3301", "gift", "received", "RXV-5", 500, "EMP-3020", 6,
      "A voucher from the cleaning contractor, after its tender closed."),
+    ("RXGD-10", "EMP-3048", "hospitality", "given", "RXCU-2", 300, None, 2,
+     "Dinner for the customer's site team at the end of a job."),
+    ("RXGD-11", "EMP-3047", "hospitality", "received", "RXV-6", 120, None, 2, "Lunch at the galvanising works."),
+    ("RXGD-12", "EMP-3048", "gift", "received", "Holloway Quay Traders", 120, None, 1, "A shop voucher at the end of a job."),
+    ("RXGD-13", "EMP-3047", "conflict", "", "RXV-4", None, None, 1, "The declarant's brother drives for the haulier."),
+    ("RXGD-14", "EMP-3048", "hospitality", "received", "RXCU-3", 250, None, 1, "Tickets to a match."),
 ]
+# The declarations the compliance team recorded as cash or a cash equivalent, such as a voucher.
+CASH_EQUIVALENTS = ("RXGD-12",)
 
 # week, the declarations of the week
 WEEKS = [
@@ -61,6 +70,7 @@ WEEKS = [
     ("RXGW-9103", ["RXGD-5"]),
     ("RXGW-9104", ["RXGD-6", "RXGD-7", "RXGD-9"]),
     ("RXGW-9105", ["RXGD-8"]),
+    ("RXGW-9106", ["RXGD-10", "RXGD-11", "RXGD-12", "RXGD-13", "RXGD-14"]),
 ]
 STATUS = "awaiting the compliance officer"
 ARRIVALS = [0, 1]
@@ -78,7 +88,7 @@ def build(today: date) -> dict:
                        for t, n, b, c in TENDERS},
         "cp_declarations": {
             g: {"id": g, "declarant_id": e, "kind": k, "direction": dr, "party": p, "value_usd": v, "approved_by": a,
-                "declared_on": d_ago(today, n), "what": w}
+                "declared_on": d_ago(today, n), "what": w, **({"cash_equivalent": True} if g in CASH_EQUIVALENTS else {})}
             for g, e, k, dr, p, v, a, n, w in DECLARATIONS},
         "cp_declaration_weeks": {w[0]: week_record(today, *w) for w in WEEKS},
     }

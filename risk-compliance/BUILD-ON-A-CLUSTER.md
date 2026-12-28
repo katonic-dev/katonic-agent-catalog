@@ -38,12 +38,12 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Tarnwell Risk and compliance: compliance` | 47 |
-| `Tarnwell Risk and compliance: risk` | 24 |
-| `Tarnwell Risk and compliance: controls` | 36 |
-| `Tarnwell Risk and compliance: thirdparty` | 24 |
-| `Tarnwell Risk and compliance: audit` | 38 |
-| `Tarnwell Risk and compliance: privacy` | 36 |
+| `Tarnwell Risk and compliance: compliance` | 50 |
+| `Tarnwell Risk and compliance: risk` | 27 |
+| `Tarnwell Risk and compliance: controls` | 39 |
+| `Tarnwell Risk and compliance: thirdparty` | 27 |
+| `Tarnwell Risk and compliance: audit` | 41 |
+| `Tarnwell Risk and compliance: privacy` | 39 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
@@ -89,7 +89,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_impact_assessment` | Data Protection Impact Assessment Preparation |
 | `save_processing_records_check` | Processing Records Update Check |
 
-Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
+Tools that change a record: `classify_ai_system`, `conclude_impact_assessment`, `decide_declaration`, `decide_finding_closure`, `decide_intake_request`, `decide_regulator_notification`, `decide_remediation_action`, `open_ethics_case`, `raise_control_issue`, `rate_third_party`, `set_self_assessment_ratings`, `sign_off_audit_workpaper`. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
 ## Step 4: the 35 workflows
 

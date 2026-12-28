@@ -1,6 +1,6 @@
 """Seed of the intake part of the third-party risk system: the questions and checks of the inherent risk questionnaire
 RX-TI-1 to RX-TI-8, the services the company's third parties provide now, RXSV-1 to RXSV-6, and the requests for a new
-third party RXN-2101 to RXN-2105.
+third party RXN-2101 to RXN-2110. RXN-2106 to RXN-2110 are the ones decide_intake_request is tried on.
 
 A member of staff who wants a new third party raises an intake request: the vendor, its number in the company registry,
 the service and its category, and the answers to the intake form. The third-party risk analyst pre-screens it: the
@@ -66,6 +66,19 @@ REQUESTS = [
     ("RXN-2105", 2, "EMP-3300", "DEP-14", "Corvane Precision Tools", "72019953", "regrinding of the press tools",
      "tooling services",
      ("no", "no", "no; the press shop holds a second set of tools", 26500, "the supplier's works at Northgate", "none")),
+    ("RXN-2106", 2, "EMP-3050", "DEP-23", "Marram Access Platforms", "70318845",
+     "hire of access platforms for service visits", "plant hire",
+     ("no", "no", "no; visits can be moved by a week", 49999, "the supplier's yard at Marlow Reach", "none")),
+    ("RXN-2107", 2, "EMP-3050", "DEP-23", "Sedgeley Visit Diaries", "70455120", "a diary app for the field technicians",
+     "field software",
+     ("yes: the technicians' names and routes", "yes: the service planning system", "no; the paper diary is kept", 50000,
+      "one data centre in Meridia", "none")),
+    ("RXN-2108", 1, "EMP-3689", "DEP-25", "Lantern Row Research", "70512276", "company ownership searches",
+     "research services", ("no", "no", "no", 9000, "online, from the supplier's office in Meridia", "none")),
+    ("RXN-2109", 1, "EMP-3030", "DEP-17", "Copperline Window Care", "70620931", "window cleaning of the plant", "cleaning",
+     ("no", "no", "no", 12000, "the supplier's depot at Northgate", "none")),
+    ("RXN-2110", 1, "EMP-3030", "DEP-17", "Fenwater Calibration", "70733458", "calibration of the torque tools",
+     "calibration", ("no", "no", "yes; final inspection stops", 21000, "the supplier's laboratory at Northgate", None)),
 ]
 STATUS = "awaiting the third-party risk analyst"
 ARRIVALS = [0, 3]

@@ -1,5 +1,6 @@
 """Seed of the self-assessment part of the risk system: the pre-read rules RX-SA-1 to RX-SA-6, and the self-assessments
-of the risk units, the ones held, RXW-3001 to RXW-3005, and the ones opened for this cycle, RXW-3101 to RXW-3105.
+of the risk units, the ones held, RXW-3001 to RXW-3006, and the ones opened for this cycle, RXW-3101 to RXW-3106.
+RXW-3106 is the one set_self_assessment_ratings is tried on.
 
 Each quarter a risk unit holds its risk and control self-assessment: the unit head rates each risk of the unit's
 register. Before the workshop the risk team prepares a pre-read: for each risk, the rating of the last self-assessment,
@@ -42,6 +43,7 @@ HELD = [
     ("RXW-3003", "RXU-4", {"RXR-7": "high", "RXR-8": "medium", "RXR-9": "medium", "RXR-10": "low"}),
     ("RXW-3004", "RXU-5", {"RXR-11": "medium", "RXR-13": "medium"}),
     ("RXW-3005", "RXU-6", {"RXR-14": "high", "RXR-15": "medium", "RXR-16": "low"}),
+    ("RXW-3006", "RXU-3", {"RXR-17": "medium", "RXR-18": "high"}),
 ]
 
 # self-assessment opened for this cycle, unit, opened (days before the company date), the last one held
@@ -51,6 +53,7 @@ CYCLE = [
     ("RXW-3103", "RXU-4", 2, "RXW-3003"),
     ("RXW-3104", "RXU-5", 2, "RXW-3004"),
     ("RXW-3105", "RXU-6", 1, "RXW-3005"),
+    ("RXW-3106", "RXU-3", 2, "RXW-3006"),
 ]
 STATUS = "awaiting the unit head"
 ARRIVALS = [0, 2]
@@ -76,10 +79,13 @@ def counts(d: dict) -> dict:
 
 
 def _arrive(store, n: int):
-    """A new self-assessment: one of the cycle's units, opened again."""
+    """A new self-assessment: one of the cycle's units, opened again. It names the last one held for the unit, and of
+    several held on one day the one held last: held_order is the running number set_self_assessment_ratings gives."""
     row = CYCLE[ARRIVALS[n % len(ARRIVALS)]]
     sid = f"RXW-{3901 + n}"
-    store.data["rk_self_assessments"][sid] = opened_record(store.settings.company_today, sid, row[1], 0, row[3])
+    held = [s for s in store.data["rk_self_assessments"].values() if s["unit_id"] == row[1] and s["status"] == "held"]
+    last = max(held, key=lambda s: (s["held_on"], s.get("held_order", 0)))["id"]
+    store.data["rk_self_assessments"][sid] = opened_record(store.settings.company_today, sid, row[1], 0, last)
     unit = store.data["rk_units"][row[1]]["name"]
     return sid, f"A self-assessment, {sid}, was opened for the risk unit {unit}. It awaits the unit head."
 
