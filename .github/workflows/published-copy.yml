@@ -12,6 +12,8 @@ on:
       - "demo-*/**"
       - "tools/published_copy/**"
       - ".github/workflows/published-copy.yml"
+  # Started by hand on main, it sends the copy of main as it is now.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -34,7 +36,7 @@ jobs:
         run: python tools/published_copy/write_copy.py "$RUNNER_TEMP/copy"
       - name: List the companies
         id: list
-        working-directory: ${{ runner.temp }}/copy
+        working-directory: ${{ runner.temp }}/copy/companies
         run: echo "companies=$(ls -d demo-* | python -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
@@ -61,10 +63,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install
-        working-directory: copy/${{ matrix.company }}
+        working-directory: copy/companies/${{ matrix.company }}
         run: pip install -r requirements-dev.txt
       - name: Test
-        working-directory: copy/${{ matrix.company }}
+        working-directory: copy/companies/${{ matrix.company }}
         run: pytest -q
 
   start-all:
@@ -81,10 +83,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install
-        working-directory: copy
+        working-directory: copy/companies
         run: pip install -r demo-bank/requirements.txt
       - name: Start every company and wait until each one answers
-        working-directory: copy
+        working-directory: copy/companies
         run: python start_all.py --check
 
   example:
@@ -102,10 +104,47 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install
-        working-directory: copy
+        working-directory: copy/companies
         run: pip install -r demo-bank/requirements-dev.txt
       - name: Mark a run by the record
-        working-directory: copy
+        working-directory: copy/companies
         run: python examples/mark_a_run.py
       - name: The picture shows what the example prints
         run: python tools/published_copy/draw_a_run.py --check copy
+
+  send:
+    name: the pull request for the copy
+    needs: [write, test, start-all, example]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # On main, the copy that passed is sent to its repository as a pull request, and a person merges it there.
+    # Anywhere else nothing is sent: the job shows the pull request it would send. The token is a secret of the
+    # environment published-copy, which allows main alone, so a workflow on another branch cannot read it.
+    # While no token is saved there, nothing is sent from main either: the job shows the pull request and warns.
+    environment: ${{ github.repository == 'katonic-dev/katonic-agent-catalog' && github.ref == 'refs/heads/main' && 'published-copy' || '' }}
+    concurrency:
+      group: the-pull-request-for-the-copy-${{ github.ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The history says whether the copy's repository already holds a later copy. Old files are not fetched.
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: published-copy
+          path: ${{ runner.temp }}/copy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Send it from main, and show it anywhere else
+        env:
+          COPY_TOKEN: ${{ github.repository == 'katonic-dev/katonic-agent-catalog' && github.ref == 'refs/heads/main' && secrets.SIMULATED_COMPANIES_TOKEN || '' }}
+          SEND: ${{ github.repository == 'katonic-dev/katonic-agent-catalog' && github.ref == 'refs/heads/main' && '--send' || '' }}
+        run: |
+          if [ -n "$SEND" ] && [ -z "$COPY_TOKEN" ]; then
+            echo "::warning title=The copy was not sent::The secret SIMULATED_COMPANIES_TOKEN of the environment published-copy is not saved, so this run shows the pull request and sends nothing. See tools/published_copy/README.md."
+            SEND=""
+          fi
+          python tools/published_copy/send_copy.py $SEND "$RUNNER_TEMP/copy"

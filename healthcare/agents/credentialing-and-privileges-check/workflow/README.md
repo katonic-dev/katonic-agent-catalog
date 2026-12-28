@@ -19,6 +19,7 @@ What code guarantees, when the steps are wired as written:
 - **A supervised period is met only under a supervisor who holds each privilege asked today** in the privileges register, as the read gives it. For a renewal the supervised period and the references do not apply, and for a first request they apply; anything else stops the run.
 - **The proposal is the first of the five of the instructions that holds**, worked out from the marks of the rows. If the read's own proposal differs, the run stops and saves nothing.
 - **No row and no line grants, refuses, renews or limits a privilege.** Nothing in a run changes the file or the privileges register.
+- **A file whose decision the chair has recorded ends the run at step 4**, with the system's sentence that says what was decided, by whom and when. Nothing is saved.
 - **The reply matches the draft.** It is written only when the system said the draft was applied and the saved draft holds the rows, the proposal and the Summary that were built.
 
 What still rests on a person: everything the check leads to. The credentials committee decides privileges. The medical staffing officer prepares the file, asks the practitioner for any document to send, settles two records that disagree and decides how a file goes on where the rules are silent.
@@ -90,9 +91,9 @@ What a run should give, from [`../../../../demo-health/SCENARIOS.md`](../../../.
 
 ## Limits
 
-- There is no Branch step, so every stop is a failed run and not a plain reply: a file the system does not hold (step 3), a message without one file id (step 2), a read that is not the file asked for, holds no measure, or does not agree with itself (step 4). Nothing is saved in any of these. The medical staffing officer must read the sentence of the failed step.
+- There is no Branch step, so every stop is a failed run and not a plain reply: a file the system does not hold (step 3), a message without one file id (step 2), a read that is not the file asked for, holds no measure, or does not agree with itself, or a file with a recorded decision (step 4). Nothing is saved in any of these. The medical staffing officer must read the sentence of the failed step.
 - A workflow does one job on one message. A question afterwards, a request to grant or refuse a privilege, and a request to judge a practitioner are not its job.
-- A run checks the file it is given whatever its state; the Summary gives the state, such as decided by the credentials committee.
+- A run checks a file that is decided but holds no record of the decision, such as `CRD-9311`; the Summary gives its state, decided by the credentials committee.
 - A message that carries its own account of the file is not compared with the read. Only the file's id is taken from the message. A message that holds three single quotes in a row breaks step 2.
 - A run that is started twice for one file saves two drafts, the second with the next version. Nothing looks for an earlier draft.
 - If the save succeeds and step 6 then stops, a draft is on the file and no reply was written. The sentence of step 6 says to read the checks saved on the file.

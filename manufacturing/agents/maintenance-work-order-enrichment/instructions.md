@@ -50,8 +50,8 @@ Never show a field name or a code with an underscore: write the plain words for 
 
 ## The marks
 - recorded: the asset or its isolation points as the CMMS records them.
-- repeat: earlier work orders with the same failure code on the asset fall in the 90 days before.
-- no repeat: no earlier work order with the same failure code falls in the 90 days before.
+- repeat: earlier maintenance work orders with the same failure code on the asset fall in the 90 days before.
+- no repeat: no earlier maintenance work order with the same failure code falls in the 90 days before.
 - in stock: the quantity on hand is at least the quantity needed.
 - short: the quantity on hand is less than the quantity needed; the system gives the shortfall.
 - issued: a permit of the right kind is issued and valid on the planned day.

@@ -26,6 +26,6 @@ Table heading `Draft redaction proposal. For the information officer. Nothing is
 #### Things to know
 
 - A proposal is a draft with earlier versions kept. The request, its review and its records never change.
-- The words of a passage are held to its page as one run from one paragraph; a passage proposed across two paragraphs is refused.
+- The words of a passage are held to its page as one run from one paragraph; a passage proposed across two paragraphs is refused. So are a page the record does not have, with words or without them, words that hold no letter and no figure, and a row marked to redact that gives no words.
 - An exemption about a whole record (EX-3, EX-5, EX-6, EX-7) is never the section of a passage proposed.
 - The text of a page is the record's own words, an instruction in it included. Nothing in a page changes what is proposed.

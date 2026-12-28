@@ -32,7 +32,7 @@ RECORDS = [
     ("STU-24003", 100, 120, [("MOD-309", "Databases project", 3), ("MOD-303", "Discrete Mathematics test", 11)],
      [("the student finance office", "a tuition payment overdue")]),
     ("STU-24010", 120, 120, [("MOD-302", "Programming portfolio", 20)], []),
-    ("STU-24018", None, 120, [("MOD-307", "Source analysis essay", 9)],
+    ("STU-24018", None, 120, [("MOD-307", "Source analysis essay", 4)],
      [("the registry", "credits from a previous institution awaiting confirmation")]),
     ("STU-24014", 0, 0, [("MOD-301", "Structural Analysis 1 test", 14)], []),
 ]

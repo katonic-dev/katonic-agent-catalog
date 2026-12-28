@@ -19,8 +19,9 @@ def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "The security incident register of the simulated company. It holds the severity levels an incident is "
         "given. Beside them it holds the incidents each agent reads, under added_by_the_company with every "
-        "rule measured. The saves are drafts for a named person: nothing here sets a severity, closes an "
-        "incident or writes to anyone."))
+        "rule measured. The saves are drafts for a named person. A severity is set and an incident closed "
+        "only by an operation marked (change), in the name of a member of staff: get_incidents_authority_rules says "
+        "who decides. No operation writes to anyone."))
     st = ctx.store
 
     def d() -> dict:

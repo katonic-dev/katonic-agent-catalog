@@ -37,6 +37,36 @@ def test_health_needs_no_key_and_gives_the_university_date(client):
     assert r.headers["x-demo-data"] == "simulated" and client.get("/healthz").status_code == 200
 
 
+def test_no_read_changes_the_data(client, store):
+    """Every GET, with the id its description gives as an example."""
+    before = json.dumps(store.data)
+    for system in ALL_SYSTEMS:
+        for path, item in client.get(f"/{system}/openapi.json").json()["paths"].items():
+            for p in item.get("get", {}).get("parameters", []):
+                if p["in"] == "path":
+                    path = path.replace("{%s}" % p["name"], re.search(r"for example ([\w-]+)", p["description"])[1])
+            if "get" in item:
+                assert client.get(f"/{system}{path}", headers=H).status_code == 200, path
+                assert json.dumps(store.data) == before, path
+
+
+def test_the_month_term_and_year_of_a_record_follow_the_university_date():
+    def labels(today):
+        d = build_all(today)
+        return [d["rc_evaluations"]["CEV-5801"]["term"], d["rc_registration_requests"]["MRQ-6601"]["term"],
+                d["tt_timetables"]["TTB-5601"]["term"], d["tt_exam_timetables"]["EXS-7201"]["period"],
+                d["fn_fee_accounts"]["FEE-5701"]["year"], d["fn_withdrawals"]["WDL-7801"]["year"],
+                d["tt_workload_allocations"]["WLD-6001"]["year"], d["rc_monitoring_reviews"]["APM-7401"]["year"],
+                d["rc_return_checks"]["DRT-7601"]["return"], d["ad_awards"]["AWD-61"]["year"],
+                d["ad_scholarship_applications"]["SCA-5190"]["status"]]
+    assert labels(TODAY_D) == [
+        "Autumn 2026", "spring term 2027", "spring term 2027", "January exam period 2027", "2026-27", "2026-27", "2026-27",
+        "2025 to 2026", "student data return 2026 to 2027", "2027-28", "awarded for 2027-28"]
+    assert labels(date(2027, 12, 25)) == [
+        "Autumn 2027", "spring term 2028", "spring term 2028", "February exam period 2028", "2027-28", "2027-28", "2027-28",
+        "2026 to 2027", "student data return 2027 to 2028", "2028-29", "awarded for 2028-29"]
+
+
 def test_a_data_operation_needs_the_key_in_either_header(client):
     path = "/records/students/STU-24001"
     assert client.get(path).status_code == 401

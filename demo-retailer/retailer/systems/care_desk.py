@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from ..common import Ctx, conflict, listing, not_found, reg
 from ..seed_care_desk import COMPLAINTS_PROCEDURE, help_articles
 from ..store import now_iso
+from . import Drafter, Filled, Text, has_words, is_date
 
 DATE_RE = r"^\d{4}-\d{2}-\d{2}$"
 CLASSIFICATIONS = Literal["safety_or_legal", "repeat_contact", "service_failure", "policy_disagreement"]
@@ -27,56 +28,56 @@ class TicketReply(BaseModel):
     answer_status: Literal["answered_from_articles", "no_article_answers"] = Field(
         ..., description="answered_from_articles: a help article answers the customer's question. no_article_answers: no "
                          "help article answers it.")
-    reply: str = Field(..., min_length=1, description="The reply to the customer, as a draft, in plain sentences. A member of "
+    reply: Filled = Field(..., min_length=1, description="The reply to the customer, as a draft, in plain sentences. A member of "
                                                       "the care team sends it.")
-    articles_cited: list[str] = Field(default_factory=list, description="The ids of the help articles the reply rests on, for "
+    articles_cited: list[Text] = Field(default_factory=list, description="The ids of the help articles the reply rests on, for "
                                       "example HA-05. At least one when answer_status is answered_from_articles. Empty "
                                       "when it is no_article_answers.")
     proposed_next_step: Literal["send_reply", "pass_to_a_colleague"] = Field(
         ..., description="send_reply: the reply is ready for a member of the care team to send. pass_to_a_colleague: a "
                          "colleague must answer, because no article does.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class SendBody(BaseModel):
-    sent_by: str = Field(..., min_length=1, description="The person who sends it. Free text.")
-    note: str = Field("", description="Optional note kept with the record.")
+    sent_by: Filled = Field(..., min_length=1, description="The person who sends it. Free text.")
+    note: Text = Field("", description="Optional note kept with the record.")
 
 
 class Classification(BaseModel):
     classification: CLASSIFICATIONS = Field(..., description="The class of the complaint under the complaints procedure.")
-    procedure_section: str = Field(..., min_length=1, description="The section of the procedure the class rests on, for "
+    procedure_section: Filled = Field(..., min_length=1, description="The section of the procedure the class rests on, for "
                                                                  "example 2.3.")
     response_due: str = Field(..., pattern=DATE_RE, description="The day the response is due, as YYYY-MM-DD: the day the "
                               "complaint was received plus the days the procedure gives for the class.")
-    what_happened: str = Field(..., min_length=1, description="What the complaint, the order and the contact history show, in "
+    what_happened: Filled = Field(..., min_length=1, description="What the complaint, the order and the contact history show, in "
                                "plain sentences with dates. It says so when the records do not explain something.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class ComplaintResponse(BaseModel):
-    response: str = Field(..., min_length=1, description="The response to the customer, as a draft. It admits no fault and "
+    response: Filled = Field(..., min_length=1, description="The response to the customer, as a draft. It admits no fault and "
                                                          "offers no money. The Customer Relations Lead approves it.")
     proposed_next_step: Literal["send_response", "pass_to_the_customer_relations_lead"] = Field(
         ..., description="send_response: ready for the Lead to approve and send. pass_to_the_customer_relations_lead: the "
                          "Lead must read the complaint first. A complaint classified safety_or_legal always takes this value.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class ReviewReply(BaseModel):
     action: Literal["reply", "mark_for_a_person"] = Field(
         ..., description="reply: a reply is drafted. mark_for_a_person: the review describes a safety or legal matter, so no "
                          "reply is drafted and a person reads it first.")
-    reply: str = Field("", description="The reply in the brand's voice, as a draft. Leave it empty when the action is "
+    reply: Text = Field("", description="The reply in the brand's voice, as a draft. Leave it empty when the action is "
                                        "mark_for_a_person.")
-    reason: str = Field("", description="Why the review is marked for a person, in one plain sentence. Needed when the "
+    reason: Text = Field("", description="Why the review is marked for a person, in one plain sentence. Needed when the "
                                         "action is mark_for_a_person.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Drafter = Field("agent", description="Who wrote the draft. Free text.")
 
 
 class PublishBody(BaseModel):
-    published_by: str = Field(..., min_length=1, description="The person who posts the reply. Free text.")
-    note: str = Field("", description="Optional note kept with the record.")
+    published_by: Filled = Field(..., min_length=1, description="The person who posts the reply. Free text.")
+    note: Text = Field("", description="Optional note kept with the record.")
 
 
 def words_of(text: str) -> set:
@@ -229,10 +230,12 @@ def add_desk(app, ctx: Ctx) -> None:
          "Save the classification of one complaint with what happened, as a draft. This is the log entry. It changes no "
          "status. Each call is kept as a new version with who wrote it and when. Send classification, procedure_section, "
          "response_due, what_happened and drafted_by. classification is safety_or_legal, repeat_contact, service_failure or "
-         "policy_disagreement. response_due is a date as YYYY-MM-DD and is refused with 422 when it is before the day the "
-         "complaint was received. Returns the saved version.")
+         "policy_disagreement. response_due is a date as YYYY-MM-DD and is refused with 422 when it is not a day that "
+         "exists, or is before the day the complaint was received. Returns the saved version.")
     def save_complaint_classification(body: Classification, complaint_id: str = complaint_p):
         c = complaint_or_404(complaint_id)
+        if not is_date(body.response_due):
+            raise HTTPException(422, f"response_due {body.response_due} is not a date. Write it as YYYY-MM-DD. Nothing was saved.")
         if body.response_due < c["received_on"]:
             raise HTTPException(422, f"response_due {body.response_due} is before the day the complaint was received, "
                                      f"{c['received_on']}. Nothing was saved.")
@@ -261,8 +264,9 @@ def add_desk(app, ctx: Ctx) -> None:
 
     @reg(app, "post", "/complaints/{complaint_id}/send", "send_complaint_response", "Send the response to a complaint (change)",
          "Send the latest saved response of one complaint to the customer. This is a change: the status becomes responded. "
-         "Needs sent_by. Refused with 409 until a response has been saved with save_complaint_response, and when the "
-         "complaint is already responded.")
+         "Needs sent_by. Refused with 409 until a response has been saved with save_complaint_response, when the complaint is "
+         "already responded, and when the latest classification is safety_or_legal and the latest response was saved with "
+         "send_response.")
     def send_complaint_response(body: SendBody, complaint_id: str = complaint_p):
         c = complaint_or_404(complaint_id)
         with st.lock:
@@ -272,6 +276,11 @@ def add_desk(app, ctx: Ctx) -> None:
             if not c["response_drafts"]:
                 raise conflict(f"No response is saved for complaint {complaint_id}. Nothing was changed. Use "
                                "save_complaint_response first.")
+            if (c["classifications"][-1]["classification"] == "safety_or_legal"
+                    and c["response_drafts"][-1]["proposed_next_step"] == "send_response"):
+                raise conflict(f"Complaint {complaint_id} is classified safety_or_legal, and its latest response was saved with "
+                               "send_response. Nothing was changed. Save a response with the proposed_next_step "
+                               "pass_to_the_customer_relations_lead first.")
             c["status"] = "responded"
             c["response_sent"] = {"sent_by": body.sent_by, "sent_at": now_iso(), "to": c["customer_email"],
                                   "version": c["response_drafts"][-1]["version"], "note": body.note}
@@ -312,9 +321,9 @@ def add_desk(app, ctx: Ctx) -> None:
         r = review_or_404(review_id)
         if r["status"] == "reply_published":
             raise conflict(f"The reply to review {review_id} is already published. Nothing was saved.")
-        if body.action == "reply" and not body.reply.strip():
+        if body.action == "reply" and not has_words(body.reply):
             raise HTTPException(422, "The action reply needs the reply text in reply. Nothing was saved.")
-        if body.action == "mark_for_a_person" and (body.reply.strip() or not body.reason.strip()):
+        if body.action == "mark_for_a_person" and (body.reply.strip() or not has_words(body.reason)):
             raise HTTPException(422, "The action mark_for_a_person goes with an empty reply and a reason. Nothing was saved.")
         v = st.add_draft(r, "reply_drafts", {"action": body.action, "reply": body.reply, "reason": body.reason}, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v, "review_status": r["status"], "marked_for_a_person": marked(r)}

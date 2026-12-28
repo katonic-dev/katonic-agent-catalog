@@ -21,6 +21,7 @@ from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_common import long_date, usd
 from ..seed_finance import EVIDENCE_FROM_USD, UPLIFT_CAP_PERCENT
 from . import finance_bids
+from .given_text import DraftedBy, NeededText, quoted_in
 from .licensing_shared import clean_proposal, join, received_only
 from .review_shared import measure, standings_sentence
 
@@ -49,8 +50,8 @@ class Quote(ForgivingModel):
 
 
 class BidRow(ForgivingModel):
-    item: str = Field(..., min_length=1, description="A line of the bid by its number and description, or a rule by its id and title.")
-    what_the_bid_shows: str = Field(..., min_length=1, description="What the bid and the records show, in one line.")
+    item: NeededText = Field(..., description="A line of the bid by its number and description, or a rule by its id and title.")
+    what_the_bid_shows: NeededText = Field(..., description="What the bid and the records show, in one line.")
     source: str = Field("-", description="The record the fact comes from. A hyphen when there is none.")
     mark: MARK = Field(..., description="For a line: supported, unsupported, under the limit or cannot tell. For a rule: "
                                         "met, not met, cannot tell or does not apply. For a row read from the bid's words: "
@@ -72,7 +73,7 @@ class BudgetBidReview(ForgivingModel):
         "guidance requires; back to the department for evidence; for the budget panel, the bid is complete. Send the "
         "words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the budget panel. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -249,7 +250,7 @@ def build(ctx: Ctx):
                 if src not in texts:
                     wrong.append(f"{src} is not a part of {b['id']}, a section of the budget guidance or an earlier bid of "
                                  "its service")
-                elif " ".join(q.words.split()).strip(" .,;:") not in texts[src]:
+                elif not quoted_in(q.words, texts[src]):
                     wrong.append(f"the words given for {src} are not in it")
         if wrong:
             raise HTTPException(422, "The review was not saved: " + "; ".join(dict.fromkeys(wrong)) + ". Nothing was saved.")

@@ -124,7 +124,7 @@ def register(app, ctx: Ctx) -> None:
          "List the planned checks: id, aircraft, the kind of check, the day it is planned for and the station. It reads "
          "only.")
     def list_planned_checks():
-        items = list(d().get("en_planned_checks", {}).values())
+        items = [as_received(x, OWN) for x in d().get("en_planned_checks", {}).values()]
         return listing(items, sentence=f"The engineering system holds {plural(len(items), 'planned check')}.")
 
     @reg(app, "get", "/directives", "list_directives", "List the airworthiness directives",

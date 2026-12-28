@@ -1,5 +1,6 @@
 """Seed of the due diligence part of the third-party risk system: the due diligence rules RX-DD-1 to RX-DD-6, and the due
-diligence files RXG-9101 to RXG-9105, each with the passages of its documents.
+diligence files RXG-9101 to RXG-9107, each with the passages of its documents. RXG-9106 and RXG-9107 are the ones
+rate_third_party is tried on.
 
 The third-party risk analyst reads the non-security due diligence file of a third party: the ownership and legal entity
 record, the financial statements, the continuity plan, the subcontractor list, and the audit and exit clauses of the
@@ -104,6 +105,34 @@ FILES = [
          "Slitting of coil to width is done by one subcontractor at its own works."),
         ("D5", "file", "supply agreement", 600,
          "Clause 12: the supplier keeps records of every coil supplied for six years."),
+    ]),
+    ("RXG-9106", "RXV-7", 2, [
+        ("D1", "file", "registry extract", 20,
+         "Oxmere Lift Servicing Ltd, company number 55120384, is owned by its two founders in equal shares."),
+        ("D2", "file", "audited accounts", 548,
+         "The audited accounts show revenue of USD 5.1 million and net assets of USD 1.4 million."),
+        ("D3", "file", "continuity plan", 365,
+         "If the main depot is lost, the service runs from the second depot within two working days."),
+        ("D4", "file", "subcontractor list", 40,
+         "No part of the service is given to a subcontractor: every visit is made by its own engineers."),
+        ("D5", "file", "service agreement", 300,
+         "Clause 7: the customer may audit the records of the service on 14 days' notice."),
+        ("D6", "file", "service agreement", 300,
+         "Clause 15: on termination the service records are handed back and the service continues for up to 60 days."),
+    ]),
+    ("RXG-9107", "RXV-8", 1, [
+        ("D1", "file", "registry extract", 20,
+         "Thornwick Field Systems Ltd, company number 61947720, is wholly owned by Thornwick Group."),
+        ("D2", "file", "audited accounts", 200,
+         "The audited accounts show revenue of USD 12.7 million and net assets of USD 4.6 million."),
+        ("D3", "file", "continuity plan", 366,
+         "If the planning system is down, jobs are sent to the engineers by text from the second site."),
+        ("D4", "file", "subcontractor list", 40,
+         "One subcontractor hosts the planning system; no other subcontractor touches the service."),
+        ("D5", "file", "service agreement", 300,
+         "Clause 9: the customer may audit the running of the system on 30 days' notice."),
+        ("D6", "file", "service agreement", 300,
+         "Clause 21: on termination all job records are returned and the system runs on for up to 90 days."),
     ]),
 ]
 STATUS = "awaiting the third-party risk analyst"

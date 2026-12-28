@@ -20,10 +20,11 @@ LINE = (
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The data warehouse of the simulated company. It holds the compute pools, each with its size and "
-        "owner. Beside them it holds the records each agent reads, under added_by_the_company with every rule "
-        "measured. The saves are drafts for a named person: nothing here grants or revokes access, resizes or "
-        "suspends a pool, or runs a query on real data."))
+        "The data warehouse of the simulated company. It holds the compute pools, each with its size and owner. "
+        "Beside them it holds the records each agent reads, under added_by_the_company with every rule measured. "
+        "The saves are drafts for a named person. Access is granted or revoked and a column classified only by an "
+        "operation marked (change), in the name of a member of staff: get_warehouse_authority_rules says who "
+        "decides. No operation resizes or suspends a pool, or runs a query on real data."))
     st = ctx.store
 
     def d() -> dict:

@@ -100,7 +100,7 @@ def install(app, ctx: Ctx):
         if state == "ok" and found is None:
             state = "words"
         rid = run["id"]
-        if state == "missing":
+        if state in ("missing", "blank"):
             return measure(rule, title, "not a choice", f"The answer gives no verdict for {category}.", rid)
         if state == "many":
             return measure(rule, title, "not a choice",

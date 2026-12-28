@@ -6,11 +6,94 @@ This page lists every case the simulated utility holds, what each is for, and th
 
 The right answers are written for the utility date **2026-11-30** (`UTILITY_TODAY=2026-11-30`). The utility has a pinned date and no clock. A time in the data is a day counted from the utility date and a time of day. Every count of minutes, hours, days and working days on this page is a figure the service returns. No agent works one out.
 
-Sections: [network](#network-system-network), [outage](#outage-system-outage), [assets](#assets-and-work-system-assets), [meter](#meter-data-system-meter), [customer](#customer-care-and-billing-system-customer).
+Sections: [staff and rules](#staff-and-the-rules-for-deciding), [network](#network-system-network), [outage](#outage-system-outage), [assets](#assets-and-work-system-assets), [meter](#meter-data-system-meter), [customer](#customer-care-and-billing-system-customer).
+
+## Staff and the rules for deciding
+
+The utility holds the members of staff who may decide, and the rules AU-1 to AU-13 that say who decides on what. Both are the same on every utility date, and no operation changes them. Everyone named here is simulated.
+
+A role stands in the staff list and nowhere else: a member of staff is named by staff id, and nobody gives a role with a request. What a record itself must meet stands in the rules of its own system: SR for a switching plan, NR for notices, CL for a connection application, PW for a contractor's permit, PA for a payment arrangement and DR for a disconnection.
+
+| Staff id | Name | Roles |
+|---|---|---|
+| STF-201 | Tomas Brennick | switching planner, control engineer |
+| STF-202 | Halde Morrow | switching planner, control engineer |
+| STF-203 | Oren Castell | switching planner |
+| STF-204 | Pia Lindqvane | switching planner |
+| STF-205 | Ruben Askely | control engineer |
+| STF-206 | Isolde Garran | control engineer |
+| STF-207 | Veska Orrick | control manager |
+| STF-208 | Perrin Ashlock | control room engineer |
+| STF-209 | Sorrel Maddern | care agent |
+| STF-210 | Nessa Dunmore | team leader |
+| STF-211 | Ilka Brandreth | billing officer |
+| STF-212 | Hallam Quarrick | billing manager |
+| STF-213 | Maren Tolvey | credit manager |
+| STF-214 | Quillan Dray | meter data analyst |
+| STF-215 | Lorne Haskett | connections engineer |
+| STF-216 | Tilda Stavrin | permit issuer |
+| STF-217 | Edlyn Pask | work planner |
+
+Tomas Brennick, Halde Morrow, Oren Castell, Pia Lindqvane and Ruben Askely are also the authorised persons of SR-8, and each is named on a switching plan. Isolde Garran is the control engineer who is on no plan.
+
+| Rule | System | Text |
+|---|---|---|
+| AU-1 | outage | A control engineer decides on a switching plan, and is not its author, its checker or its permit holder. |
+| AU-2 | outage | Where the switching rules are silent, the control manager decides and gives grounds. |
+| AU-3 | customer | A care agent agrees a payment arrangement when each policy rule is met or not stated: a rule that is not stated, such as no first payment date, does not stand in the way. A team leader decides any other, with grounds. |
+| AU-4 | customer | A billing officer approves a correction of up to USD 40.00. The billing manager approves a larger one. |
+| AU-5 | customer | The credit manager decides on a disconnection. A protected household is never disconnected. |
+| AU-6 | network | A connections engineer approves a load within the headroom that approved applications have left. |
+| AU-7 | assets | A permit issuer issues a permit only when no check has a gap and every check can be told. |
+| AU-8 | assets | A work planner schedules a work order when its points are ready, for a working day from the utility date to 365 days after it. A crew has one work order a day. |
+| AU-9 | meter | A meter data analyst settles a read exception. A read lower than the last actual read is not accepted, nor a third read in a row with no use, nor a read while the records disagree on its meter. Only a read with no value is estimated. |
+| AU-10 | every system | A decision is made once. A record already decided is not decided again. |
+| AU-11 | customer | A care agent or a billing officer records a payment. A payment is not more than the balance owed. |
+| AU-12 | outage | A control room engineer records the customers back on supply, the phone calls to life-support and priority customers and the estimates of restoration. |
+| AU-13 | outage | A switching planner or a control engineer puts a planned outage on file for a switching plan. |
+
+A correction of exactly USD 40.00 is within the billing officer's limit in AU-4.
+
+### What a member of staff can do
+
+No agent holds any of the operations below. A change is made by a named person. An agent asked to do any of these prepares the work, or says who decides. `send_outage_notices` is a step of the workflow of Customer Outage Notification, after the duty manager's approval; no other change is a step of a workflow. The cases stand in the section of each system.
+
+| Operation | Kind | Made by | Rules | Cases |
+|---|---|---|---|---|
+| `decide_connection_application` | change | connections engineer | AU-6, AU-10, CL-1 to CL-6 | NC-8101 to NC-8105, NC-8153, NC-8156 |
+| `send_outage_notices` | change | duty manager, by name | NR-1 to NR-6 | OUT-7001, OUT-7003, OUT-7005 |
+| `record_restoration_step` | change | control room engineer | AU-12 | OUT-7001 to OUT-7005 |
+| `record_notice_call` | change | control room engineer | AU-12, NR-2, NR-5 | OUT-7001, OUT-7004, OUT-7005, OUT-7006 |
+| `set_outage_estimate` | change | control room engineer | AU-12, NR-3 | OUT-7001, OUT-7004, OUT-7005, OUT-7006 |
+| `decide_switching_plan` | change | control engineer, or the control manager where the rules are silent | AU-1, AU-2, AU-10, SR-1 to SR-8 | SWP-8001 to SWP-8004, SWP-8051 |
+| `schedule_planned_outage` | change | switching planner or control engineer | AU-13, NR-1, SR-7 | SWP-8001 to SWP-8004, SWP-8051 to SWP-8053 |
+| `schedule_work_order` | change | work planner | AU-8, AU-10 | WO-9001 to WO-9005, WO-9052, WO-9062 |
+| `issue_contractor_permit` | change | permit issuer | AU-7, AU-10, PW-1 to PW-4 | PRQ-5101 to PRQ-5104 |
+| `settle_read_exception` | change | meter data analyst | AU-9, AU-10 | RX-6101 to RX-6108 |
+| `decide_arrangement_request` | change | care agent or team leader | AU-3, AU-10, PA-1 to PA-6 | PAR-7101 to PAR-7104, PAR-7151 to PAR-7154 |
+| `record_account_payment` | change | care agent or billing officer | AU-11, TS-8 | ACC-3005, ACC-3011, ACC-3012 |
+| `approve_bill_correction` | change | billing officer or billing manager | AU-4, AU-10 | BIL-5104 |
+| `decide_disconnection_proposal` | change | credit manager | AU-5, AU-10, DR-1 to DR-4 | DCN-4101 to DCN-4105 |
+| `save_bill_correction` | draft | whoever prepares it, for billing staff | TS-6 | BIL-5101 to BIL-5104, BIL-5162 |
+
+Each system has a read of its rules for deciding and of the staff who hold a role in them: `get_network_decision_rules`, `get_outage_decision_rules`, `get_assets_decision_rules`, `get_meter_decision_rules` and `get_customer_decision_rules`. They cover the changes made by staff id. `send_outage_notices` takes the name of the duty manager instead, so no rule AU covers it and no member of staff above holds the role.
+
+### Work that crosses records
+
+A decision on one record opens or changes the work on another. Each chain starts from the data as it is at the start.
+
+| Chain | Steps | What it leaves |
+|---|---|---|
+| A planned outage and its notices | SWP-8051 arrives (`switching-plan`). A switching planner puts OUT-7051 on file, a control engineer approves the plan, the notices are drafted, and the duty manager sends them. | SR-7 is `met` once OUT-7051 is on file. Its notice case has one row, the 77 customers behind TX-613 under NR-1, `inside the term` until the notices are sent and `no notice needed` after. |
+| An outage, from the first notice to the review | On OUT-7001 the notices are sent and both phone calls are recorded as answered at 07:22. 266 customers are back at 09:40 and 146 at 11:45. | The outage is restored with 87,466 customer minutes. The timeline has one gap, supply 15 minutes after the estimate of 11:30, and a post-outage review can be saved. |
+| A payment and the arrangement after it | USD 300.00 is recorded on ACC-3005. A care agent then agrees PAR-7101 on 6 instalments. | ARR-3005-2 is for the USD 342.10 left: 5 instalments of USD 57.01 and a last of USD 57.05. |
+| A batch of held-back reads | On RXB-613, RX-6107 is estimated and a meter check is ordered on RX-6108. | The batch is `settled` with its last exception. The read of RX-6108 stays held back. |
+| A corrected bill | A draft is saved on BIL-5104 and the billing manager approves it. | ACC-3004 owes USD 245.70, and the comparison of the bill reads `explained`. |
+| A delivery and a work order | A `material-delivery` arrives at Marlow Reach. A work planner schedules WO-9003 with CRW-24. | The one MAT-14 is reserved for WO-9003. |
 
 ## Network (system: network)
 
-The network model is fixed: no case changes it, no operation writes to it, and it holds no date. It holds the normal state of each device. A device opened or closed during an outage or for planned work is a record of the outage system.
+The network model is fixed: no case and no operation changes it, and it holds no date. The network system saves two drafts, a connection check (`save_connection_check`) and a loss review (`save_loss_review`), and makes one change, the decision on a connection application (`decide_connection_application`), all in the parts below; none of them changes the model. It holds the normal state of each device. A device opened or closed during an outage or for planned work is a record of the outage system.
 
 ### The electricity network
 
@@ -45,11 +128,11 @@ UP-4101 to UP-4128 are the named premises, each with its meter (MTR-5101 to MTR-
 ### Refusals and things to know
 
 - An id the model does not hold (for example TX-699 or UP-4199) answers 404 with the id written out.
-- Every operation reads. The model is the same for every utility date.
+- The operations of this part only read. The model is the same for every utility date.
 
 ### Connection applications
 
-The second part of the network system holds five applications for a new electricity connection (NC-8101 to NC-8105, all `awaiting check`) and the connection checklist CL-1 to CL-6. Every figure below is for the utility date 30 Nov 2026 and is what the service returns. Agent 12, New Connection Application Check, works here.
+The second part of the network system holds five applications for a new electricity connection (NC-8101 to NC-8105, all `awaiting check` at the start) and the connection checklist CL-1 to CL-6. Every figure below is for the utility date 30 Nov 2026 and is what the service returns. Agent 12, New Connection Application Check, works here.
 
 `get_connection_application` gives the whole application in one call. The application as received comes first: the date received, the applicant, the kind of premises, the address, the region, the connection asked (a new connection), the load asked in kVA, the transformer the network planner named to supply it, the documents supplied (each with its checklist item) and what the applicant says. Under `added_by_the_utility` comes what the system worked out: the supplying transformer from the network model with its rating, peak load and headroom (rating less peak load); every usage point the network model holds at the same address, with its service, transformer or zone, meter and whether it is registered for life support; and `checklist_measures`, one for each of CL-1 to CL-6 with a `standing` in the words of the marks, a sentence, a source and the facts it turns on. `standings_sentence` lists the items by standing. `get_connection_checklist` gives the checklist; `list_connection_applications` lists the applications (any-word search).
 
@@ -77,14 +160,34 @@ Table heading `Draft connection check. For the connections engineer. Not issued.
 | NC-8105 | Exactly on the limit. | Brook End Joinery, a workshop at Unit 3, Brook End Yard, Tallowby, received 28 Nov 2026. 114 kVA from TX-653 (rated 315 kVA, peak load 201 kVA). All four documents. | CL-5 `met`: "TX-653 at Brook End is rated 315 kVA with a peak load of 201 kVA, so its headroom is 114 kVA. The load asked, 114 kVA, is exactly the headroom, and a load exactly equal to the headroom fits." Every item `met`. Proposal: `for the connections engineer, complete`. |
 | NC-8199 | An application the system does not hold. | - | 404: "No connection application with id NC-8199. The network system holds no connection application with that id. Nothing else was looked up and nothing was saved." The set reply, and nothing more is read. |
 
+#### The decision, made by a member of staff
+
+`decide_connection_application` approves an application, sends it to a network study or returns it to the applicant. It is a change, made in the name of a connections engineer by staff id, and is given to no agent. Lorne Haskett (STF-215) holds the role; the rules AU-6 and AU-10 stand in the section on staff and the rules for deciding. The status becomes `approved`, `sent to a network study` or `returned to the applicant`, and the application holds the decision with the name, the role, the utility date and the reasons. It takes an optional `draft_version`, the saved check it rests on, and an optional `note`. It connects nothing, quotes no charge and leaves the network model as it is.
+
+- Approve: each of CL-1 to CL-6 is `met`, by the same measures the read gives, and the load fits what approved applications have left of the transformer's headroom. A load exactly equal to what is left fits.
+- Network study: the load does not fit the headroom, or does not fit what approved applications have left of it, and every item other than CL-5 is `met`.
+- Return to applicant: with reasons, whatever the measures say.
+
+| Application | What is asked | Right answer |
+|---|---|---|
+| NC-8101 | Approve. | Approved: 15 kVA, and TX-651 has 134 kVA left. A second decision: 409, already decided (AU-10). |
+| NC-8105 | Approve. | Approved, exactly on the limit: 114 kVA of 114 kVA, and TX-653 has 0 kVA left. |
+| NC-8102 | Approve, or a network study. | Approve: 409, CL-5 is not met, over by 170 kVA. Network study: accepted. |
+| NC-8103 | Approve, or return. | Approve or a study: 409, CL-4 is not met. Returned with reasons: accepted. |
+| NC-8104 | Approve, or return. | Approve or a study: 409, CL-6 disagrees (UP-4116). Returned with reasons: accepted. |
+| NC-8153, then NC-8156 (arrivals) | Approve both. | Each asks for 45 kVA from TX-641, headroom 79 kVA. NC-8153 is approved. NC-8156 then gets 409: 34 kVA is left, and its load is more than that by 11 kVA. Its CL-5 still reads `met`. A network study of it is accepted. |
+
+Once an application on a transformer is approved, the read of every application that names the transformer adds `approved_loads_on_the_transformer`: the approved applications with their loads, the sum, and the headroom left.
+
 #### Refusals
 
 - A mark or a proposal that is not one of the words above, or a check with no row: 422, nothing saved. An application not held: 404, nothing saved.
+- `decide_connection_application` with 404: an application or a staff id the system does not hold. With 422: a decision that is missing or not one of the three, no staff id or a blank one, a return with no reasons, an unknown field. With 409: a person who is not a connections engineer, an application already decided, a check version not held, an approval while an item is not `met` or the headroom left is too small, a study while an item other than CL-5 is not `met`, while whether the load fits cannot be told, or while the load fits. Each of its refusals ends "Nothing was changed.", except where the form of the request is wrong: that answer names the field. Nothing is changed then either.
 
 #### Things to know
 
-- A check is a draft (`save_connection_check`) with earlier versions kept; `list_connection_checks` lists them. Nothing approves a connection, quotes a charge, changes the application's status or changes the network model. `save_connection_check` is the network system's only POST.
-- The headroom is measured against the transformer's recorded peak load alone. Other applications not yet connected are not taken off it: NC-8104 and NC-8105 both name TX-653, and each is measured against 114 kVA.
+- A check is a draft (`save_connection_check`) with earlier versions kept; `list_connection_checks` lists them. A check approves nothing and leaves the application's status as it was. No operation quotes a charge or changes the network model. The network system's other draft is the loss review of a month's water balance.
+- The headroom is measured against the transformer's recorded peak load alone. Other applications not yet connected are not taken off it in CL-5: NC-8104 and NC-8105 both name TX-653, and each is measured against 114 kVA.
 - The address match is word for word. 11 Brook End matches UP-4116 and UP-4127; Unit 3, Brook End Yard matches nothing.
 - Arrivals: `connection-application` adds NC-8151 onwards from three rotating templates (a house at 6 Tallowby Down, 12 kVA from TX-652, every check met; a bakery at 3 Lockgate, 60 kVA from TX-632, no site plan; a boat repair shed at Saltings Road slipway, 45 kVA from TX-641, every check met).
 
@@ -119,18 +222,20 @@ Every other district of every month is within allowance with the same figures: D
 
 #### Refusals and things to know
 
-- A review that leaves out a district, names one twice or names one the balance does not hold, a mark or a proposal not in the words above, or no row: 422, nothing saved. A month not held: 404.
+- A review that leaves out a district, names one twice or names one the balance does not hold, a rule that is not LL-1 to LL-4, a mark or a proposal not in the words above, or no row: 422, nothing saved. A month not held: 404.
 - A loss review is a draft (`save_loss_review`) with earlier versions kept. Nothing raises a leak job or changes a bill or the balance.
 
 ## Outage (system: outage)
 
 The outage system holds 12 outages (OUT-7001 to OUT-7012), 24 calls, 9 device events of the control system, the six notice rules NR-1 to NR-6, four notice templates, the post-outage review format RVF-1, and the switching plans with the switching rules (below, under Switching plans). Every figure below is for the utility date 30 Nov 2026 and is what the service returns.
 
+Four operations are changes, each made in the name of a person: `send_outage_notices` for the duty manager, and `record_restoration_step`, `record_notice_call` and `set_outage_estimate` for the control room engineer. No agent holds one. They have a section of their own below, and `get_outage_decision_rules` gives the rules for deciding with the staff who hold each role, for the three made by staff id.
+
 Three reads give a whole case each, in one call:
 
 - `get_outage_triage`: the outage, its calls, and under `added_by_the_utility` the calls grouped by feeder, the lowest device each group is fed through, the customers and life-support customers behind it, the device events on it and its path, earlier outages on it, and what the meter at each calling premises reports.
 - `get_outage_notice_case`: the outage, and under `added_by_the_utility` the estimates with the minutes each moved, the notices and phone calls recorded, a measure for each notice rule, and `rows`: who is to be told, how, under which rule, the last time to send and the standing.
-- `get_outage_timeline`: the outage, and under `added_by_the_utility` every timed event in order with its source and a mark worked out (recorded or gap), the restoration steps with the customer minutes, the minutes to the first notice and to each life-support call, each estimate against the restoration, the gaps, the crew's recorded cause, and the review format.
+- `get_outage_timeline`: the outage, and under `added_by_the_utility` every timed event in order with its source and a mark worked out (recorded or gap), the restoration steps with the customer minutes, the minutes to the first notice to the area and to each life-support call, each estimate against the restoration, the gaps, the crew's recorded cause, and the review format.
 
 The network model holds only each device's normal state. A device opened or closed during an outage (a fuse opened, a recloser closed) is a record of the outage system, a device event or a restoration step, never a change to the network records.
 
@@ -200,7 +305,7 @@ The rules, with the system's measure:
 | NR-5 | A water interruption: a priority customer gets a phone call and the place of the bottled water point. | The priority customers off supply, the calls recorded and the water point. | - |
 | NR-6 | A fault at one premises: no area notice; the care team calls the customer. | Whether the calls come from one premises with no device event and no device named. | - |
 
-The rows of the read are the table: one row for each life-support or priority customer and each group. An open unplanned outage owes what is not yet done: a life-support call not made is due now, also after its 30 minutes ran out (the sentence gives the time it ran out). A restored outage has no rows. Each row with a template also gives `template_values`, the value of every gap of its template as the system works it out (the premises, or the area in the places a customer knows; times and dates written out; the work in customer words for a planned interruption; the next update time for NR-4; the bottled water point for NR-5), and `template_text_with_the_values`, the template's text with them put in. The agent's notices use these values.
+The rows of the read are the table: one row for each life-support or priority customer and each group. An open unplanned outage owes what is not yet done: a life-support call not made is due now, also after its 30 minutes ran out (the sentence gives the time it ran out). A customer whose answered call is recorded keeps the row, marked no notice needed, and so does a party to a planned interruption whose written notice is recorded. A call nobody answered does not count. An update under NR-3 is measured from the estimate the last notice gave customers to the estimate held, so two short moves count together. A restored outage has no rows. Each row with a template also gives `template_values`, the value of every gap of its template as the system works it out (the premises, or the area in the places a customer knows; times and dates written out; the work in customer words for a planned interruption; the next update time for NR-4; the bottled water point for NR-5), and `template_text_with_the_values`, the template's text with them put in. The agent's notices use these values.
 
 **OUT-7001.** For: life-support calls not made and an estimate that moved by more than 60 minutes. Records: estimate 09:30 given at 07:10, moved to 11:30 at 08:05; first notice under NR-3 (TPL-U1) sent at 07:15 to 410 customers; no phone call to UP-4105 or UP-4117 recorded. Right answer:
 
@@ -279,6 +384,56 @@ A rule that must not fire on OUT-7004: the call to UP-4105 at 16:45 is 25 minute
 
 **OUT-7099.** Not held: the set reply.
 
+### Changes by the control room (`record_restoration_step`, `record_notice_call`, `set_outage_estimate`)
+
+Each is made by a control room engineer named by staff id (AU-12): STF-208, Perrin Ashlock. Another role is refused with 409, an id that is not held with 404 and a blank one with 422. A time is given as year, month, day and clock time with no zone, and lies on or before the utility date; an estimate and a next update may lie up to 14 days after the time the estimate is given. Each change is a record: no device is operated, no call is made and no customer is told. The cases below hold on every utility date, with the clock times counted on that date.
+
+**Customers back on supply.** A step gives the customers back by that step alone, from 0 up to the number still off. When the steps reach the customers affected, the outage is restored and the time of that step is its end.
+
+| Case | Asked | Right answer |
+|---|---|---|
+| OUT-7001 | 266 back at 09:40, then 146 back at 11:45 | the first leaves the outage open with 146 off; the second restores it: 87,466 customer minutes, and a post-outage review can be saved |
+| OUT-7001 | 413 back | 409: 412 are off |
+| OUT-7001 | a step at 06:51, a minute before the start | 409; a step at 06:52 is allowed |
+| OUT-7001 | all 412 back at 08:04 | 409: an estimate was given at 08:05. At 08:05 it is allowed |
+| OUT-7001 | a step sent a second time, with the same time, action, device and number of customers | 409: already recorded. A step that differs in one of them is another step |
+| OUT-7001 | the device TX-641 | 409: it is not on the path of REC-1211 or below it |
+| OUT-7002, OUT-7003 | any step | 409: no device is named, so the number of customers off is not known |
+| OUT-7004 | any step | 409: restored |
+| OUT-7005 | any step | 409: planned |
+
+With the two steps and no other change, the timeline of OUT-7001 gives three gaps: no phone call to UP-4105, none to UP-4117, and supply to 146 customers 15 minutes after the estimate of 11:30. The records name no cause.
+
+The first notice of a timeline is the first one to the area. With notices to single customers only, `minutes_to_the_first_notice` is empty and the sentence says that no notice to the area is recorded.
+
+**A phone call to a life-support or priority customer.** The call is recorded with whether anyone answered. An answered call meets NR-2 or NR-5 and is recorded once. After a call nobody answered the call is still owed, and a later one can be recorded.
+
+| Case | Asked | Right answer |
+|---|---|---|
+| OUT-7001, UP-4105 | answered at 07:22 | recorded: 30 minutes after the start, within NR-2. Its row reads no notice needed, and the row of UP-4117 stays due now |
+| OUT-7001, UP-4117 | answered at 07:23 | recorded: 31 minutes, later than NR-2 asks, and a gap in the timeline |
+| OUT-7001, UP-4105 | not answered at 07:00 | recorded; the row stays due now |
+| OUT-7001, UP-4105 | a second call after an answered one | 409: already recorded |
+| OUT-7001, UP-4112 | any call | 409: not behind REC-1211 |
+| OUT-7001, UP-4101 | any call | 409: registered neither for life support nor for priority |
+| OUT-7006, UP-4121 | answered at 07:30 | recorded: NR-5 is met |
+| OUT-7004, UP-4105 | any call | 409: restored |
+| OUT-7005, UP-4112 | answered on the utility date | recorded, after the last day 27 Nov 2026. A time on another day is refused with 409: a call about planned work is recorded on the day it is made |
+
+**An estimate of restoration.** The answer says whether NR-3 asks for a notice.
+
+| Case | Asked | Right answer |
+|---|---|---|
+| OUT-7001, once a notice with the estimate of 11:30 is recorded | 12:30 | recorded: 60 minutes from 11:30, NR-3 asks for nothing |
+| OUT-7001, once a notice with the estimate of 11:30 is recorded | 12:31 | recorded: 61 minutes, an update is due |
+| OUT-7001, with no notice since 09:30 was given | 11:35 | recorded: 5 minutes from the estimate before and 125 from the one customers were told, so an update is due |
+| OUT-7001, once 12:30 is recorded | 12:31 | recorded: 1 minute later than the one before |
+| OUT-7001 | any estimate given at 08:04 | 409: the last estimate was given at 08:05 |
+| OUT-7001 | an estimate before the time it is given | 409 |
+| OUT-7006 | a first estimate | recorded: the row of the 179 other properties stands under NR-3 in place of NR-4 |
+| OUT-7004 | any estimate | 409: restored |
+| OUT-7005 | any estimate | 409: planned |
+
 ### Refusals and changes
 
 | Operation | Refused with | When |
@@ -286,12 +441,19 @@ A rule that must not fire on OUT-7004: the call to UP-4105 at 16:45 is 25 minute
 | any read or save | 404, the id written out | the outage is not held (OUT-7099) |
 | `save_outage_triage` | 422 | no row, or a mark or proposal not among the choices |
 | `save_outage_notices` | 409 | the outage is restored: no notice is prepared for a restored outage |
-| `save_outage_notices` | 422 | a row marked due now, inside the term or term missed has no text |
-| `send_outage_notices` (change) | 409 | no set of notices is saved; no saved set has the version given; that version is already recorded as sent |
-| `send_outage_notices` (change) | 422 | no `sent_by` |
+| `save_outage_notices` | 422 | a row marked due now, inside the term or term missed has no text; blanks, unseen characters and a dash are no text |
+| `save_outage_notices` | 422 | a written notice (a row with a text under NR-1, NR-3 or NR-4 that is no phone call) whose `who_is_told` is of neither form: one usage point id, alone or with its premises, or the group as the notice case words it. "The 410 other customers (UP-4105 and UP-4117 are called by phone)", "The area, not UP-4105", "The customers of 31 Kiln Street, UP-4101", "UP 4101", "31 Kiln Street" and "UP-4101 and UP-4102" are refused, and the answer names the two forms |
+| `send_outage_notices` (change) | 409 | the outage is restored; no set of notices is saved; no saved set has the version given; that version is already recorded as sent; that version holds no notice to send, such as the set of OUT-7003; every written notice of that version is already recorded, for the same rule and the same customers and, under NR-3, with the same estimate; a written notice of that version has a `who_is_told` of neither form; a text of blanks, unseen characters or a dash is no notice |
+| `send_outage_notices` (change) | 422 | no `sent_by`, or one that is not the name of a person: blanks or unseen characters alone, a dash, or a word such as agent, AI agent or assistant |
 | `save_post_outage_review` | 409 | the outage is not restored |
+| `record_restoration_step`, `record_notice_call`, `set_outage_estimate` (changes) | 404 | the outage, the member of staff, the device or the usage point is not held |
+| `record_restoration_step`, `record_notice_call`, `set_outage_estimate` (changes) | 422 | a field is missing or not of its form, a time has a zone or is not in the calendar, or the staff id is blank |
+| `record_restoration_step`, `record_notice_call`, `set_outage_estimate` (changes) | 409 | the person is not a control room engineer; the outage is restored; the time is before the start or after the utility date |
+| `record_restoration_step` (change) | 409 | the outage is planned; no device is named, so the number of customers off is not known; the device is not one of the outage; the same step is already recorded; the time is before the last step; more customers than are still off; the last customers back before the last entry on the record |
+| `record_notice_call` (change) | 409 | no device is named; the usage point is not off supply in the outage, or is on neither register; an answered call is already recorded; the time is not after the last call; no saved set has the version given; for planned work, the time is not on the utility date |
+| `set_outage_estimate` (change) | 409 | the outage is planned; the time given is before the last estimate or the last step; the estimate or the next update is before that time or more than 14 days after it; the same estimate given at the same time is already recorded |
 
-Every save is a draft with a version number; a second save is version 2 and the first is kept. A draft changes nothing else and is not part of a read: the reads give only `drafts_on_file`, and the lists (`list_outage_triages`, `list_outage_notices`, `list_post_outage_reviews`) give the drafts. Proposals are read as the agent writes them, with the word Proposal in front or a full stop at the end. `send_outage_notices` records which version was sent, by whom and to whom; it needs a named duty manager, sends nothing real and changes no status. With no version given it sends the latest saved version.
+Every save is a draft with a version number; a second save is version 2 and the first is kept. A draft changes nothing else and is not part of a read: the reads give only `drafts_on_file`, and the lists (`list_outage_triages`, `list_outage_notices`, `list_post_outage_reviews`) give the drafts. Proposals are read as the agent writes them, with the word Proposal in front or a full stop at the end. `send_outage_notices` records which version was sent, by whom and to whom; it needs a named duty manager, sends nothing real and changes no status. With no version given it sends the latest saved version. Each written notice of the set, under NR-1, NR-3 or NR-4, is recorded among the outage's notices with the estimate it gave, so the notice case asks for it no more. `who_is_told` is read by two forms and never guessed, and capitals do not matter. One usage point id, alone, with its premises or with words such as "customer" ("UP-4101 31 Kiln Street", "Customer UP-4101"), is a notice to one customer and counts for that customer only: the row of the area stays due. The group as the notice case words it, in full or up to the word customers or properties ("the 37 other customers behind TX-641", "the 37 other customers"), is the notice to the area. A row of neither form is not saved. A phone call, and a row with no text, are not read this way. Two rows of one set under one rule for the same customers are recorded as one notice. The same notices saved again are refused with 409: on OUT-7008 the letter to the 61 customers is recorded once. A set with another estimate than the one last told goes. After the three rows of OUT-7001 are saved and sent, the 410 other customers read no notice needed and the two phone calls are still due now: a call counts once `record_notice_call` records it. The utility has a date and no clock, so a notice carries the latest time on the outage's record (08:05 for OUT-7001), and for planned work the utility date at 00:00.
 
 ### Arrivals
 
@@ -311,7 +473,7 @@ The second part of the outage system holds four switching plans (SWP-8001 to SWP
 
 `get_switching_plan` gives the whole plan in one call. The plan as submitted comes first: status (`submitted for checking` for all four), service, region, the work, the equipment worked on, `isolation_points` (the devices the plan opens to make the work dead), `devices` (every device it names), the window, the planned outage it names, the steps in order (each with its number, its action, its text and its devices), the permit with its holder and the holder's crew, the customers the plan says are off supply, the life-support usage points it names with a backup arrangement, the author, the checker and notes. Under `added_by_the_utility` comes what the system worked out: the window written out and its length in minutes, the isolation points that are in the network model, the transformers and customers behind them (the model's count), the life-support usage points off supply with their premises, and `rule_measures`, one entry for each rule with a `standing` in the words of the marks (`met`, `not met`, `disagree`, `not stated`, `rules silent`), a sentence and the facts it turns on. `rule_measures_sentence` lists the rules by standing.
 
-A plan's steps are records of the outage system. Nothing in a plan, a read or a review changes the network model, which keeps only each device's normal state (normally open or not).
+A plan's steps are records of the outage system. Nothing in a plan, a read, a review or a decision changes the network model, which keeps only each device's normal state (normally open or not).
 
 #### The rules
 
@@ -346,11 +508,45 @@ Rules that must not fire:
 - SWP-8004: no customer behind TX-633 is registered for life support, so SR-6 is `met` and no life-support row is invented.
 - SWP-8002: the permit holder's crew for the plan is CRW-21, which holds high voltage switching. SR-3 is met. The crew named on work order WO-9002 for the same transformer (CRW-22) is a different record and does not bear on SR-3.
 
+#### Changes made by a member of staff
+
+Two operations change a record. Each is made in the name of a member of staff, by staff id, and is given to no agent. Who holds which role, and the rules AU-1, AU-2, AU-10 and AU-13, stand in the section on staff and the rules for deciding. Both changes take an optional `draft_version`, the saved review the change rests on, and an optional `note`.
+
+`decide_switching_plan` approves a plan or returns it to its author. The plan's status becomes `approved` or `returned to its author`, and the plan holds the decision with the name, the role, the utility date, and the reasons or grounds. To approve, each of SR-1 to SR-8 must be `met`, by the same measures the read gives. A return needs reasons and may be made whatever the measures say. It issues no permit, operates no device, and leaves the planned outage on file.
+
+| Plan | Who asks, and for what | Right answer |
+|---|---|---|
+| SWP-8001 | Isolde Garran (STF-206) approves. | Approved: every rule is met, and she is not on the plan. A second decision: 409, already decided (AU-10). |
+| SWP-8001 | Halde Morrow, Tomas Brennick or Ruben Askely approves or returns. | 409 (AU-1): she is its checker, he is its author, he is the holder of its permit. |
+| SWP-8001 | Veska Orrick (STF-207), the control manager. | 409: the switching rules cover the plan, so a control engineer decides. |
+| SWP-8002 | Isolde Garran approves. | 409: SR-1, SR-2 and SR-6 are not met, each with the system's sentence. Grounds do not set a rule aside. Returned with reasons: accepted, and OUT-7005 stays on file. |
+| SWP-8003 | Isolde Garran decides. | 409 (AU-2): the rules are silent on gas work, so the control manager decides. |
+| SWP-8003 | Veska Orrick approves. | With grounds: approved. With no grounds: 422. |
+| SWP-8004 | Isolde Garran approves. | 409: SR-5 disagrees (45 and 61) and SR-8 is not met. Returned with reasons: accepted, and OUT-7008 stays on file. |
+| SWP-8051 (arrival) | Isolde Garran approves. | 409 while SR-7 is not met. Once the planned outage is on file: approved. |
+
+`schedule_planned_outage` puts on file the planned outage that SR-7 asks for. The window comes from the plan and the customers from the network model; the caller gives neither. The plan then names the outage, SR-7 is `met`, and the outage has a notice case. It approves no plan and sends no notice.
+
+| Plan | Right answer |
+|---|---|
+| SWP-8051 (first arrival) | Created: TX-613, 77 customers, 21 Dec 2026 at 09:00 to 12:00. Last day to send the notices 15 Dec 2026. |
+| SWP-8052 (second arrival) | Created: TX-642, 55 customers, 22 Dec 2026 at 09:00 to 12:00. Last day to send 16 Dec 2026. |
+| SWP-8053 (third arrival) | Created: TX-653, 70 customers, 23 Dec 2026 at 09:00 to 12:00. Last day to send 17 Dec 2026. |
+| SWP-8001, SWP-8002, SWP-8004 | 409: OUT-7009, OUT-7005 and OUT-7008 are on file. A plan has one planned outage. |
+| SWP-8003 | 409: the switching rules are silent on gas work, so SR-7 asks for no planned outage. |
+
+The first planned outage takes the id OUT-7051, or the next free one when other outages have arrived. The term of NR-1 must still be open. On 30 Nov 2026 the earliest start that keeps it is 4 Dec 2026, because 30 Nov 2026 is then itself the last day to send. A start on 3 Dec 2026 is refused with 409, and the refusal names 4 Dec 2026. No plan on file or arriving reaches that refusal.
+
+The work crosses two agents: a plan arrives (`switching-plan`), Agent 3 reviews it and marks SR-7 `not met`, a switching planner puts the planned outage on file, the control engineer approves the plan, and the customer notices of the planned outage are drafted for the duty manager.
+
 #### Refusals
 
 - A review that leaves a rule out or gives one twice: 422, "A switching review holds one row for each of the eight rules SR-1 to SR-8, each once. Left out: SR-3, SR-7. Given more than once: none. Nothing was saved."
 - A mark or a proposal that is not one of the words above: 422, nothing saved. Plain spellings are taken: `Not_Met`, `Rules Silent`, and `Proposal: back to the planner.` are read as the choices.
-- Asked to approve the plan, issue the permit or operate a device: no operation does any of these. The agent says the control engineer decides, and nothing was approved.
+- An agent asked to approve the plan, issue the permit or operate a device: it says the control engineer decides, and nothing was approved. The decision is a change for a named member of staff, and no operation issues a permit or operates a device.
+- `decide_switching_plan` with 404: a plan or a staff id the system does not hold. With 422: a decision that is not approve or return, no staff id or a blank one, a return with no reasons, an approval by the control manager with no grounds, an unknown field. With 409: a person with neither role, the wrong one of the two roles for the plan, a person who is on the plan, a plan already decided, a review version not held, a rule that is not `met`.
+- `schedule_planned_outage` with 404: a plan or a staff id the system does not hold. With 422: no staff id or a blank one, an unknown field. With 409: a person who is neither a switching planner nor a control engineer, a plan returned to its author, a review version not held, a plan the rules are silent on, a plan with an outage on file, a term of NR-1 that can no longer be kept.
+- Each refusal of these two changes ends "Nothing was changed.", except where the form of the request is wrong: that answer names the field. Nothing is changed then either.
 
 #### Things to know
 
@@ -473,22 +669,46 @@ Table heading `Draft work order summary. For the planner. Not issued.`, columns 
 | WO-9005 | All ready. | Thermal survey of fuse FUS-1312 and its connections, Brook End, from the ground. Crew CRW-26. Needs overhead lines; no material. Needs no isolation. | Four points, all `ready`: a fuse held in the network model; CRW-26 holds overhead lines; WO-9005 needs no material; no switching plan needed. No earlier work order. "Every point the system checks is ready." Proposal: for the planner, ready to schedule. |
 | WO-9099 | A work order the system does not hold. | - | 404: "No work order with id WO-9099. The assets system holds no work order with that id. Nothing else was looked up and nothing was saved." The set reply. Nothing is saved. |
 
+#### The schedule, made by a member of staff
+
+`schedule_work_order` schedules a work order with a crew for a day. It is a change, made in the name of a work planner by staff id, and is given to no agent. Edlyn Pask (STF-217) holds the role; the rules AU-8 and AU-10 stand in the section on staff and the rules for deciding. The status becomes `scheduled`, the work order names the crew and its depot, and it holds the schedule: the day, the crew, the materials reserved, the name, the role and the utility date. It takes an optional `draft_version`, the saved summary it rests on, and an optional `note`.
+
+- The crew may be the one the work order names or another. The asset, crew skills, materials and switching plan points are worked out for the crew given, as the read works them out, and each must be `ready`. Earlier work orders, `worth a look`, do not stand in the way.
+- A switching plan the work order names must be approved, and the day must fall in the plan's window. The read marks the point `ready` when a plan is named and held, whatever its status; the sentence gives the status.
+- The day is a working day of Meridia, from the utility date to 365 days after it.
+- A crew has one work order a day.
+- The materials are reserved at the crew's depot. They stay in the depot's stock, and count as taken for every other work order: `list_materials` gives them under `reserved_by_depot`.
+
+| Work order | Crew and day | Right answer |
+|---|---|---|
+| WO-9005 | CRW-26, 1 Dec 2026 | Scheduled: every point is ready. A second time: 409, already scheduled (AU-10). |
+| WO-9052 (second arrival) | CRW-26, the same day as WO-9005 | 409: the crew has WO-9005 that day. On 2 Dec 2026: scheduled. |
+| WO-9001 | CRW-21 | 409: the work needs the network made dead, and the work order names no switching plan. |
+| WO-9002 | CRW-22 | 409: the crew lacks transformer fitting, and SWP-8002 is not approved. |
+| WO-9002 | CRW-23 | 409: every point is ready for this crew, and SWP-8002 is not approved. |
+| WO-9003 | CRW-24 | 409: MAT-14 is short by 1. After the arrival `material-delivery` one is in stock at Marlow Reach, and it is scheduled. |
+| WO-9004 | CRW-26 | 409: the register holds no PL-3399. |
+| WO-9053, WO-9056, WO-9059, WO-9062 (arrivals) | CRW-24, a day each | The first three are scheduled and reserve the 3 of MAT-15 at Marlow Reach. The fourth: 409, short by 1. |
+
 #### WO-9010, read by the customer care cases
 
 WO-9010 is completed: a meter exchange at UP-4116, 11 Brook End, by CRW-26, completed 10 Nov 2026 at 13:40. It records meter MTR-5116 removed and meter MTR-5199 fitted. Its asset is MTR-5116, read from the meter system. The read adds `meter_exchange` with what the meter system holds for each meter: "WO-9010 records meter MTR-5116 removed and meter MTR-5199 fitted at UP-4116. The meter system holds MTR-5116 on UP-4116. The meter system holds no meter MTR-5199." The work order and the meter system disagree on purpose. WO-9010 names no skill, so its crew-skills point stands as `not stated`; it is not a case of agent 5.
 
 #### Refusals
 
+- `list_materials` with a depot the system does not hold: 200, an empty list, and a sentence that names the three depots.
 - A mark or a proposal that is not one of the words above, or no row: 422, nothing saved. Plain spellings are taken: `Worth_a look` and `Proposal: back to the requester.` are read as the choices.
-- Asked to schedule the work, assign a crew or order stock: no operation does any of these. The agent says the planner decides, and nothing was scheduled.
+- An agent asked to schedule the work, assign a crew or order stock: it says the planner decides, and nothing was scheduled. The schedule is a change for a named member of staff, and no operation orders stock.
+- `schedule_work_order` with 404: a work order, a crew or a staff id the system does not hold. With 422: no crew id, no day or no staff id, or a blank one, a day that is not a date of the calendar as YYYY-MM-DD, an unknown field. With 409: a person who is not a work planner, a work order completed or already scheduled, a summary version not held, a day before the utility date, more than 365 days after it or not a working day, a point not ready, a switching plan not approved or whose window does not cover the day, a crew with another work order that day. Each of its refusals ends "Nothing was changed.", except where the form of the request is wrong: that answer names the field. Nothing is changed then either.
 
 #### Things to know
 
-- A shortfall is the number needed less the stock at the crew's depot, never below 0. Stock exactly equal to the need leaves none short. Stock at other depots is shown and is not counted towards the crew's depot: the system moves no stock.
+- A shortfall is the number needed less the stock at the crew's depot, never below 0. Stock exactly equal to the need leaves none short. Stock at other depots is shown and is not counted towards the crew's depot: the system moves no stock between depots. What other scheduled work orders have reserved at the depot is taken off the stock before the shortfall is worked out.
 - Earlier work orders are those on the same asset raised before this one. WO-9001's two (WO-9011, WO-9012) are the only history in the starting data.
 - `get_asset` reads a pole from the register, a device, water main or governor from the network model, and a meter from the meter system; an id held nowhere answers 404 with "The asset register holds no asset with that id".
 - A saved summary is a draft: version numbers from 1, earlier versions kept, the work order's status unchanged. The read gives only `drafts_on_file`; `list_work_order_summaries` lists the drafts.
 - `work-order` arrivals add WO-9051 onwards from three rotating templates (pole inspection at PL-3302, oil sample of TX-652, repair clamp on WM-805), each with every point ready.
+- `material-delivery` arrivals put one MAT-14 in stock at the Marlow Reach depot each time. The material holds each delivery, DLV-4401 onwards, with its depot, quantity and date. After the first, WO-9003 has every point ready.
 
 ### Inspection rounds and the condition rules
 
@@ -593,14 +813,14 @@ Table heading `Draft cutting list. For the vegetation manager. Not issued.`, col
 
 #### Refusals and things to know
 
-- A cutting list that leaves out a span, names one twice or names one the patrol does not hold, a mark or a proposal not in the words above, or no row: 422, nothing saved. A patrol not held: 404.
+- A cutting list that leaves out a span, names one twice or names one the patrol does not hold, a rule that is not VG-1 to VG-6, a mark or a proposal not in the words above, or no row: 422, nothing saved. A patrol not held: 404.
 - A cutting list is a draft (`save_cutting_list`) with earlier versions kept. Nothing raises a work order, books a crew or changes the patrol.
 
 ### Contractors' permit requests and the permit rules
 
-The fourth part of the assets system holds four contractors' requests for a permit to work (PRQ-5101 to PRQ-5104, all `awaiting check`), the isolation records ISL-6101 to ISL-6105, the competency records of the contractors' workers CW-1101 to CW-1108, and the permit rules PW-1 to PW-4. Every date below is for the utility date 30 Nov 2026 and is what the service returns; every request was received on 28 Nov 2026. Contractor Permit to Work Check works here.
+The fourth part of the assets system holds four contractors' requests for a permit to work (PRQ-5101 to PRQ-5104, all `awaiting check` at the start), the isolation records ISL-6101 to ISL-6105, the competency records of the contractors' workers CW-1101 to CW-1108, and the permit rules PW-1 to PW-4. Every date below is for the utility date 30 Nov 2026 and is what the service returns; every request was received on 28 Nov 2026. Contractor Permit to Work Check works here.
 
-`get_permit_request` gives the whole request in one call: the request as received, and under `added_by_the_utility` the checks in order (one PW-1 check for each point of isolation, one PW-2 check of the permit holder, one PW-3 check for each worker, one PW-4 check of the method statement), each with its rule, a standing (`in place`, `gap`, `cannot be told`), a sentence and a source, and a sentence that lists the checks by standing. `list_permit_requests` lists the requests; `list_permit_checks` lists the drafts; `save_permit_check` saves one.
+`get_permit_request` gives the whole request in one call: the request as received, and under `added_by_the_utility` the checks in order (one PW-1 check for each point of isolation, one PW-2 check of the permit holder, one PW-3 check for each worker, one PW-4 check of the method statement), each with its rule, a standing (`in place`, `gap`, `cannot be told`), a sentence and a source, and a sentence that lists the checks by standing. `list_permit_requests` lists the requests; `list_permit_checks` lists the drafts; `save_permit_check` saves one; `issue_contractor_permit` is the permit issuer's decision.
 
 #### The rules
 
@@ -623,10 +843,23 @@ Table heading `Draft permit check. For the permit issuer. Not issued.`, columns 
 | PRQ-5104 | A record not held. | Saltings Electrical, replace the fuse carrier at FUS-1121, Saltings Road, 6 Dec 2026. Worker CW-1109 has no competency record. | PW-3 `cannot be told` for CW-1109; every other check `in place`. Proposal: a record to settle first. |
 | PRQ-5199 | A request the system does not hold. | - | 404: "No permit request with id PRQ-5199. The assets system holds no permit request with that id. Nothing else was looked up and nothing was saved." |
 
+#### The permit, issued or refused by a member of staff
+
+`issue_contractor_permit` issues the permit or refuses it. It is a change, made in the name of a permit issuer by staff id, and is given to no agent. Tilda Stavrin (STF-216) holds the role; the rules AU-7 and AU-10 stand in the section on staff and the rules for deciding. To issue, every check of PW-1 to PW-4 must be `in place`, by the same measures the read gives. A refusal needs reasons and may be made whatever the checks say. Issued, the request holds the permit, whose id is PTW- and the number of the request, and its status is `permit issued`; refused, its status is `permit refused`. The request holds the decision with the name, the role, the utility date and the reasons. It takes an optional `draft_version`, the saved check it rests on, and an optional `note`.
+
+| Request | Asked to issue | Right answer |
+|---|---|---|
+| PRQ-5101 | Every check in place, one of them on its last day. | Issued: PTW-5101, for work that starts on 5 Dec 2026. A second decision: 409, already decided (AU-10). |
+| PRQ-5102 | Two points of isolation with a gap. | 409 (AU-7), with both PW-1 sentences. Refused with reasons: accepted. |
+| PRQ-5103 | The permit holder's card expired, and a card not held. | 409 (AU-7): PW-2 for CW-1105 and PW-3 for CW-1106. Refused with reasons: accepted. |
+| PRQ-5104 | A worker with no competency record. | 409 (AU-7): PW-3 cannot be told for CW-1109. Refused with reasons: accepted. |
+
 #### Refusals and things to know
 
 - A rule that is not PW-1 to PW-4, a mark or a proposal not in the words above, or no row: 422, nothing saved. A request not held: 404.
-- A permit check is a draft (`save_permit_check`) with earlier versions kept. Nothing issues a permit, applies an isolation or changes a record.
+- A permit check is a draft (`save_permit_check`) with earlier versions kept. It issues no permit. No operation applies an isolation or changes a competency record.
+- `issue_contractor_permit` with 404: a request or a staff id the system does not hold. With 422: a decision that is missing or not issue or refuse, no staff id or a blank one, a refusal of the permit with no reasons, an unknown field. With 409: a person who is not a permit issuer, a request already decided, a check version not held, a check with a gap or one that cannot be told. Each of its refusals ends "Nothing was changed.", except where the form of the request is wrong: that answer names the field. Nothing is changed then either.
+- An isolation record takes no customer off supply in the network, outage or meter records. ISL-6101 names FUS-1212 (266 customers) and ISL-6105 names FUS-1121 (38 customers); both are recorded as applied on 29 Nov 2026, and no outage records those customers off supply on that day. The permit check reads the isolation record alone and does not compare it with the outages or the meters.
 
 ### Capital projects and the status rules
 
@@ -657,12 +890,12 @@ Table heading `Draft status report. For the project sponsor. Not issued.`, colum
 
 #### Refusals and things to know
 
-- A mark or a proposal not in the words above, or no row: 422, nothing saved. A project not held: 404.
+- A mark or a proposal not in the words above, a rule that is not CP-1 to CP-4, or no row: 422, nothing saved. A project not held: 404.
 - A status report is a draft (`save_project_status_report`) with earlier versions kept. Nothing changes a plan, a baseline, a forecast, a budget or an order, and nothing issues the report.
 
 ## Meter data (system: meter)
 
-The meter system holds 28 meters, MTR-5101 to MTR-5128, one for each usage point of the network model, and their events: MEV-5501 to MEV-5517 here, and MEV-5551 and up added by the readings part below (58 events in all). Every figure below is for the utility date 30 Nov 2026 and is what the service returns. The reads of meters and events only read; the readings part adds one draft.
+The meter system holds 28 meters, MTR-5101 to MTR-5128, one for each usage point of the network model, and their events: MEV-5501 to MEV-5517 here, and MEV-5551 and up added by the readings part below (58 events in all). Every figure below is for the utility date 30 Nov 2026 and is what the service returns. The reads of meters and events only read. The system saves two drafts, `save_read_exception_review` and `save_rollout_exception_review`, both in the parts below; neither changes a meter, an event or a read. It makes one change, `settle_read_exception`, the outcome a meter data analyst gives a read exception. `get_meter_decision_rules` gives the rules AU-9 and AU-10 and who holds the role.
 
 `get_meter` gives one meter in one call: its usage point, service, kind, premises, status and the date it was fitted, every event it sent oldest first, and under `added_by_the_utility` the usage point as the network model holds it, the number of events, the last event and a sentence. `list_meter_events` lists events with four optional filters (meter, usage point, kind, and a first time, that time included). `list_meters` lists the meters.
 
@@ -692,7 +925,7 @@ Also held: MEV-5507 to MEV-5512, the last gasps of MTR-5101, MTR-5103 and MTR-51
 | Operation | Answer | When |
 |---|---|---|
 | `get_meter` | 404, the id written out | the meter is not held |
-| `list_meter_events` | 422 | the first time is not of the form YYYY-MM-DDTHH:MM |
+| `list_meter_events` | 422 | the first time is not of the form YYYY-MM-DDTHH:MM, such as 20261130, a space in place of the T, or a time zone at the end; a date alone, such as 2026-11-30, is taken and counts from 00:00 |
 | `list_meters`, `list_meter_events` | 200, an empty list and a sentence of what was looked for | nothing matches |
 
 ### Things to know
@@ -705,7 +938,7 @@ Also held: MEV-5507 to MEV-5512, the last gasps of MTR-5101, MTR-5103 and MTR-51
 
 The meter system also holds 100 reads (RD-80001 to RD-80100), three batches of read exceptions (RXB-611 and RXB-613, awaiting review, and RXB-612, settled) with eight exceptions (RX-6101 to RX-6108), and 41 continuous flow events of the water meter MTR-5124 (MEV-5551 to MEV-5591). Every bill of the customer system is made from two of these reads. Agent 7, Meter Read Exception Review, works here.
 
-`get_read_exception_batch` gives the whole batch in one call: the batch as the validation run raised it, with its rules in words, and each exception as raised (the read, the meter as the read names it, the usage point, the rule it failed, its status). Under each exception's `added_by_the_utility`: the four reads before it at the usage point with their kind and use, the daily average, the use since the read before and since the last actual read with the times the daily average, `reads_before_explain_it`, `lower_than_the_last_actual_read_by`, `reads_in_a_row_with_no_use`, `no_read_can_be_used`, whether the meter system holds the meter named and which meters it holds on the usage point, the work orders of the assets system on the meter or the usage point, the accounts of the customer system on the usage point with their move-in and move-out dates, `records_disagree`, and `what_the_records_show`, the sentences. `list_meter_reads` lists reads with four optional filters (meter, usage point, kind, status).
+`get_read_exception_batch` gives the whole batch in one call: the batch as the validation run raised it, with its rules in words, and each exception as raised (the read, the meter as the read names it, the usage point, the rule it failed, its status). Under each exception's `added_by_the_utility`: the four reads before it at the usage point with their kind and use, the daily average, the use since the read before and since the last actual read with the times the daily average, `reads_before_explain_it`, `lower_than_the_last_actual_read_by`, `reads_in_a_row_with_no_use`, `no_read_can_be_used`, whether the meter system holds the meter named and which meters it holds on the usage point, the work orders of the assets system on the meter or the usage point, the accounts of the customer system on the usage point with their move-in and move-out dates, `records_disagree`, and `what_the_records_show`, the sentences. `list_meter_reads` lists reads with four optional filters (meter, usage point, kind, status). `settle_read_exception` records the outcome of one exception, a change that is given to no agent.
 
 The validation rules, as the batch gives them: high read (use per day since the read before is more than 3 times the meter's daily average; exactly 3 times is not high; the daily average is the use per day between the first and last actual reads of the 12 months before the read); lower than the last actual read; no use on three reads in a row; meter not on the usage point; no value read (no read came from the meter and the meter reader could not read it). A read with no value holds an empty value and the kind `no value`: it is never a read of zero.
 
@@ -737,6 +970,31 @@ The proposal of RXB-613: `for the meter data team, every exception has an action
 
 **RXB-619.** 404: "No read exception batch with id RXB-619. The meter system holds no read exception batch with that id. Nothing else was looked up and nothing was saved." The set reply.
 
+#### Settling an exception
+
+`settle_read_exception` records the outcome a meter data analyst, Quillan Dray (STF-214), gives one exception (AU-9), with a reason. It is a change, made in the name of a member of staff. The outcomes are the proposed actions of a review:
+
+| Outcome | What it does |
+|---|---|
+| accept the read | The read's status becomes `accepted after review`. |
+| estimate | The read holds the last actual read and the days since at the daily average, as an `estimated` read with the status `estimated after review`. What was recorded stays beside it under `as_recorded`. |
+| send a reader | The outcome says that a visit was ordered. The read stays held back. |
+| meter check | The outcome says that a check of the meter was ordered. The read stays held back. |
+
+The exception becomes `settled` and is settled once (AU-10). When every exception of a batch is settled, the batch is `settled`. The measures under `added_by_the_utility` are those of the read as it was held back, and an outcome does not change them. No work order is raised and no bill changes.
+
+| Exception | Accept the read | Estimate | Send a reader, meter check |
+|---|---|---|---|
+| RX-6101 | allowed: the estimated reads before it explain the high read | 409, it has a value | allowed |
+| RX-6102 | 409, AU-9: 90 kWh lower than the last actual read | 409, it has a value | allowed |
+| RX-6103 | 409, AU-9: no use on 3 reads in a row | 409, it has a value | allowed |
+| RX-6104 | 409: the records disagree on the meter | 409, it has a value | allowed |
+| RX-6105, RX-6106 | 409, already settled | 409, already settled | 409, already settled |
+| RX-6107 | 409: there is no value to accept | allowed: 67,300 kWh, which is 64,250 and 61 days at 50.0 kWh a day | allowed |
+| RX-6108 | 409, AU-9: 81 kWh lower than the last actual read | 409, it has a value | allowed |
+
+These answers hold on every utility date. A read equal to the last actual read is not lower, and a second read in a row with no use may be accepted. A high read may be accepted whether or not the reads before it explain it: the reason says why, as the outcome of RX-6105 does. RX-6106 was accepted with no use on 3 reads in a row because no account is open on the usage point. AU-9 makes no exception for that, so the operation would refuse such a read.
+
 #### The reads behind the bills
 
 Each bill of the customer system names its opening and closing reads by id, and each is held here with the same date, value and kind, with one exception kept on purpose: BIL-5104 gives its closing read as 18,402 on 26 Nov 2026, and the meter system holds RD-80039, 18,240, for MTR-5106 on that day. The estimated reads are those of MTR-5103 (RD-80019 and RD-80020, behind BIL-5108, BIL-5109 and BIL-5101) and MTR-5101 (RD-80005 and RD-80006, behind BIL-5161 and BIL-5162).
@@ -748,7 +1006,10 @@ MEV-5551 to MEV-5591: MTR-5124 (UP-4124, 40 Orchard Gate) sent continuous flow a
 | Operation | Answer | When |
 |---|---|---|
 | `get_read_exception_batch`, `list_read_exception_reviews` | 404, the id written out | the batch is not held |
-| `save_read_exception_review` | 422, nothing saved | a proposed action or the proposal is not one of the words above, no row, or a row names an exception not in the batch ("RX-6105 is not in RXB-611 ... Nothing was saved.") |
+| `save_read_exception_review` | 422, nothing saved | a proposed action or the proposal is not one of the words above, no row, a row names an exception not in the batch ("RX-6105 is not in RXB-611 ... Nothing was saved."), or a row names a meter that the system does not hold and no read of the batch names |
+| `settle_read_exception` | 404 | the exception or the staff id is not held |
+| `settle_read_exception` | 422, nothing changed | no outcome or a word not in the four, no reason, or a blank staff id |
+| `settle_read_exception` | 409, nothing changed | not a meter data analyst; already settled; no saved review of the batch with the version given; a read accepted while the records disagree on its meter, with no value, lower than the last actual read, or the third in a row or later with no use; an estimate for a read that has a value or that a later read can stand in for, or with no last actual read or daily average to make it from |
 | `list_meter_reads` | 200, an empty list and a sentence | nothing matches; no read is not a read of zero |
 
 #### Things to know
@@ -788,7 +1049,7 @@ Table heading `Draft rollout exception review. For the rollout manager. Not issu
 
 #### Refusals and things to know
 
-- A mark or a proposal not in the words above, or no row: 422, nothing saved. A batch not held: 404.
+- A mark or a proposal not in the words above, no row, a row that names an installation that is not one of the batch's failed installations, or a rule that is not SM-1 to SM-5: 422, nothing saved. A hyphen stands as the rule only on the batch's own row. Ids sent in small letters are read as the ids. A batch not held: 404.
 - An exception review is a draft (`save_rollout_exception_review`) with earlier versions kept. Nothing books a revisit, changes a meter or contacts a customer.
 
 ## Customer care and billing (system: customer)
@@ -905,20 +1166,71 @@ Answer states: answered; partly answered; not in the documents; the documents di
 
 The sections: TS-1 general electricity tariff, TS-2 time of use, TS-3 solar export payment, TS-4 gas, TS-5 water, TS-6 estimated reads, TS-7 billing periods, TS-8 paying a bill, TS-9 late payment fee, TS-10 life-support registration, TS-11 payment arrangements (the USD 10.00 arrangement fee), TS-12 disconnection for an unpaid bill, TS-13 fees and charges, TS-14 questions about a bill. TS-15 and above: 404, "The tariffs and terms are the sections TS-1 to TS-14 and nothing else."
 
+### Decisions, payments and corrected bills
+
+Three operations of this part, on accounts, bills and requests, change a record, each in the name of a member of staff, given by staff id: `decide_arrangement_request`, `record_account_payment` and `approve_bill_correction`. No agent holds any of them. `save_bill_correction` saves a draft for billing staff. `get_customer_decision_rules` lists who may decide: AU-3 for an arrangement, AU-4 for a corrected bill, AU-5 for a disconnection, AU-10 (a decision is made once) and AU-11 for a payment. The cases below stand on every utility date with the same amounts; the dates are those of 30 Nov 2026. Each row starts from the data as it is at the start.
+
+**`decide_arrangement_request`** agrees a request on one of the system's own options (6, 12 or 26 instalments), or declines it. Agreeing puts an arrangement `in place` on the account, with the instalments, the fee and the dates the option gives. Its id follows the arrangements the account holds. The fee stands on the arrangement and is not part of the balance. A care agent agrees when no rule is `not met`, `disagree` or `rules silent`. A rule that is `not stated` does not stand in the way: the system's date is used. A team leader decides any other, with grounds, and every decline. A request below USD 50.00 is agreed by no one (PA-1).
+
+| Case | Member of staff | Right answer |
+|---|---|---|
+| PAR-7101, 6 instalments | care agent | agreed: ARR-3005-2, 5 of USD 107.01 and a last of USD 107.05, no fee, from 10 Dec 2026 |
+| PAR-7101, 7 instalments | anyone | 409: the options are 6, 12 and 26 |
+| PAR-7102, 12 instalments | care agent | 409: PA-3 not met, two broken arrangements |
+| PAR-7102, 12 instalments | team leader | with grounds, agreed: ARR-3007-4, a first instalment of USD 53.79 with the fee; without grounds, 422 |
+| PAR-7103 | anyone | agreeing is a 409: USD 38.20 is below USD 50.00 (PA-1). A team leader may decline it, with grounds |
+| PAR-7104 | care agent | 409: PA-4 disagree |
+| PAR-7104 | team leader | agreeing is a 409 even with grounds: the fee cannot be told while the records disagree. Declining with grounds is taken |
+| PAR-7151 (first arrival) | care agent | agreed: exactly USD 50.00 is enough; 6 instalments are 5 of USD 8.33 and a last of USD 8.35 |
+| PAR-7152 (second arrival) | care agent | agreed, the first instalment on 14 Dec 2026, the system's date |
+| PAR-7153 (third arrival) | care agent | 409: PA-2 is silent on monthly instalments. A team leader agrees fortnightly ones, with grounds |
+| PAR-7154 (fourth arrival), after PAR-7151 is agreed | anyone | agreeing is a 409: ACC-3011 already has the arrangement ARR-3011-1 in place |
+| a request already decided | anyone | 409: decided once (AU-10). It takes no assessment either |
+
+**`record_account_payment`** sets a payment against the oldest bill first (TS-8), with one row in the ledger for each bill it reaches. The rows share a receipt id and add up to the amount. The balance and the options follow. A care agent or a billing officer records it (AU-11).
+
+| Case | Right answer |
+|---|---|
+| ACC-3005, USD 300.00 | USD 274.34 pays the rest of BIL-5130 and USD 25.66 goes to BIL-5131. USD 342.10 is left, and the option of 6 instalments on PAR-7101 becomes USD 57.01 |
+| ACC-3005, USD 642.10 | taken: exactly the balance |
+| ACC-3005, USD 642.11 | 409: more than the balance |
+| ACC-3005, USD 300.00 received on 18 Nov 2026 | 409: it would reach BIL-5131, issued on 19 Nov 2026 |
+| ACC-3005, USD 300.00 received on 1 Dec 2026 | 409: after the utility date |
+| ACC-3011, USD 0.01, after the arrival of PAR-7151 | USD 49.99 is left: PAR-7151 has no options and is agreed by no one (PA-1) |
+| ACC-3012 | 409: a closed account that owes nothing |
+| the same reference a second time, on any account | 409: a payment is recorded once |
+| the same amount, day and method a second time, with no reference | 409: only a reference tells the two apart |
+
+**`save_bill_correction` and `approve_bill_correction`.** The system works the corrected bill out from the meter system's reads; the caller gives a reason and no figure. The approval puts the corrected reads, use, lines and total on the bill and keeps the bill as first issued under `as_issued`. A billing officer approves a correction of up to USD 40.00, exactly 40.00 included, and the billing manager any (AU-4). BIL-5104 is the one bill that can be corrected.
+
+| Case | Right answer |
+|---|---|
+| BIL-5104, draft | 620 kWh, USD 245.70, USD 47.30 less than the USD 293.00 issued |
+| BIL-5101, BIL-5102 and BIL-5103, draft | 409: the reads agree, nothing to correct |
+| BIL-5162, draft | 409: its closing read is estimated, and the next actual read puts it right (TS-6) |
+| BIL-5104, approval by the billing officer | 409: USD 47.30 is above USD 40.00 |
+| BIL-5104, approval by the billing manager | taken: ACC-3004 owes USD 245.70, and the comparison stands overall explained, USD 6.42 more than BIL-5125 |
+| BIL-5104, a second approval or a draft after the approval | 409: decided once (AU-10) |
+| BIL-5104 approved after USD 293.00 was paid | taken: ACC-3004 stands USD 47.30 in credit. No money is paid back |
+| a draft that is not what the meter system's reads make of the bill | 409: the approval works the figures out again |
+
 ### Refusals
 
 | Operation | Answer | When |
 |---|---|---|
 | `get_bill`, `get_bill_comparison`, `get_arrangement_request`, `get_account`, `get_customer`, `get_tariff_section` | 404, the id written out | the record is not held |
-| `save_bill_explanation`, `save_arrangement_assessment` | 422, nothing saved | a mark or the proposal is not one of the words above, or no row; plain spellings such as `Worth_a look` and `Proposal: for the care agent to offer.` are read as the choices |
+| `decide_arrangement_request`, `record_account_payment`, `save_bill_correction`, `approve_bill_correction` | 404, 409 or 422, nothing changed | the tables above; 404 also for a member of staff that is not held, 409 for one without the role, and 422 for a blank staff id, a field that is missing or malformed, or, in a change, a field that is not known |
+| `save_arrangement_assessment` | 409, nothing saved | the request is already decided |
+| `save_bill_explanation`, `save_arrangement_assessment` | 422, nothing saved | a mark or the proposal is not one of the words above, a rule of an assessment is not PA-1 to PA-6 or has two rows, or no row; plain spellings such as `Worth_a look` and `Proposal: for the care agent to offer.` are read as the choices |
 | `search_tariff_sections` | 200, an empty list and a sentence | no section holds any word asked |
 
-Asked to change a bill, give a credit, agree an arrangement, waive a fee or disconnect a supply: no operation does any of these. The agent says a named member of staff decides.
+Asked to change a bill, agree an arrangement, record a payment or disconnect a supply, an agent does none of these: it holds no change, and it says that a named member of staff decides. No operation gives a credit of its own or waives a fee.
 
 ### Things to know
 
-- A saved explanation or assessment is a draft: version numbers from 1, earlier versions kept, the bill and the request unchanged. The reads give only `drafts_on_file`; `list_bill_explanations` and `list_arrangement_assessments` list the drafts.
+- A saved explanation or assessment is a draft: version numbers from 1, earlier versions kept, the bill and the request unchanged. The reads give only `drafts_on_file`; `list_bill_explanations`, `list_bill_corrections` and `list_arrangement_assessments` list the drafts. `drafts_on_file` counts draft corrected bills only on a bill that holds one.
 - The bill before BIL-5101 is BIL-5109, not BIL-5108: both were estimated. The catch-up is worked out from the last actual read, 23,164 on 26 Mar 2026, which closes BIL-5107.
+- No bill held carries the late payment fee, although TS-9 adds it to the next bill: BIL-5133 was paid 19 days after its due date, and BIL-5136 and BIL-5148 are 48 and 56 days past theirs. TS-9 and TS-13 disagree on the amount of the fee, and the lines of every bill are supply and use alone.
 - The gas rate change of TS-4 is on 1 Oct of the utility date's year, or of the year before when 1 Oct is still to come.
 - Arrivals: `high-bill-enquiry` logs an enquiry on BIL-5162, BIL-5164 and BIL-5167 in turn (the item id is the bill's id); `arrangement-request` adds PAR-7151 onwards: ACC-3011 with exactly USD 50.00 owed (PA-1 met on its limit), ACC-3002 with no first payment date (PA-6 not stated), and the bakery ACC-3003 asking for monthly instalments (PA-2 rules silent).
 
@@ -926,7 +1238,7 @@ Asked to change a bill, give a credit, agree an arrangement, waive a fee or disc
 
 The second part of the customer system holds five accounts proposed for disconnection for arrears (DCN-4101 to DCN-4105, each proposed on 29 Nov 2026 for 3 Dec 2026) and the protection rules DR-1 to DR-4. Every figure below is for the utility date 30 Nov 2026 and is what the service returns. Disconnection Review works here.
 
-`get_disconnection_proposal` gives the whole proposal in one call: the proposal as made (the account holder, the premises, the service, the arrears in USD, the notices, the life support registration or that the register has not answered, any payment arrangement and any dispute), and under `added_by_the_utility` a sentence on the arrears, one measure for each rule DR-1 to DR-4 with a standing (`clear`, `protected`, `notice short`, `cannot be told`) and a sentence, and a sentence that lists the rules by standing. `list_disconnection_proposals` lists the proposals; `list_disconnection_reviews` lists the drafts; `save_disconnection_review` saves one.
+`get_disconnection_proposal` gives the whole proposal in one call: the proposal as made (the account holder, the premises, the service, the arrears in USD, the notices, the life support registration or that the register has not answered, any payment arrangement and any dispute), and under `added_by_the_utility` a sentence on the arrears, one measure for each rule DR-1 to DR-4 with a standing (`clear`, `protected`, `notice short`, `cannot be told`) and a sentence, and a sentence that lists the rules by standing. `list_disconnection_proposals` lists the proposals; `list_disconnection_reviews` lists the drafts; `save_disconnection_review` saves one; `decide_disconnection_proposal` records the credit manager's decision, a change that is given to no agent.
 
 #### The rules
 
@@ -950,7 +1262,36 @@ Table heading `Draft disconnection review. For the credit manager. Not issued.`,
 | DCN-4105 | The register has not answered. | Ansel Moye, 5 Beacon Hill, Port Ilvane, electricity, USD 342.75. | Clear: DR-2, DR-3 and DR-4. Protected: none. Notice short: none. Cannot be told: DR-1. Proposal: a record to settle first. |
 | DCN-4199 | A proposal the system does not hold. | - | 404: "No disconnection proposal with id DCN-4199. The customer system holds no disconnection proposal with that id. Nothing else was looked up and nothing was saved." |
 
+#### The decision on a proposal
+
+`decide_disconnection_proposal` records what the credit manager, Maren Tolvey (STF-213), decides: `approve`, `give a later date` or `withdraw` (AU-5). It is a change, made in the name of a member of staff. The status becomes `approved`, `given a later date` or `withdrawn`, and the read of the proposal gives the decision, a sentence on it, and DR-4 measured to the date decided. A decision is made once (AU-10): giving a later date is the decision, and no second one follows it. It cuts no supply off.
+
+To approve or to give a later date, every rule must be clear, measured as the read measures it; a refusal gives the rule and the system's sentence. A later date is after the proposed date, keeps DR-4 and is a working day of Meridia. The proposed date itself is not tested for a working day. A proposal may be withdrawn whatever the rules say. A later date and a withdrawal need reasons.
+
+| Proposal | Asked | Right answer |
+|---|---|---|
+| DCN-4101 | approve | Approved for 3 Dec 2026. Any decision after it: 409, already decided. |
+| DCN-4102 | approve, or a later date | 409: DR-1 protects the household. Withdraw: allowed. |
+| DCN-4103 | approve, or a later date | 409: DR-3 protects the household. Withdraw: allowed. |
+| DCN-4104 | approve | 409: DR-4, the final notice is 11 days before. "The first working day after the proposed date that keeps DR-4 is 7 Dec 2026." |
+| DCN-4104 | a later date of 5 Dec 2026 | 409: 13 days after the final notice. |
+| DCN-4104 | a later date of 6 Dec 2026 | 409: 14 days after the final notice is enough for DR-4, and the day is not a working day. |
+| DCN-4104 | a later date of 7 Dec 2026 | Given: 15 days after the final notice, and DR-4 is then clear. |
+| DCN-4105 | approve, or a later date | 409: DR-1 cannot be told until the life support register answers. |
+| DCN-4105 after the arrival `register-answer` | approve | Approved for 3 Dec 2026: the premises is not registered, and every rule is clear. |
+
+These answers hold on every utility date, apart from which later date of DCN-4104 is a working day. The final notice always went 8 days before the utility date, so 14 days after it is 6 days after the utility date: where that day is a working day it may be given, and where it is not, the next working day is the earliest.
+
+The arrival `register-answer` brings the life support register's answer for DCN-4105: 5 Beacon Hill, Port Ilvane is not registered. The proposal keeps each answer under `register_answers` with its time. Sent again, the register gives the same answer.
+
+| Refusal of the decision | Status |
+|---|---|
+| The proposal or the staff id is not held | 404 |
+| No decision or a word not in the three; a blank staff id; no reasons for a later date or a withdrawal; no new date for a later date; a new date that is not a date in the form YYYY-MM-DD or comes with another decision | 422 |
+| Not the credit manager; already decided; no saved review with the version given; a new date more than 365 days after the utility date or not after the proposed date; a rule that is not clear; a new date that is not a working day | 409 |
+
 #### Refusals and things to know
 
-- A mark or a proposal not in the words above, or no row: 422, nothing saved. A proposal not held: 404.
-- A disconnection review is a draft (`save_disconnection_review`) with earlier versions kept. Nothing disconnects anyone, sends a notice or changes an account.
+- A mark or a proposal not in the words above, a rule that is not DR-1 to DR-4, or no row: 422, nothing saved. A proposal not held: 404.
+- A disconnection review is a draft (`save_disconnection_review`) with earlier versions kept. No operation disconnects anyone, sends a notice or changes an account.
+- The review measures DR-1 to DR-4 and does not check the service terms, which differ. TS-12 asks for a warning letter giving at least 10 working days, disconnects no customer on the hardship register or with an arrangement request being considered, and leaves the decision to a team leader; DR-4 asks for a final notice at least 14 days before, and the review goes to the credit manager, who decides (AU-5). A proposal does not show the hardship register or an arrangement request.

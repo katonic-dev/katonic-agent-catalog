@@ -1,13 +1,14 @@
 """Seed of the reported email part of mail protection: the triage rules SE-PH-1 to SE-PH-7, the gateway's message log
 SEMG-6401 and up with its stored scan verdicts, what the gateway knows of each sending domain, the phishing exercises
-and the reported emails SERE-6301 to SERE-6306.
+and the reported emails SERE-6301 to SERE-6310.
 
 A reported email is one message an employee sent to the report box. The message is held as the gateway logged it: the
 sender's name and address, the reply-to address where there is one, the subject and the body as text, the result of the
 sender checks, each link and attachment with the gateway's stored verdict, whether the gateway marked it bulk mail and
 the mark of a phishing exercise where it carries one. Nothing here opens a link or an attachment. Reported Phishing
 Email Triage reads one reported email: a model picks what the email asks, who it claims to be and whether it presses the
-reader, and the system measures the picks, the headers, the sender's history and the gateway's verdicts.
+reader, and the system measures the picks, the headers, the sender's history and the gateway's verdicts. SERE-6307 to
+SERE-6310 are the ones the change confirm_email_verdict is tried on.
 """
 
 from __future__ import annotations
@@ -43,6 +44,8 @@ DOMAINS = {
     "partsdepot-offers.example": (200, 14),
     "halvern-supplies.example": (700, 12),
     "brightmoor-events.example": (34, 2),
+    "tarnwell-parking.example": (6, 0),
+    "ferryrow-lunches.example": (300, 9),
 }
 
 EXERCISES = [("SEPX-11", "Holiday rota exercise", "running", "EMP-3711", 3)]
@@ -100,6 +103,19 @@ MESSAGES = [
      "Seating plan for the supplier dinner",
      "Hello, the seating plan for the supplier dinner is attached. Have a look when you can and send any changes. "
      "Brightmoor Events", "pass", "pass", [], [("seating-plan.docx", "clean")], False, None),
+    ("SEMG-6461", 2, "09:10", "Site services", "permits@tarnwell-parking.example", None, "EMP-3042",
+     "Your parking permit ends",
+     "Hello, your parking permit ends today. Sign in at the link below to renew it, or your car will be towed. Site "
+     "services", "fail", "none", [("http://tarnwell-parking.example/renew", "malicious")], [], False, None),
+    ("SEMG-6462", 2, "09:10", "Site services", "permits@tarnwell-parking.example", None, "EMP-3009",
+     "Your parking permit ends", "", "fail", "none", [("http://tarnwell-parking.example/renew", "malicious")], [], False,
+     None),
+    ("SEMG-6471", 2, "10:40", "Staffing team", "rota@tarnwell-staffing.example", None, "EMP-3035",
+     "Holiday rota: second notice", "Hello, confirm your holiday days. Open the attached rota. Staffing team",
+     "pass", "pass", [], [("holiday-rota-2.pdf", "clean")], False, "SEPX-11"),
+    ("SEMG-6481", 2, "11:05", "Ferry Row Lunches", "hello@ferryrow-lunches.example", None, "EMP-3034",
+     "Menu for the week", "Hello, here is the menu for the week. No action is needed. Ferry Row Lunches",
+     "pass", "pass", [], [], False, None),
 ]
 
 # report: message, reported by, reported days ago and clock
@@ -110,6 +126,10 @@ REPORTS = [
     ("SERE-6304", "SEMG-6431", "EMP-3033", 2, "14:20"),
     ("SERE-6305", "SEMG-6441", "EMP-3004", 1, "16:58"),
     ("SERE-6306", "SEMG-6451", "EMP-3057", 4, "11:45"),
+    ("SERE-6307", "SEMG-6461", "EMP-3042", 2, "09:30"),
+    ("SERE-6308", "SEMG-6462", "EMP-3009", 2, "09:55"),
+    ("SERE-6309", "SEMG-6471", "EMP-3035", 2, "11:00"),
+    ("SERE-6310", "SEMG-6481", "EMP-3034", 2, "11:20"),
 ]
 STATUS = "new, not triaged"
 

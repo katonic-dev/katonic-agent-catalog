@@ -132,7 +132,8 @@ def install(app, ctx: Ctx):
          "Get one column profile with its checks proposed",
          "Read one column profile whole, in one call, with a check proposed for each critical column. First the profile "
          "as made: the table, when it was profiled, the days of history and each column with the queries that read it, "
-         "whether it is the key, the values it held and its daily history of empty and duplicate values. Then, under "
+         "whether it is the key, the values it held and its daily history of empty and duplicate values, and under "
+         "check_decisions the decision on each check that has one. Then, under "
          "added_by_the_company: the day of the review; the facts the reply opens with (table, data owner, history, "
          "critical columns); and measures, one for each critical column in the profile's order, each with the column's "
          "name as the item, the kind of check as the title (unique, accepted values or not empty), a standing in the "
@@ -143,7 +144,7 @@ def install(app, ctx: Ctx):
         return whole(profile_or_404(column_profile_id))
 
     draft_operations(app, st, path="/column-profiles/{column_profile_id}/check-proposals", id_name="column_profile_id",
-                     id_example="DTQ-501", record_or_404=profile_or_404, field="proposal_drafts",
+                     id_example="DTQ-501", record_or_404=profile_or_404, review_of=whole, field="proposal_drafts",
                      label="check_proposals", what="check proposal", list_op="list_check_proposals",
                      save_op="save_check_proposal", for_whom="data owner", marks=MARKS, proposals=PROPOSALS,
                      item_words="a critical column", model_name="CheckProposal",

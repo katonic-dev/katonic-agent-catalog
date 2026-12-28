@@ -191,7 +191,7 @@ def install(app, ctx: Ctx):
     def get_committee_review(paper_id: str = pid_p,
                              answer: str = Query(..., description='The answer as JSON text, for example {"picks": '
                                                                   '[{"item": "indicator", "choice": "K1", "quote": '
-                                                                  '"read 2 against a threshold of 0"}]}.')):
+                                                                  '"read 1 against a threshold of 0"}]}.')):
         return whole(paper_or_404(paper_id), answer)
 
     draft_operations(app, st, path="/committee/{paper_id}/drafts", id_name="paper_id", id_example="RXRC-9201",

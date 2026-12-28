@@ -49,7 +49,7 @@ Against the simulated company's security systems at their starting data, started
 - `SEXR-9401`: The scanner hub with no fixed version: two accepted controls, exactly the 90 days allowed. Proposal: for the head of information security, grant the exception to the proposed expiry date, or refuse it.
 - `SEXR-9402`: The press line controller: one accepted control, one that is not on the list, and 180 days asked for. Proposal: for the head of information security, refuse the request or return it to the requester for each rule marked not met.
 - `SEXR-9403`: The sales laptops: a known-exploited vulnerability, a second renewal, and not the owner asking. Proposal: for the head of information security, refuse the request or return it to the requester for each rule marked not met.
-- `SEXR-9404`: The ERP report viewer: a first renewal, one accepted control, 120 days. Proposal: for the head of information security, grant the exception to the proposed expiry date, or refuse it.
+- `SEXR-9404`: The ERP report viewer: a first renewal, one accepted control, 60 days. Proposal: for the head of information security, grant the exception to the proposed expiry date, or refuse it.
 - `SEXR-9199`: the system holds no such exception request. The run ends at the read with the system's own words, and nothing is saved.
 
 Tarnwell Group is simulated, and so is everyone and everything in it.

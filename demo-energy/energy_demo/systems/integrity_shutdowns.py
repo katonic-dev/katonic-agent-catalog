@@ -12,8 +12,7 @@ from __future__ import annotations
 
 from ..seed_common import long_date
 from ..seed_integrity import CATEGORIES
-from .operations_permits import who
-from .shared import Check, join, measure, register_check
+from .shared import Check, join, measure, register_check, who
 
 SILENT = "for the shutdown manager, the scope rules are silent"
 CHALLENGE = "for the shutdown manager, items to challenge"

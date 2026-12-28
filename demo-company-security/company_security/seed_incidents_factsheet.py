@@ -33,6 +33,10 @@ DETAILS = [
     ("SEND-7102", "SEIN-7102", "SEA-7211", None, None),
     ("SEND-7103", "SEIN-7103", None, [], (12, "16:30")),
     ("SEND-7104", "SEIN-7104", "SEA-7231", ["customer names", "order values"], None),
+    ("SEND-7105", "SEIN-7105", "SEA-7264", [], None),
+    ("SEND-7106", "SEIN-7106", None, ["customer names"], (8, "10:30")),
+    ("SEND-7107", "SEIN-7107", None, ["customer names"], (9, "11:30")),
+    ("SEND-7108", "SEIN-7108", "SEA-7267", [], (6, "12:20")),
 ]
 
 

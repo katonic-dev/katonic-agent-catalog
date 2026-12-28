@@ -23,8 +23,9 @@ def build(ctx: Ctx):
         "models with their warranty years and end-of-support dates, every device with its model, serial, holder, state, "
         "encryption and last check-in, the devices in stock, the software products of the approved catalogue with the "
         "seats bought, and the seats each person holds with when they were last used. Beside them it holds the records "
-        "each agent reads, under added_by_the_company with every rule measured. The saves are drafts for a named person: "
-        "nothing here buys, removes, wipes or reassigns anything."))
+        "each agent reads, under added_by_the_company with every rule measured. The saves are drafts for a named person. An "
+        "exception for a device and a software renewal are decided only by an operation marked (change), in the name of a "
+        "member of staff: get_assets_authority_rules says who decides. No operation removes, wipes or reassigns anything."))
     st = ctx.store
 
     def d() -> dict:

@@ -1,0 +1,73 @@
+# Written by tools/published_copy/write_copy.py of katonic-agent-catalog. Do not edit it here.
+name: companies
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "{home}/**"
+      - "{workflow}"
+  pull_request:
+    paths:
+      - "{home}/**"
+      - "{workflow}"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.company }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        company: [{matrix}]
+    defaults:
+      run:
+        working-directory: {home}/${{ matrix.company }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r requirements-dev.txt
+      - name: Test
+        run: pytest -q
+
+  start-all:
+    name: start all of them
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: {home}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r demo-bank/requirements.txt
+      - name: Start every company and wait until each one answers
+        run: python start_all.py --check
+
+  example:
+    name: the example with no model
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: {home}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r demo-bank/requirements-dev.txt
+      - name: Mark a run by the record
+        run: python examples/mark_a_run.py

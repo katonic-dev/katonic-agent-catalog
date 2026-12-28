@@ -144,8 +144,8 @@ def test_an_agent_lists_every_write_and_says_which_wait_for_a_person(path, opera
 
 @pytest.mark.parametrize("path", AGENT_FILES, ids=lambda p: p.parent.name)
 def test_no_agent_built_so_far_holds_a_change_that_waits(path, operator_ops):
-    """Every agent of the education pack only saves drafts: the university holds no operation that changes a record for
-    a named person."""
+    """Every agent of the education pack only saves drafts. The operations that change a record are made in the name of
+    a member of staff, and no agent holds one."""
     for op in named_operations(load(path)):
         assert not operator_ops[op]["changes_a_record"], f"{op} is a change for a named person, and no agent holds it"
 

@@ -1,6 +1,6 @@
 ### Downtime Cause Review
 
-The weeks 2026-W45 to 2026-W48, the four weeks before the company date's week, with the stoppages STP-7101 to STP-7133; STP-7141, on the company date, falls in 2026-W49, which is not held, and so is 2026-W30. `get_downtime_review` gives the whole case in one call; `get_dt_rules` gives DT-1 to DT-4, `list_reason_codes` the reason codes and `list_stoppages` the stoppages.
+The weeks 2026-W45 to 2026-W48, the four weeks before the company date's week, with the stoppages STP-7101 to STP-7133; STP-7141, on the company date, falls in 2026-W49, which is not held, and so is 2026-W30. Every other stoppage keeps its week and its day of the week on any company date, so the four weeks hold the same cases. `get_downtime_review` gives the whole case in one call; `get_dt_rules` gives DT-1 to DT-4, `list_reason_codes` the reason codes and `list_stoppages` the stoppages.
 
 | Rule | What is worked out |
 |---|---|

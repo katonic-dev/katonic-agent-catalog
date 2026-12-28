@@ -29,6 +29,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import long_date
 from ..seed_registry import months_back
 from .cases_review import read_page_date
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal, join
 
 FIELD = "classification_drafts"
@@ -58,7 +59,7 @@ def _plain(text) -> str:
 def is_in(text: str, quote: str) -> bool:
     """A quote is in a text when the text holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and bare in _plain(text)
+    return says_something(bare) and bare in _plain(text)
 
 
 def years_after(iso: str, years: int) -> str:
@@ -102,8 +103,8 @@ class FiguresQuestion(ForgivingModel):
 
 
 class ClassificationRow(ForgivingModel):
-    file: str = Field(..., min_length=1, description="The series (The series), or a file by its id.")
-    finding: str = Field(..., min_length=1, description="What the row says, in one or two plain sentences.")
+    file: NeededText = Field(..., description="The series (The series), or a file by its id.")
+    finding: NeededText = Field(..., description="What the row says, in one or two plain sentences.")
     quote: str = Field("", description=(
         "The words the row rests on, copied exactly from a page or from the schedule's text of a class. Empty when the "
         "row rests on no words. The page or the class is named in source."))
@@ -119,7 +120,7 @@ class Classification(ForgivingModel):
     proposal: PROPOSAL = Field(..., description=(
         "The first that holds: " + "; ".join(PROPOSALS) + ". Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the records manager. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod

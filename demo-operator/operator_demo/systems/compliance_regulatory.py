@@ -14,6 +14,7 @@ from fastapi.responses import PlainTextResponse, Response
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, conflict, listing, not_found, reg
+from ..named import Name
 from ..seed_common import long_date, long_time
 from ..seed_compliance import READ_AT, WINDOW_DAYS
 from .compliance_common import DRAFT_NOTE, clean_proposal, dated, days_words
@@ -98,7 +99,7 @@ class ImpactNote(ForgivingModel):
 
 
 class Noted(ForgivingModel):
-    noted_by: str = Field(..., min_length=1, description="The name of the compliance officer who dealt with the publication. Required. "
+    noted_by: Name = Field(..., min_length=1, description="The name of the compliance officer who dealt with the publication. Required. "
                                                          "Never an agent.")
     obligations: list[str] = Field(default_factory=list, description="The obligations the officer records it against. May be empty.")
     note: str = Field("", description="What the officer decided, in a sentence.")

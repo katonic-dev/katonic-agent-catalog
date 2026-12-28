@@ -26,6 +26,7 @@ from pydantic import Field
 
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import long_date
+from .given_text import says_something
 from .licensing_shared import flat, words
 
 QUOTE_ENDS = " .,;:!?\"'"
@@ -56,7 +57,7 @@ def _norm(text) -> str:
 
 def quote_is_in(text: str, quote: str) -> bool:
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and bare in _plain(text)
+    return says_something(bare) and bare in _plain(text)
 
 
 def papers_of(data: dict, agenda_id: str) -> list[dict]:

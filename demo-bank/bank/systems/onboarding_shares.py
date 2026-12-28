@@ -17,6 +17,7 @@ from fastapi import HTTPException, Path
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, not_found, reg
+from ..fields import FiniteNumber
 
 LIMIT_CHAINS = 64
 
@@ -26,7 +27,7 @@ class Link(BaseModel):
     kind: Literal["person", "company"] = Field(..., description="Whether the holder is a person or a company.")
     holds: str = Field(..., min_length=1, description="The company whose shares are held: the applicant company or a company "
                                                       "that is itself an owner in another link.")
-    percent: float = Field(..., gt=0, le=100, description="The percent of the shares of that company the holder holds.")
+    percent: FiniteNumber = Field(..., gt=0, le=100, description="The percent of the shares of that company the holder holds.")
     document_id: str = Field(..., min_length=1, description="The document of the application that shows the holding, for "
                                                             "example OND-1011-04.")
 

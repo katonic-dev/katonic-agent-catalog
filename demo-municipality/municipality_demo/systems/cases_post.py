@@ -31,6 +31,7 @@ from ..seed_cases_inbox import MONTH_NAMES
 from ..seed_cases_post import DATE_KINDS, URGENCY_NOTE
 from ..seed_common import long_date, long_time, working_days_after
 from ..seed_registry import business_of, premises_of, resident_of, vulnerability_of
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal, join, words
 
 FIELD = "post_triage_drafts"
@@ -78,7 +79,7 @@ def words_of(item: dict) -> list[str]:
 def quote_is_in(item: dict, quote: str) -> bool:
     """A quote is in the item when one part holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in part for part in words_of(item))
+    return says_something(bare) and any(bare in part for part in words_of(item))
 
 
 def read_date(text: str, check: date) -> date | None:
@@ -136,7 +137,7 @@ class FiguresQuestion(ForgivingModel):
 
 class PostTriageRow(ForgivingModel):
     mark: MARK = Field(..., description="One of: " + "; ".join(READER_MARKS + SYSTEM_MARKS) + ".")
-    finding: str = Field(..., min_length=1, description="What the row finds, in one or two plain sentences.")
+    finding: NeededText = Field(..., description="What the row finds, in one or two plain sentences.")
     quote: str = Field("", description="The words of the item the row rests on, copied exactly. Empty when the row rests "
                                        "on a record and not on the words.")
     source: str = Field("-", description="The ids of the records the row rests on, separated by commas: the item, a case, "
@@ -152,7 +153,7 @@ class PostTriage(ForgivingModel):
         "service; for the case's team, the item with its case. A vulnerable person changes no proposal. Send the words "
         "without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the post room supervisor. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod

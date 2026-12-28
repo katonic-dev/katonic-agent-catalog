@@ -48,11 +48,11 @@ def right_body(aid):
 
 # ---------------------------------------------------------------- the reads
 
-def test_ten_assessments_each_with_its_supplier_and_its_documents(client):
-    for n in range(3001, 3011):
+def test_eleven_assessments_each_with_its_supplier_and_its_documents(client):
+    for n in range(3001, 3012):
         aid = "TPA-%d" % n
         a = get(client, "/audit/supplier-assessments/%s" % aid)
-        assert a["status"] == "open" and a["standard"] == "MTB-STD-041" and a["drafts_saved"] == 0 and "drafts" not in a
+        assert a["status"] == "open" and a["standard"] == "MTB-STD-041" and a["drafts_saved"] == 0 and a["decisions"] == [] and "drafts" not in a
         assert a["raised_on"] <= TODAY < a["planned_start"]
         s = get(client, "/audit/suppliers/%s" % a["supplier_id"])
         assert s["name"] == a["supplier_name"] and s["tier"] == ("tier 1" if n <= 3004 else "tier 2")
@@ -167,12 +167,13 @@ def test_a_wrong_draft_is_refused_and_nothing_is_saved(client, store):
     assert all(not a["drafts"] for a in store.data["supplier_assessments"].values())
 
 
-def test_no_operation_approves_rejects_or_contacts_a_supplier(client):
+def test_one_operation_decides_and_none_contacts_a_supplier(client):
     doc = client.get("/audit/openapi.json").json()
     ids = {op["operationId"] for item in doc["paths"].values() for op in item.values()}
     assert OPERATIONS <= ids
-    for word in ("approve", "reject", "decide", "contact", "send", "close"):
+    for word in ("approve", "reject", "contact", "send", "close"):
         assert not [i for i in ids if word in i], word
+    assert [i for i in ids if "decide" in i] == ["decide_supplier_assessment"]
     reads = [op for item in doc["paths"].values() for m, op in item.items() if op["operationId"] in OPERATIONS and m == "get"]
     assert len(reads) == 6
 
@@ -181,7 +182,7 @@ def test_no_operation_approves_rejects_or_contacts_a_supplier(client):
 
 def test_the_texts_are_plain_and_dated_by_the_bank_s_rules(store):
     d = store.data
-    assert len(d["suppliers"]) == 10 and len(d["supplier_assessments"]) == 10 and len(d["supplier_documents"]) == 58
+    assert len(d["suppliers"]) == 11 and len(d["supplier_assessments"]) == 11 and len(d["supplier_documents"]) == 62
     allowed = {"Meridia", "Aldoria", "Brevnia", "Quenmark", "Rovaland", "Tessaly", "Norvania", "Kharnovia"}
     assert {s["country"] for s in d["suppliers"].values()} <= allowed
     text = json.dumps([d["suppliers"], d["supplier_assessments"], d["supplier_documents"]], ensure_ascii=False)

@@ -111,5 +111,14 @@ def add_working_days(first: str, n: int) -> str:
     return day.isoformat()
 
 
+def first_free(taken, prefix: str, start: int, passed_over: tuple = ()) -> int:
+    """The first number from start whose id is not in use. An arrival takes it, so it never replaces a record. passed_over
+    names the numbers the pages give as not held."""
+    n = start
+    while f"{prefix}{n}" in taken or n in passed_over:
+        n += 1
+    return n
+
+
 def usd(amount: float) -> str:
     return f"USD {amount:,.2f}"

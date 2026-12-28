@@ -226,3 +226,11 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
                    "15 Dec 2026", "| # |"):
         assert figure in text, figure
     assert "| benefits | /benefits |" in (SCEN / "benefits-readme.md").read_text(encoding="utf-8")
+
+
+def test_a_payment_made_after_the_application_is_named_and_not_counted(client):
+    el4 = get(client, "/applications/HAA-7110/assessment")["added_by_the_authority"]["rule_measures"][3]
+    assert el4["rule"] == "EL-4" and el4["standing"] == "met" and el4["facts"]["last_same_kind"] is None
+    assert el4["sentence"] == ("No assistance was paid to the household before the application. PAY-7201, help with utility "
+                               "bills, USD 280.00, paid 3 Jul 2026, 10 days after the application date: not before the "
+                               "application, so not counted. The 12 months start on 23 Jun 2025.")

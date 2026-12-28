@@ -41,7 +41,7 @@ READ_KEYS = ("id", "patient_id", "service", "urgency_on_the_form", "urgency_in_t
 WORKED_KEYS = ("received_written_out", "patient", "referrer", "urgency_statements", "criterion_measures", "standing_by_criterion")
 MEASURE_KEYS = ("criterion", "title", "standing", "sentence", "source")
 EVERY_ONE_MET = "Every criterion that applies is met."
-DECIDES = "The clinician grades the referral and the referral coordinator accepts it, returns it to the referrer or books the first appointment."
+DECIDES = "The clinician grades the referral and accepts it or returns it to the referrer, and the referral coordinator books the first appointment."
 
 
 def _loaded(value):
@@ -94,6 +94,8 @@ def checked_read(case, asked=""):
     missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
     if missing:
         raise SystemExit("The read of %s lacks %s, which the triage is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    if case.get("decision"):
+        raise SystemExit("%s %s" % (_plain(worked.get("decision_sentence") or "%s is decided." % case["id"]), NOTHING))
     faults = []
     for m in _measures(case):
         lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)

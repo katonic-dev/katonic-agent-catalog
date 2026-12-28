@@ -11,6 +11,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
+from ..named import Name
 from ..seed_change import LIVE, NOTICE_DUE, WAITING
 from ..seed_common import clock, days_between, long_date, long_time, minutes_between, working_days_between
 from ..seed_inventory import dependents, region_of, resource_view, service_on
@@ -133,7 +134,7 @@ class ChangeReview(ForgivingModel):
 
 class ChangeDecision(ForgivingModel):
     decision: Literal["approved", "rejected"] = Field(..., description="The decision of the change board.")
-    decided_by: str = Field(..., min_length=1, description="The name of the member of the change board who decided. Required. Never an agent.")
+    decided_by: Name = Field(..., min_length=1, description="The name of the member of the change board who decided. Required. Never an agent.")
     reason: str = Field(..., min_length=1, description="The reason, in a sentence.")
 
 
@@ -205,7 +206,7 @@ class PlannedWorkNotices(ForgivingModel):
 
 class SendNotice(ForgivingModel):
     draft_version: int = Field(..., ge=1, description="The version number of the saved set of notices to send, as the save returned it.")
-    sent_by: str = Field(..., min_length=1, description="The name of the service manager who checked and sent the notices. Required. Never an agent.")
+    sent_by: Name = Field(..., min_length=1, description="The name of the service manager who checked and sent the notices. Required. Never an agent.")
 
 
 def build(ctx: Ctx):
@@ -417,9 +418,12 @@ def build(ctx: Ctx):
         if not document_id:
             return []
         text = next((x.get("text", "") for x in c["documents"] if x["id"] == document_id), "")
-        named = set(c["resources"])
+        named = c["resources"]
         inv = d().get("inv_resources", {})
-        link_of = {e: rid for rid in named for e in (inv.get(rid, {}).get("ends") or [])}
+        link_of: dict = {}
+        for rid in named:   # two links of one request may share an end: the link the request names first is given
+            for e in inv.get(rid, {}).get("ends") or []:
+                link_of.setdefault(e, rid)
         out = []
         for line in text.splitlines():
             m = re.match(r"^(\d+)\.\s+(.*)$", line.strip())
@@ -600,8 +604,9 @@ def build(ctx: Ctx):
          "rules_left_to_reading holds CR-1, CR-2, CR-4 and CR-6: the system measures nothing for them and gives the facts to read "
          "with (which document to read, whether equipment stands at a core site, which services lose their only path). For CR-1 "
          "and CR-2 it also lists each equipment or link id that a numbered step of the document names and the request does not, "
-         "compared letter for letter, with the step's number and text; it does not say whether that step does work on the "
-         "equipment or only checks it. For a request raised by a partner operator the system gives no measure at all and says so. "
+         "compared letter for letter, with the step's number and text, and, for equipment at one end of a link the "
+         "request names, that link: the one the request names first, where it names more than one. It does not say whether that "
+         "step does work on the equipment or only checks it. For a request raised by a partner operator the system gives no measure at all and says so. "
          "The system does not judge whether a document and the request disagree, does not judge the request and decides "
          "nothing. Saved reviews and notices are not part of this read: "
          "drafts_on_file only counts them. An id the system does not hold answers 404 with the id written out.")

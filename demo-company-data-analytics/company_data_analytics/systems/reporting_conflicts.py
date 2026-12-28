@@ -113,7 +113,8 @@ def install(app, ctx: Ctx):
         return whole(scan_or_404(conflict_scan_id))
 
     draft_operations(app, st, path="/conflict-scans/{conflict_scan_id}/conflict-lists", id_name="conflict_scan_id",
-                     id_example="DTMC-601", record_or_404=scan_or_404, field="conflict_drafts", label="conflict_lists",
+                     id_example="DTMC-601", record_or_404=scan_or_404, review_of=whole,
+                     field="conflict_drafts", label="conflict_lists",
                      what="metric conflict list", list_op="list_conflict_lists", save_op="save_conflict_list",
                      for_whom="governance office", marks=MARKS, proposals=PROPOSALS, item_words="a metric name",
                      model_name="ConflictList",

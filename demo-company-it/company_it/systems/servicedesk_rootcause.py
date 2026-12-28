@@ -9,17 +9,14 @@ restored within the resolution target of the incident's priority. Nothing here w
 or writes to anyone.
 """
 
-import ast
-import json
-
-from fastapi import HTTPException, Path, Query
+from fastapi import Path, Query
 
 from ..common import Ctx, conflict, listing, not_found, reg
 from ..seed_common import long_date, long_time, minutes_between
 from ..seed_register import named
 from ..seed_servicedesk import TARGET_MINUTES, TARGETS
 from ..seed_servicedesk_rootcause import SET
-from .servicedesk_triage import _text
+from .servicedesk_picks import LONGEST_QUOTE, _text, not_shown, picks_of
 from .shared import draft_operations, measure, plural, received_only, worked
 
 MARKS = ("proposed", "check the words", "not a choice", "none fits", "met", "missed")
@@ -30,7 +27,6 @@ PROPOSALS = ("for the problem manager, a pick is missing or not one of the timel
              "for the problem manager, check the analysis and decide what is done about the cause")
 DRAFTS = {"analysis_drafts": "root_cause_analyses"}
 NONE = "none"
-LONGEST_QUOTE = 200
 ITEMS = ("trigger", "cause", "detection", "recovery")
 RULE_OF = {"trigger": ("IT-RC-1", "Trigger", "what set it off"), "cause": ("IT-RC-2", "Cause", "why it went wrong"),
            "detection": ("IT-RC-3", "Detection", "how it was noticed"),
@@ -69,22 +65,6 @@ def install(app, ctx: Ctx):
         return {"problem_record": r["id"], "title": r["title"], "description": r["description"],
                 "items": [{"item": i, "ask": ASKS[i], "choices": entries} for i in ITEMS]}
 
-    def parsed(answer: str) -> list:
-        try:
-            value = json.loads(answer)
-        except ValueError:
-            # A workflow builder may send the JSON answer as Python writes it (single quotes, True, None).
-            # Only literal values are read, so nothing in the answer is run.
-            try:
-                value = ast.literal_eval(answer)
-            except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
-                value = None
-        picks = value.get("picks") if isinstance(value, dict) else None
-        if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
-            raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "
-                                     "was measured and nothing was saved.")
-        return picks
-
     def pick_measure(r: dict, item: str, picks: list) -> dict:
         rule, title, words = RULE_OF[item]
         entries = {e["entry"]: e for e in r["timeline"]}
@@ -104,10 +84,11 @@ def install(app, ctx: Ctx):
             return measure(rule, title, "not a choice", f'The answer picks "{raw[:60]}", which is not one of the '
                                                         f"{count} of {r['id']}.", r["id"])
         when = long_time(entry["at"])
-        if not _text(quote) or len(quote) > LONGEST_QUOTE or _text(quote) not in _text(entry["text"]):
+        fault = not_shown(quote, entry["text"], "that entry does not hold those words")
+        if fault:
             said = f'from the words "{quote[:LONGEST_QUOTE]}"' if quote else "with no words of the entry"
             return measure(rule, title, "check the words", f"The answer picks {entry['entry']} of {when}, {said}, and "
-                                                           "that entry does not hold those words.",
+                                                           f"{fault}.",
                            f"{r['id']} {entry['entry']}")
         return measure(rule, title, "proposed", f'{entry["entry"]} of {when}: "{quote}".',
                        f"{r['id']} {entry['entry']}", entry=entry["entry"], quote=quote)
@@ -132,7 +113,7 @@ def install(app, ctx: Ctx):
                        f"target of {TARGET_WORDS[p]} for {p}.", r["id"], minutes=used)
 
     def whole(r: dict, answer: str) -> dict:
-        picks = parsed(answer)
+        picks = picks_of(answer)
         rows = [pick_measure(r, item, picks) for item in ITEMS] + [restored_measure(r)]
         facts = [("title", r["title"]), ("priority of the incident", r["priority"]),
                  ("engineer", named(d(), r["engineer_id"])), ("began", long_time(r["began_at"])),
@@ -176,7 +157,8 @@ def install(app, ctx: Ctx):
          "(title, priority of the incident, engineer, began, restored, timeline entries); and measures, one for each "
          "root cause rule IT-RC-1 to IT-RC-5 in order, each with a standing in the words of the marks (proposed, check "
          "the words, not a choice, none fits, met, missed), a sentence, a source and the facts. A pick is proposed "
-         "only when it is one of the record's timeline entries and its words stand in that entry. The time to restore "
+         "only when it is one of the record's timeline entries and its words stand in that entry, as whole words with "
+         "three letters or figures or more. The time to restore "
          "counts every hour, from when the incident began. The read changes nothing. An answer that is not one JSON "
          "object with a list of picks answers 422. A problem record with no analysis to write answers 409; an id the "
          "system does not hold answers 404 with the id written out.")

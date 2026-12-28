@@ -174,3 +174,12 @@ def test_a_citation_not_in_its_source_and_an_id_not_held_are_refused(client, sto
                                                                       "Tariff of Charges."}],
         record_ids=["CUS-1011", "ACC-1011-01", "TXN-101101-0019", "MTB-PRD-051", "MTB-PRD-052"]))
     assert ok["applied"] is True and ok["contact"]["version"] == 1
+
+
+def test_a_period_wider_than_the_records_gives_the_months_of_the_records(client):
+    path = "/core/accounts/ACC-1001-01/fees"
+    usual = get(client, path)
+    wide = get(client, path, params={"date_from": "0001-01-01", "date_to": "9999-12-31"})
+    assert (wide["date_from"], wide["date_to"]) == ("0001-01-01", "9999-12-31")
+    assert [m["month"] for m in wide["by_month"]] == [m["month"] for m in usual["by_month"]] and wide["totals"] == usual["totals"]
+    assert get(client, path, params={"date_from": "9999-01-01", "date_to": "9999-12-31"})["by_month"] == []

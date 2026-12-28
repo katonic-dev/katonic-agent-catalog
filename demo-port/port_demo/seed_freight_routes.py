@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from datetime import date
 
+from .seed_common import MONTHS
+
 TRANSPORT_MANAGER = "the transport manager"
 OVER_PER_CENT = 5
 MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
@@ -54,8 +56,9 @@ def _r(route, trips, planned, actual, cause=None):
 
 
 def route_months(t: date) -> dict:
+    fuel_day = 10 if t.day >= 10 else 1  # a day of the operator's own month that has come
     cases = [
-        (0, [_r("RTE-7801", 62, 24800.0, 27280.0, "Fuel price rose by 9% from 10 Nov and the harbour bridge was closed for 3 "
+        (0, [_r("RTE-7801", 62, 24800.0, 27280.0, f"Fuel price rose by 9% from {fuel_day} {MONTHS[t.month - 1]} and the harbour bridge was closed for 3 "
                                                    "nights, so trips ran the long way round."),
              _r("RTE-7802", 40, 12000.0, 12350.0),
              _r("RTE-7804", 18, 9000.0, 10350.0, "Two reefer trailers were hired in while ours were in for repair.")]),

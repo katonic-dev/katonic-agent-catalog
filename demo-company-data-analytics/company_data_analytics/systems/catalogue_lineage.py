@@ -128,7 +128,7 @@ def install(app, ctx: Ctx):
         return whole(check_or_404(lineage_check_id))
 
     draft_operations(app, st, path="/lineage-checks/{lineage_check_id}/gap-lists", id_name="lineage_check_id",
-                     id_example="DTLC-801", record_or_404=check_or_404, field="lineage_drafts",
+                     id_example="DTLC-801", record_or_404=check_or_404, review_of=whole, field="lineage_drafts",
                      label="lineage_gap_lists", what="lineage gap list", list_op="list_lineage_gap_lists",
                      save_op="save_lineage_gap_list", for_whom="data steward", marks=MARKS, proposals=PROPOSALS,
                      item_words="a critical table or a dashboard", model_name="LineageGapList",

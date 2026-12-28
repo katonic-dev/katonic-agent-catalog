@@ -38,11 +38,11 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Tarnwell IT: servicedesk` | 85 |
-| `Tarnwell IT: identity` | 32 |
-| `Tarnwell IT: assets` | 35 |
-| `Tarnwell IT: operations` | 14 |
-| `Tarnwell IT: cloud` | 24 |
+| `Tarnwell IT: servicedesk` | 92 |
+| `Tarnwell IT: identity` | 36 |
+| `Tarnwell IT: assets` | 38 |
+| `Tarnwell IT: operations` | 16 |
+| `Tarnwell IT: cloud` | 27 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
@@ -89,7 +89,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_control_evidence_pack` | IT Control Evidence Pack |
 | `save_service_level_report` | IT Service Level Report |
 
-Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
+Tools that change a record: `close_ticket`, `decide_access_holding`, `decide_change_request`, `decide_commitment_proposal`, `decide_device_exception`, `decide_software_renewal`, `grant_access_request`, `open_alert_ticket`, `open_problem_record`, `publish_help_page`, `record_access_approval`, `reopen_ticket`, `send_major_incident_update`, `sign_off_showback_run`. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
 ## Step 4: the 36 workflows
 

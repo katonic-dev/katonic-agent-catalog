@@ -8,14 +8,16 @@ before, the one report that says it, with the words of that report it rests on, 
 works out whether the first response was within the target of the incident's priority. The targets are ITP-18.
 
 The incidents hold no configuration item and sit with support groups no queue scan reads, so no other part counts
-them. Every time is on the company date.
+them. An incident on the every-hour clock is opened on the company date. One on the working-hours clock is opened on the
+last working day up to the company date, so its first response takes the same working time on every date.
 """
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
-from .seed_common import at
+from .seed_common import at, working_day_back
+from .seed_servicedesk import free_id
 
 SET = "sd_tickets_investigation"
 WALL_CLOCK = ("P1", "P2")
@@ -68,6 +70,8 @@ INCIDENTS = [
 
 
 def record(today: date, tid, title, description, p, group, tech, raised_by, opened, responded, reports) -> dict:
+    if p not in WALL_CLOCK:
+        today = date.fromisoformat(working_day_back(today + timedelta(days=1), 1))
     return {"id": tid, "kind": "incident", "title": title, "description": description, "category_id": None,
             "service_id": None, "configuration_item_id": None, "impact": None, "urgency": None, "priority": p,
             "support_group_id": group, "assignee_id": tech, "opened_by": raised_by, "opened_at": at(today, 0, opened),
@@ -91,7 +95,7 @@ ARRIVALS = [
 def _arrive(store, n: int):
     """An incident just put under investigation, with the reports sent in so far and no brief yet."""
     title, p, group, tech, raised_by, opened, responded, reports = ARRIVALS[n % len(ARRIVALS)]
-    tid = f"SDT-{5961 + n}"
+    tid = free_id(store, "SDT", 5961 + n)
     store.data.setdefault(SET, {})[tid] = record(store.settings.company_today, tid, title, title + ".", p, group, tech,
                                                  raised_by, opened, responded, reports)
     return tid, f"An incident, {tid}, is under investigation. Its investigation brief is to be written."

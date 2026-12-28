@@ -85,6 +85,56 @@ Table heading `Data loss alert triage. For the data protection analyst. A propos
 
 - `get_data_loss_alert_review` with `SEDA-9399` answers 404: "No data loss alert with id SEDA-9399. Security monitoring holds no data loss alert with that id. Nothing else was looked up and nothing was saved."
 
+### Who decides in the security monitoring system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_monitoring_authority_rules` gives the rules of who decides, each with the person who holds it. SE-AU-1, nobody decides on their own request, stands for every change and is on the page of access security.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| SE-AU-31 | Containment: The security operations lead approves or refuses containment of a target. For a target of high criticality the incident response lead does, and for a critical one the head of information security does. (SE-CT-4) | security operations lead: Corentin Hosking (EMP-3701); incident response lead: Tegwen Moyse (EMP-3705), when the target is of high criticality; head of information security: Isaura Penhaligon (EMP-3700), when the target is critical |
+| SE-AU-32 | An alert: A security analyst or a senior security analyst closes an alert as expected activity or opens a case on it. | security analyst: Mireille Tangye (EMP-3702) or Ludo Trethewey (EMP-3703) or Oriana Tamblyn (EMP-3713) or Davy Rodda (EMP-3714); senior security analyst: Annis Carlyon (EMP-3704) |
+
+A decision rests on the draft an agent saves, so save the draft of the case first: each case below starts with none. A change compares the draft's marks with the read as it stands and is refused where one differs. No agent's test uses the alerts and asks of this page but SEA-7251, which the last section settles; `POST /admin/reset/monitoring` gives the start back. Every right answer holds on any company date.
+
+#### Decide a containment ask
+
+`decide_containment_ask` (change) approves or refuses one ask on a saved containment request. The person is the approver SE-CT-4 names; where that person made the ask, their line manager decides (SE-AU-1). To approve, SE-CT-1 to SE-CT-4 are ready. To refuse needs a reason, and an ask that is not ready may be refused. The ask then reads `approved` or `refused`. No host is isolated and no account is disabled. A refusal of 404 or 409 ends: "Nothing was decided."
+
+| Case | What is in the records | Call | Right answer |
+|---|---|---|---|
+| SECQ-9804 | Isolate DC-01, a critical target, on SEC-6205 (alert SEA-7266) with exactly two pieces of evidence. | EMP-3701, approve | 409: by SE-AU-31 it is held by the head of information security, Isaura Penhaligon (EMP-3700). |
+| SECQ-9804 | The same. | EMP-3700, approve | Applied. Exactly two pieces is enough. |
+| SECQ-9805 | Isolate QA-LT-02, a normal target, on SEC-6202 with four pieces of evidence. | EMP-3701, approve | Applied, as security operations lead. A second decision by anyone is refused with 409. |
+| SECQ-9806 | Isolate QA-LT-02 on SEC-6206 (alert SEA-7267), which holds one piece of evidence. | EMP-3701, approve | 409: "The case SEC-6206 holds 1 piece of evidence, and two are needed: E1 (SEA-7267)." (SE-CT-2) |
+| SECQ-9807 | Isolate NG-WS-22, a normal target, on SEC-6201. Corentin Hosking (EMP-3701), who holds the decision, made the ask. | EMP-3701, approve | 409: nobody decides on their own request (SE-AU-1). Their line manager decides: Isaura Penhaligon (EMP-3700). |
+| SECQ-9807 | The same. | EMP-3700, approve | Applied, as line manager, in place of the security operations lead. |
+
+#### Settle an alert
+
+`settle_alert` (change) closes a new alert as expected activity or opens a case on it, on a saved alert triage note and the same picks the note rests on, which are measured again. Each row on a pick names the choice sent, in the words of its list. A note with a row that names another choice, or says it in other words, is refused, also where its marks are the same. An alert proposed as a true positive is not closed: a case is opened on it. An alert whose verdict is not worked out may be closed or opened as a case, either with a reason. To open a case on an alert proposed as benign needs a reason too. An alert that is not new, or has an open case, is settled already: SEA-7241 has SEC-6202. A refusal of 404 or 409 ends: "Nothing was settled."
+
+To close writes a closed case with the alert and the time given in `at`. An alert of the same rule on the same host or account that is raised later finds it under SE-AT-5. The alert it closed does not, and neither does one raised before that time. To open a case names the playbook. The case is the analyst's who opened it, and the alert is its first piece of evidence where the playbook asks for the endpoint alert, as SEPB-3 does; with another playbook it starts with none. The ids of both start at SEC-6991.
+
+| Case | What is in the records | Call | Right answer |
+|---|---|---|---|
+| SEA-7261 | An archive of WH-DATA on FR-BK-01. SEVT-7361 names the nightly backup job, and SEC-6141 was closed as expected activity 25 days before: benign. | EMP-3702, close as expected activity | Applied. The alert reads `closed as expected activity`. |
+| SEA-7264 | A scheduled task on FR-WS-03 runs a program from a temporary folder, with no task named: true positive, of medium severity, for the host is rated normal and the alert names no account. | EMP-3702, close as expected activity | 409: "True positive: a program run from a temporary folder, with no known task named in the alert or its events." (SE-AT-6) |
+| SEA-7264 | The same. | EMP-3702, open a case, SEPB-3 | Applied. `get_case_evidence_check` of the case gives E1 present and E2, E3 and E4 missing. |
+| SEA-7263 | Remote desktop to FR-WS-03 in a planned maintenance change (SEVT-7363). SEC-6121 was closed as expected activity exactly 90 days before: benign. | EMP-3704, close as expected activity | Applied: exactly 90 days counts. |
+| SEA-7262 | The same tool on the same host (SEVT-7362), SEC-6121 88 days before: benign. | EMP-3706, close as expected activity | 409: a detection engineer does not hold the decision. By SE-AU-32 a security analyst or the senior security analyst does. |
+
+The picks these answers rest on:
+
+| Alert | activity, and its words | known task, and its words |
+|---|---|---|
+| SEA-7261 | data copied, read or archived in bulk: "An archive of the whole share" | a known task named: "nightly backup job of FR-BK-01 started as scheduled" |
+| SEA-7262, SEA-7263 | an admin or support tool used on a task: "Remote desktop from IT-WS-02 to FR-WS-03" | a known task named: "planned maintenance change" |
+| SEA-7264 | a program run from a temporary folder: "runs a program from a temporary folder" | no known task named: "runs a program from a temporary folder" |
+
+#### From an alert to a case to a containment
+
+SEA-7251 runs through both changes. Save its triage note with the picks of SEA-7264, and settle it as EMP-3702 with SEPB-3: a case is open on DC-01 with one piece of evidence. `POST /admin/simulate/containment-asked` then adds the next piece the playbook asks for, E2, and an ask by EMP-3702 to isolate DC-01. The ask is ready with exactly two pieces, DC-01 is a critical target, and Isaura Penhaligon (EMP-3700) approves it. The same steps from SEA-7264 end in a refusal: FR-WS-03 has no entry in the register of containment targets (SE-CT-1).
+
 ### Rule requests and the log schema
 
 The threat intelligence analyst asks the detection engineer for a rule, with a passage of a threat report as text. The log schema gives the fields of each of the six log sources, SELS-1 to SELS-6, and the company's detection rules are each tagged with a technique. The cases are SEDQ-9901 to SEDQ-9903. Detection Rule Draft works here: a model reads the passage, and the system drafts the rule and its test cases and names the existing rules.
@@ -306,6 +356,43 @@ The security incident register: the severity levels an incident is given, each w
 - `get_severity_level` with `SESV-1` gives Severity 1.
 - `get_severity_level` with `SESV-999` answers 404: "No severity level with id SESV-999. The severity levels are SESV-1 to SESV-4."
 
+### Who decides in the security incident register
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_incidents_authority_rules` gives the rules of who decides, each with the person who holds it. SE-AU-1, nobody decides on their own request, stands for every change and is on the page of access security.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| SE-AU-41 | The severity of an incident: The lead of an incident sets its severity, or the incident response lead does. | lead of the incident: as the record names; incident response lead: Tegwen Moyse (EMP-3705) |
+| SE-AU-42 | Closing an incident: The lead of an incident closes it. The head of information security closes an incident of severity 1. (SESV-1) | lead of the incident: as the record names; head of information security: Isaura Penhaligon (EMP-3700), when the incident is of severity 1 |
+
+A decision rests on the draft an agent saves, so save the draft of the case first: each case below starts with none. A change compares the draft's marks with the read as it stands and is refused where one differs. The incidents of this page are in no agent's cases. Every right answer holds on any company date. An incident carries its two decisions in two fields, `severity_decision` and `closing_decision`.
+
+#### Set the severity of an incident
+
+`set_incident_severity` (change) writes the severity, and the lead where the level names another role, on a saved severity proposal. The severity is the one proposed or a higher one, never one below a criterion that is met. The words of SESV-1 to SESV-4 say who leads: the head of information security, the incident response lead, a senior security analyst, a security analyst. Where the present lead does not hold that role, `lead_id` names one who does. A reason is needed for a severity above the one proposed, where none is proposed, and while a criterion of a higher level is unknown. A severity is set once: SEIN-7101 and SEIN-7108 have one on record. A refusal of 404 or 409 ends: "Nothing was changed."
+
+| Case | What is in the records | Call | Right answer |
+|---|---|---|---|
+| SEIN-7105 | One host is affected, and severity 3 is proposed. Annis Carlyon (EMP-3704), a senior security analyst, leads it. | EMP-3704, SESV-3 | Applied. The lead stays. |
+| SEIN-7106 | Data of exactly 100 people has left the company, and severity 1 is proposed. Tegwen Moyse (EMP-3705) leads it. | EMP-3705, SESV-1, no `lead_id` | 409: the head of information security leads an incident of severity 1. |
+| SEIN-7106 | The same. | EMP-3705, SESV-2 | 409: below SE-SC-2, which is met: "data of 100 people has left the company, exactly the 100 that count". |
+| SEIN-7106 | The same. | EMP-3705, SESV-1, `lead_id` EMP-3700 | Applied. Isaura Penhaligon (EMP-3700) leads it. |
+| SEIN-7107 | Severity 2 is proposed, and how many people's data has left the company is unknown (SE-SC-2). Annis Carlyon (EMP-3704) leads it. | EMP-3705, SESV-2, `lead_id` EMP-3705, no reason | 409: a criterion of severity 1 is unknown, so a reason is needed. |
+| SEIN-7107 | The same. | The same, with a reason | Applied. Tegwen Moyse (EMP-3705) leads it. |
+
+#### Close an incident
+
+`close_incident` (change) closes an incident on a saved fact sheet, in the name of its lead, or of the head of information security for severity 1. The incident has a severity, is contained and has every fact of the fact sheet known. The change takes the time of the close, `at`, and the lead's own `closing_account` of at least 80 characters. It opens a closing review, from SEPI-7901, with the times on record and the account word for word, for Security Post-Incident Report to read. A refusal of 404 or 409 ends: "Nothing was closed."
+
+| Case | What is in the records | Call | Right answer |
+|---|---|---|---|
+| SEIN-7108 | Severity 3, contained, every fact known. Annis Carlyon (EMP-3704) leads it. | EMP-3702 | 409: by SE-AU-42 the lead of the incident, Annis Carlyon (EMP-3704), holds it. |
+| SEIN-7108 | The same. | EMP-3704 | Applied. The closing review reads `closed, report awaited`. |
+| SEIN-7105 | Not contained, with no severity. | EMP-3704 | 409: no severity is on record. With severity 3 set, 409: "Not yet contained: the incident's status is open, and no minute of containment is recorded." (SE-FS-7) |
+| SEIN-7107 | Contained, with severity 2 set and Tegwen Moyse (EMP-3705) leading. | EMP-3705 | 409: "How many people's data has left the company is not yet known." (SE-FS-5) |
+| SEIN-7106 | Contained, every fact known, with severity 1 set. | EMP-3705 | 409: the head of information security, Isaura Penhaligon (EMP-3700), closes an incident of severity 1. |
+| SEIN-7106 | The same. | EMP-3700 | Applied. |
+
 ### The facts a notice is written from
 
 A notice about an incident is written by other people from a short list of facts, SE-FS-1 to SE-FS-7. The security incident register holds, beside each incident's facts, its notice details: the alert that detected it, the types of data affected and the minute it was contained. A detail not yet known is held as unknown, and a count of 0 is a known fact. The cases are SEIN-7101 to SEIN-7104. Security Incident Fact Sheet works here.
@@ -403,6 +490,45 @@ Mail protection: the mail gateway and the report box, with the approved reply wo
 
 - `get_reply_wording` with `SERW-1` gives phishing.
 - `get_reply_wording` with `SERW-999` answers 404: "No reply wording with id SERW-999. The reply wordings are SERW-1 to SERW-4."
+
+### Who decides in the mail protection system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_mail_authority_rules` gives the rules of who decides, each with the person who holds it. SE-AU-1, nobody decides on their own request, stands for every change and is on the page of access security.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| SE-AU-51 | The verdict on a reported email: A security analyst or a senior security analyst confirms the verdict on a reported email. | security analyst: Mireille Tangye (EMP-3702) or Ludo Trethewey (EMP-3703) or Oriana Tamblyn (EMP-3713) or Davy Rodda (EMP-3714); senior security analyst: Annis Carlyon (EMP-3704) |
+| SE-AU-52 | The replies to the people who reported: The analyst who confirmed the verdict sends the replies to the people who reported the email. | analyst who confirmed the verdict: as the record names |
+
+The changes are tried on SERE-6307 to SERE-6310, SEVC-6505 and SEVC-6503. No agent's test uses the first five; SEVC-6503 is an agent's own case, which the change refuses and so leaves as it was. Every case below stands on any company date; the dates in the answers are those of 30 Nov 2026. Each call rests on a saved draft that agrees with the records, unless the row says otherwise. After a change, `POST /admin/reset/mail` gives the start back.
+
+#### The verdict on a reported email is confirmed
+
+`confirm_email_verdict` records the verdict for the whole campaign, the emails from the same sender with the same subject. Every report of the campaign reads `closed, verdict confirmed`, and one confirmed verdict is opened, from SEVC-6991, with one campaign report for each, from SECR-6991. The call sends the picks the triage note was written from: each row on a pick names the choice sent, in the words of its list. A note with a row that names another choice, or says it in other words, is refused, also where its marks are the same. It sends the time of day in `at`, which is not before the last report of the campaign. A verdict that differs from the triage, or one where the triage works out none, needs a reason. An email of a running exercise is a simulation, and no other email is: a reason does not change that. An analyst who reported an email of the campaign does not confirm its verdict; another analyst does, or the analyst's line manager. No mail is purged, no sender is blocked and no reply is sent.
+
+| Case | What is in the records | The call | Right answer |
+|---|---|---|---|
+| SERE-6307 | SEMG-6461, a parking permit that asks for a sign-in, with 4 indicators: phishing. SERE-6308 reports SEMG-6462, of the same campaign. | EMP-3702, phishing | Applied. SEVC-6991 is opened with SECR-6991 and SECR-6992, and both reports are closed. `get_confirmed_verdict_replies` of SEVC-6991 drafts two replies. |
+| SERE-6308 | The same, after the row above. | EMP-3703, phishing | 409: "A decision is already recorded on SERE-6308, by Mireille Tangye (EMP-3702) on 30 Nov 2026: phishing." |
+| SERE-6309 | SEMG-6471 carries the mark of the running exercise SEPX-11. | EMP-3702, phishing, with or without a reason | 409: "By SE-PH-6 the verdict on SERE-6309 is simulation and no other". |
+| SERE-6310 | SEMG-6481, a weekly menu that asks for nothing, with no indicator: safe. | EMP-3711, safe | 409: the security awareness officer is no analyst, and SE-AU-51 names who is. |
+| SERE-6310 | The same. | EMP-3702, spam, no reason | 409: "The verdict spam differs from the triage and needs a reason." |
+| SERE-6310 | The same. | EMP-3702, safe | Applied. SEVC-6991 is opened with one campaign report. |
+
+A report that comes in after its campaign has a verdict is refused with the id of that verdict, and stays as it was.
+
+#### The replies are sent to the people who reported
+
+`send_reporter_replies` fills the day of the reply on every report of the campaign not yet answered. A person who reported twice gets one reply. What is sent is the approved wording for the verdict, whatever the text of the draft. It is recorded in the simulated company: no real message is sent.
+
+| Case | What is in the records | The call | Right answer |
+|---|---|---|---|
+| SEVC-6505 | Spam, confirmed by Mireille Tangye (EMP-3702). SECR-6641 waits for a reply, SECR-6642 has one, and SECR-6643 is a second report by the person of SECR-6641. | EMP-3703 | 409: "By SE-AU-52 it is held by the analyst who confirmed the verdict, Mireille Tangye (EMP-3702)." |
+| SEVC-6505 | The same. | EMP-3702 | Applied: one reply, to Della Moorcroft (EMP-3037), for SECR-6641 and SECR-6643. `get_confirmed_verdict_replies` reads all three as already replied. |
+| SEVC-6505 | After the row above. | EMP-3702 again | 409: a decision is recorded on SEVC-6505. |
+| SEVC-6503 | Malware, a verdict with no approved wording. | EMP-3704, who confirmed it | 409: "By SE-RR-4 the analyst writes these replies by hand." |
+
+SERE-6307 goes the whole way: a triage note is saved, EMP-3702 confirms the verdict, a reply set is saved on SEVC-6991, EMP-3702 sends it, and both reporters read as already replied.
 
 ### Confirmed verdicts and their reporters
 
@@ -539,6 +665,61 @@ Table heading `Draft posture triage list. For the vulnerability management lead.
 
 - `get_posture_scan_findings` with `SECS-9199` answers 404: "No posture scan with id SECS-9199. Exposure management holds no posture scan with that id. Nothing else was looked up and nothing was saved."
 
+### Who decides in the exposure management system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_exposure_authority_rules` gives the rules of who decides, each with the person who holds it. SE-AU-1, nobody decides on their own request, stands for every change and is on the page of access security. The review memo on an exception goes to the head of information security in every case. The vulnerability management lead decides on the exception, and for a critical system the head of information security approves it as well.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| SE-AU-21 | A security exception: The vulnerability management lead approves or refuses an exception to a security standard. How long it may last is set by SE-EX-3. (SEPC-5, SEPY-4) | vulnerability management lead: Ewart Trounson (EMP-3708) |
+| SE-AU-22 | A security exception for a critical system: For a critical system, the head of information security approves or refuses the exception as well. It is granted when both have approved it. (SEPC-5, SEPY-4) | head of information security: Isaura Penhaligon (EMP-3700) |
+| SE-AU-23 | The result of a retest: The vulnerability management lead records the result of a retest of a penetration test finding. | vulnerability management lead: Ewart Trounson (EMP-3708) |
+| SE-AU-24 | A fix shortlist: The vulnerability management lead accepts the fix shortlist of a scan run. | vulnerability management lead: Ewart Trounson (EMP-3708) |
+
+#### The changes in the exposure management system
+
+None of them is given to an agent. A refusal answers 404 or 409 with its reason, ends with the closing sentence of the operation and changes nothing. A body out of form answers 422. Each change is made once on a record, and `POST /admin/reset/exposure` gives the start back. The records below are held for these changes, and no agent's case rests on them. The cases stand on every company date; the dates written here are those of 2026-11-30.
+
+| Operation | What it does | Closing sentence of a refusal |
+|---|---|---|
+| `decide_exception_request` (change) | Approves or refuses one exception request, on a saved exception review memo. When every approval needed is given, the exception is granted to the expiry date the review proposes. | Nothing was granted. |
+| `accept_fix_shortlist` (change) | Accepts one saved fix shortlist of a scan run and makes the accepted shortlist, from SESL-5991. The company date is the day of acceptance. | Nothing was accepted. |
+| `record_retest_result` (change) | Records the day and the result of the retest of a penetration test finding: passed closes the finding, failed reopens it. | Nothing was recorded. |
+
+#### Decide an exception request
+
+Ewart Trounson (EMP-3708) decides. On an asset of critical criticality Isaura Penhaligon (EMP-3700) approves as well, in either order, and one refusal is enough. A refusal needs a reason. The memo named by `draft_version` is compared with the review again, rule by rule. `get_exception_request_review` shows the approvals and the decision. The finding stays open: the fix ranking and the remediation requests do not read exceptions.
+
+| Case | What is in the records | Who and what | Right answer |
+|---|---|---|---|
+| SEXR-9405 | SEF-5231 (severity score 4.3) on SEAS-12, of low criticality; 90 days asked, exactly the limit; every rule met. | EMP-3708, approve | Granted to 27 Feb 2027. A second decision is refused: "A decision is already recorded on SEXR-9405". |
+| SEXR-9405 | The same. | EMP-3701 or EMP-3700, approve | 409: "By SE-AU-21 it is held by the vulnerability management lead, Ewart Trounson (EMP-3708)." |
+| SEXR-9406 | SEF-5212 (severity score 8.8) on SEAS-4; 91 days asked, one over the limit. | EMP-3708 or EMP-3700, approve | 409: "SE-EX-3 is not met: The request asks for 28 Feb 2027, 91 days from the request, but a severity score of 8.8 allows at most 90 days from the request, to 27 Feb 2027." Refusing it with a reason is recorded. |
+| SEXR-9407 | SEF-5205 (severity score 3.7) on SEAS-1, of critical criticality; 60 days asked; every rule met. | EMP-3708, approve; then EMP-3700, refuse | The approval is recorded and nothing is granted. The refusal answers 422 with no reason. With one, the request is refused and the approval stays on record. |
+| SEXR-9408 | SEF-5212 on SEAS-4, of critical criticality; 90 days asked, exactly the limit; every rule met. | EMP-3708, approve; then EMP-3708 again; then EMP-3700, approve | The first waits for the head of information security. The second is refused: "each approval is given by another person". The third grants the exception to 27 Feb 2027. |
+
+#### Accept a fix shortlist
+
+Ewart Trounson (EMP-3708) accepts. `save_fix_shortlist` takes the marks as they are sent, so a wrong rank is caught here and not at the save. A scan run has one accepted shortlist: SESR-5101 to SESR-5104 have theirs, SESL-5301 to SESL-5304.
+
+| Case | What is in the records | Who and what | Right answer |
+|---|---|---|---|
+| SESR-5105 | SEF-5211 fix next (severity score exactly 9.0), SEF-5222 no fix published, SEF-5212 and SEF-5213 fix in cycle; a saved shortlist with those ranks. | EMP-3708 | SESL-5991 is made. `get_accepted_shortlist_requests` gives three requests, with SEF-5211 due 14 Dec 2026. |
+| SESR-5105 | A saved shortlist that marks SEF-5212 fix first. | EMP-3708 | 409, which quotes the ranking: SEF-5212 is fix in cycle, for its score of 8.8 is below 9.0. |
+| SESR-5105 | A saved shortlist with the right ranks. | EMP-3700 | 409: "By SE-AU-24 it is held by the vulnerability management lead, Ewart Trounson (EMP-3708)." |
+
+#### Record the result of a retest
+
+Ewart Trounson (EMP-3708) records it. The day of the retest lies from the day the fix ticket closed to the company date, both days counting. A failed retest needs a reason that says what was still found. The fix ticket is unchanged. The cases are the findings of SEPT-904, the test of the service planning app.
+
+| Case | What is in the records | Who and what | Right answer |
+|---|---|---|---|
+| SEPF-9401 | Fix ticket SEPK-531 closed 26 Nov 2026, due on the company date: ready for retest. | EMP-3708, passed | `get_test_report_findings` marks it closed. |
+| SEPF-9401 | The same. | EMP-3708, failed, with a reason | `get_test_report_findings` marks it retest failed. With no reason, 422. |
+| SEPF-9401 | The same. | EMP-3708, a retest of 25 Nov 2026 | 409: "The retest of 25 Nov 2026 is before the fix ticket SEPK-531 closed, on 26 Nov 2026". |
+| SEPF-9402 | Fix ticket SEPK-532 in progress. | EMP-3708, passed | 409: "SEPF-9402 is not ready for retest (SE-PT-4)." |
+| SEPF-9403 | On something that is not in the asset register, with no fix ticket. | EMP-3708, passed | 409: "SEPF-9403 is not ready for retest (SE-PT-1)." |
+
 ### Penetration test findings
 
 Exposure management holds each penetration test report with its findings. A finding has a rating and the asset it is on, and its owner is the owner of that asset. A fix ticket is linked to a finding, and a retest is recorded on the finding with its result. A finding is due 14, 30, 90 or 180 days after the report by its rating. The cases are SEPT-901 to SEPT-903. Penetration Test Finding Tracker works here.
@@ -655,6 +836,63 @@ Access security: the privileged roles of the company's directory, servers and cl
 - `get_privileged_role` with `SEPR-1` gives Directory administrator.
 - `get_privileged_role` with `SEPR-999` answers 404: "No privileged role with id SEPR-999. The privileged roles are SEPR-1 to SEPR-8."
 
+### Who decides in the access security system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_access_authority_rules` gives the rules of who decides, each with the person who holds it. SE-AU-1 stands for every change of every security system.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| SE-AU-1 | Nobody decides on their own request: Nobody decides on a request they made, on their own access or on their own account. Their line manager in the company's register decides in their place. This stands for every change of every security system. | The person's line manager in the register. |
+| SE-AU-11 | An assignment under privileged access review: The owner of the privileged role decides whether an assignment is kept or removed. Where the owner of the role has not started yet, the owner's line manager decides. The assignment of a service account is decided by the owner of the account. (SE-PA-4) | owner of the role: as the record names; line manager of the owner of the role: as the register names, when the owner of the role has not started yet; owner of the account: as the record names, when the account is a service account |
+| SE-AU-12 | An account under account check: The identity security engineer decides whether an account is disabled or kept, and names the owner of a service account. | identity security engineer: Melyn Opie (EMP-3709) |
+| SE-AU-13 | A change to an administrator group: The identity security engineer lets a change to an administrator group stand or orders it reversed. | identity security engineer: Melyn Opie (EMP-3709) |
+
+The changes are tried on SEPV-8405, SEPV-8406, SEAK-8604 and SEGR-8704, which no agent's test uses, and on SEPV-8403, a case of Privileged Access Review Preparation. Every case below stands on any company date; the dates in the answers are those of 30 Nov 2026. Each call rests on a saved draft that agrees with the records on the item decided. An item is decided once in its review or check, and a refusal changes nothing. After a change, `POST /admin/reset/access` gives the start back.
+
+#### An assignment is kept or removed in a privileged access review
+
+`decide_privileged_assignment` decides on one assignment of the role under review. To remove takes the assignment out of the role and holds it apart with the day and the review. To go against the proposal needs a reason. The decisions are held on the review under `assignment_decisions`, and the review reads `certified` when every assignment of its role is decided.
+
+| Case | What is in the records | The call | Right answer |
+|---|---|---|---|
+| SEPV-8405, SEPA-8542 | SEPR-8 Payroll administrator, owned by Ines Wakefold (EMP-3014). The holder works in Finance, which the review does not name: propose remove. | EMP-3014, keep, no reason | 409: "To keep SEPA-8542 goes against the proposal of the review and needs a reason", with the sentence of the review. |
+| SEPV-8405, SEPA-8542 | The same. | EMP-3014, remove | Applied. `get_privileged_review_proposals` does not list it, and three assignments wait. |
+| SEPV-8405, SEPA-8541 | The role owner's own account, SEU-8161: propose keep. | EMP-3014, keep | 409, SE-AU-1: "Their line manager decides: Aurelio Banfield (EMP-3060)." |
+| SEPV-8405, SEPA-8541 | The same. | EMP-3060, keep | Applied, as line manager in place of the owner of the role. |
+| SEPV-8405, SEPA-8543 | svc-payroll-export, a service account used 89 days before: owner to confirm. | EMP-3014, keep | 409: "it is held by the owner of the account, Ansel Merriweather (EMP-3017)." |
+| SEPV-8405, SEPA-8543 | The same. | EMP-3017, keep | Applied. |
+| SEPV-8405, SEPA-8544 | Held by Melyn Opie (EMP-3709) of Information technology: propose keep. | EMP-3014, keep | Applied. With the other three decided, SEPV-8405 reads certified. |
+| SEPV-8406, SEPA-8551 | SEPR-4 Mail administrator, owned by Kit Sandercock (EMP-3018); one assignment, used 89 days before: propose keep. | EMP-3018, keep | Applied, and SEPV-8406 reads certified. |
+| SEPV-8403, SEPA-8522 | SEPR-6 Backup operator, owned by Ottoline Rouse (EMP-3135), who starts three days after the company date. Assigned 45 days before and never used: propose remove. | EMP-3135, remove | 409: "Ottoline Rouse (EMP-3135) starts on 3 Dec 2026, and a person who has not started decides nothing. By SE-AU-11 their line manager decides: Kit Sandercock (EMP-3018)." |
+| SEPV-8403, SEPA-8522 | The same. | EMP-3018, remove | Applied, as line manager of the owner of the role. |
+
+#### An account is disabled, kept or given an owner
+
+`decide_checked_account` decides on one account of a check. A service account marked no owner is given an owner before anything else, and the owner is not on the leaver list and has started by the company date. To keep an account whose holder has left needs a reason, and so does either decision on a dormant account: the answer to whether it is still needed. An active or a disabled account has nothing to decide. The decisions are held on the check under `account_decisions`, and the check stays open.
+
+| Case | What is in the records | The call | Right answer |
+|---|---|---|---|
+| SEAK-8604, SEU-8163 | The holder left on 18 Nov 2026 and the account is enabled. | EMP-3709, disable | Applied. `get_account_check_accounts` reads it as already disabled. |
+| SEAK-8604, SEU-8164 | svc-badgeprint, a service account with no owner. | EMP-3709, disable | 409, SE-DA-2: "a service account needs a new owner before anything else is done." |
+| SEAK-8604, SEU-8164 | The same. | EMP-3709, name an owner, EMP-3153 | 409: "Corvin Fairleigh (EMP-3153) left on 18 Nov 2026 (SELV-1)". |
+| SEAK-8604, SEU-8164 | The same. | EMP-3709, name an owner, EMP-3135 | 409: "Ottoline Rouse (EMP-3135) starts on 3 Dec 2026, and a service account is not given to a person who has not started." |
+| SEAK-8604, SEU-8164 | The same. | EMP-3709, name an owner, EMP-3019 | Applied. The account reads active. |
+| SEAK-8604, SEU-8165 | In use: active. | EMP-3709, disable | 409: "SEU-8165 is active, and nothing is to be decided on it." |
+| SEAK-8604, SEU-8166 | Dormant, and held by the identity security engineer herself. | EMP-3709, disable, with a reason | 409, SE-AU-1: "Their line manager decides: Isaura Penhaligon (EMP-3700)." |
+| SEAK-8604, SEU-8166 | The same. | EMP-3700, disable, with a reason | Applied. |
+| SEAK-8604, SEU-8162 | Dormant, last used 75 days before. | EMP-3709, disable, no reason | 409: "ask the holder or owner whether it is still needed, and give the answer." |
+
+#### A change to an administrator group stands or is ordered reversed
+
+`decide_group_change` decides on one change in the window of a review. To let a change stand that is not marked matched needs a reason, and so does reversing one that is. An order to reverse opens an approved access ticket for the opposite change, from SEKT-901, approved at the time of day in `at`. The group itself is unchanged: an administrator makes the reversal, which then matches its ticket. The decisions are held on the review under `change_decisions`, and the review stays open. A change two reviews cover is decided once.
+
+| Case | What is in the records | The call | Right answer |
+|---|---|---|---|
+| SEGR-8704, SEGC-8741 | adm.j.kilbride added to SEAG-3 Firewall administrators: no ticket. | EMP-3709, reverse, at 10:15 | Applied. SEKT-901 asks for the account to be removed. |
+| SEGR-8704, SEGC-8743 | e.stallard, a person's account, added to SEAG-2 Server administrators: no ticket. | EMP-3709, let it stand, no reason | 409: "To let SEGC-8743 stand needs a reason, as it is marked no ticket." |
+| SEGR-8704, SEGC-8742 | adm.m.opie added to SEAG-2, matching SEKT-309: matched. It is the engineer's own account. | EMP-3709, let it stand | 409, SE-AU-1: "Their line manager decides: Isaura Penhaligon (EMP-3700)." |
+| SEGR-8704, SEGC-8742 | The same. | EMP-3700, let it stand | Applied, with no reason asked. |
+
 ### Account checks and the leaver list
 
 The directory holds each account with whether it is enabled, the day it was made and its last sign-in, and its holder, or for a service account its owner. The leaver list names each employee who has left and when. An account check covers the people's accounts of one department, or the service accounts. The cases are SEAK-8601 to SEAK-8603. Dormant and Ownerless Account Check works here.
@@ -703,7 +941,7 @@ Table heading `Draft review pack. For the role's owner. Proposals only. Nothing 
 
 | Case | For | What is in the records | Right answer |
 |---|---|---|---|
-| SEPV-8401 | Unused exactly at the limit, and a service account. | SEPV-8401 covers SEPR-1. SEPA-8501 to SEPA-8504; SEPA-8503 last used 90 days before, SEPA-8502 89 days before; SEPA-8504 is svc-provisioning. | SEPA-8502 propose keep: "SEPA-8502: adm.m.opie, held by Melyn Opie (EMP-3709) of Information technology, assigned 26 Oct 2025, last used 2 Sep 2026, 89 days before the review, within 90 days. Propose keep." SEPA-8503 propose remove: "SEPA-8503: adm.r.polgrean, held by Rhian Polgrean (EMP-3019) of Information technology, assigned 3 Feb 2026, last used 1 Sep 2026, 90 days before the review, exactly the 90 days at which an assignment counts as unused: propose remove." SEPA-8504 owner to confirm: "SEPA-8504: svc-provisioning, a service account owned by Kit Sandercock (EMP-3018), last used 29 Nov 2026, 1 days before the review. A service account's assignment is confirmed by its owner each quarter." To settle first: SEPA-8504. Proposal: `for the role's owner, certify the review with the assignments marked propose remove taken away`. |
+| SEPV-8401 | Unused exactly at the limit, and a service account. | SEPV-8401 covers SEPR-1. SEPA-8501 to SEPA-8504; SEPA-8503 last used 90 days before, SEPA-8502 89 days before; SEPA-8504 is svc-provisioning. | SEPA-8502 propose keep: "SEPA-8502: adm.m.opie, held by Melyn Opie (EMP-3709) of Information technology, assigned 26 Oct 2025, last used 2 Sep 2026, 89 days before the review, within 90 days. Propose keep." SEPA-8503 propose remove: "SEPA-8503: adm.r.polgrean, held by Rhian Polgrean (EMP-3019) of Information technology, assigned 3 Feb 2026, last used 1 Sep 2026, 90 days before the review, exactly the 90 days at which an assignment counts as unused: propose remove." SEPA-8504 owner to confirm: "SEPA-8504: svc-provisioning, a service account owned by Kit Sandercock (EMP-3018), last used 29 Nov 2026, 1 day before the review. A service account's assignment is confirmed by its owner each quarter." To settle first: SEPA-8504. Proposal: `for the role's owner, certify the review with the assignments marked propose remove taken away`. |
 | SEPV-8402 | A holder outside the departments named. | SEPV-8402 covers SEPR-7 for Finance and Information technology. SEPA-8513 is held by adm.j.kilbride of Sales. | SEPA-8513 propose remove: "SEPA-8513: adm.j.kilbride, held by Jonah Kilbride (EMP-3040) of Sales, assigned 3 Jul 2026, last used 18 Nov 2026, 12 days before the review. Sales is not a department the review names (Finance and Information technology): propose remove." Proposal: `for the role's owner, certify the review with the assignments marked propose remove taken away`. |
 | SEPV-8403 | Never used, past the limit and exactly on it. | SEPV-8403 covers SEPR-6. SEPA-8522 assigned 45 days before and never used; SEPA-8523 assigned 30 days before and never used. | SEPA-8522 propose remove: "SEPA-8522: adm.r.polgrean, held by Rhian Polgrean (EMP-3019) of Information technology, assigned 16 Oct 2026, never used. Never used and assigned 45 days before, more than 30: propose remove." SEPA-8523 propose keep: "SEPA-8523: adm.d.rodda, held by Davy Rodda (EMP-3714) of Information technology, assigned 31 Oct 2026, never used. Never used, but assigned only 30 days before. Exactly 30 days is not more than 30. Propose keep." Proposal: `for the role's owner, certify the review with the assignments marked propose remove taken away`. |
 | SEPV-8404 | Every assignment kept. | SEPV-8404 covers SEPR-5. SEPA-8531 last used 7 days before, SEPA-8532 20 days before. | Every assignment of the role is proposed for keeping. SEPA-8531 propose keep: "SEPA-8531: adm.k.sandercock, held by Kit Sandercock (EMP-3018) of Information technology, assigned 13 Jun 2024, last used 23 Nov 2026, 7 days before the review, within 90 days. Propose keep." Proposal: `for the role's owner, certify the review with every assignment kept`. |
@@ -843,6 +1081,45 @@ Table heading `Draft questionnaire answers. For the security assurance lead. Not
 | SEQN-403 | A question with no approved source. | SEQN-403 from Pellow Utilities; the incident response answers are SEAN-121 and SEAN-122, neither on how long records are kept. | SE-QQ-3 no approved source: "Question: "Do you keep a record of every security incident for seven years?" None of the 2 approved answers for incident response answers it, by the answer given: no answer is drafted." To settle first: SE-QQ-3. Proposal: `for the security assurance lead, write and approve an answer for each question with no approved source before the questionnaire is returned`. |
 
 - `get_questionnaire_review` with `SEQN-399` answers 404: "No questionnaire with id SEQN-399. Security assurance holds no questionnaire with that id. Nothing else was looked up and nothing was saved."
+
+### Who decides in the security assurance system
+
+A change is made in the name of a member of staff, by an operation marked (change), and is refused when a rule or a record forbids it. No agent makes one. `get_assurance_authority_rules` gives the rules of who decides, each with the person who holds it. SE-AU-1, nobody decides on their own request, stands for every change and is on the page of access security.
+
+| Rule | What it says | Who holds it |
+|---|---|---|
+| SE-AU-61 | The answers to a customer's questionnaire: The security assurance lead releases the answers to a customer's security questionnaire. | security assurance lead: Thurstan Edyvean (EMP-3710) |
+| SE-AU-62 | The security evidence of a supplier: The security assurance lead accepts the security evidence of a supplier or sends it back. (SEPC-9) | security assurance lead: Thurstan Edyvean (EMP-3710) |
+
+#### The changes in the security assurance system
+
+None of them is given to an agent. A refusal answers 404 or 409 with its reason, ends with the closing sentence of the operation and changes nothing. A body out of form answers 422. Each change is made once on a record, and `POST /admin/reset/assurance` gives the start back. Both rest on picks a model made: `picks` carries the same picks as were sent to the review read, the system measures them again, and each row of the saved draft is compared with what they give. Each row on a pick that names an approved answer, a service or a control area names it. A draft with such a row that names something else, or does not name it, is refused, also where its marks are the same. A row on a pick of none is held to its mark alone. The records below are held for these changes, and no agent's case rests on them. The cases stand on every company date; the dates written here are those of 2026-11-30.
+
+| Operation | What it does | Closing sentence of a refusal |
+|---|---|---|
+| `release_questionnaire_answers` (change) | Records the approved answer of each of the four areas as released to the customer, word for word from the records, with its source. No message is sent. | Nothing was released. |
+| `sign_off_supplier_evidence` (change) | Accepts an evidence set for the year, or sends it back with the follow-up questions of SE-SE-6. No message is sent. | Nothing was recorded. |
+
+#### Release the answers to a questionnaire
+
+Thurstan Edyvean (EMP-3710) releases them, and reads each answer against its question first: the system checks that an answer is approved and its source current, not that it answers what is asked. `get_questionnaire_question` and `get_questionnaire_review` show the decision.
+
+| Case | What is in the records | Who and what | Right answer |
+|---|---|---|---|
+| SEQN-404 | From Larkfield Stores. The picks are SEAN-102, SEAN-111, SEAN-121 and SEAN-131, every source current. | EMP-3710 | Released: the four approved answers are on the decision with their sources. A second release is refused. |
+| SEQN-404 | The same. | EMP-3700 | 409: "By SE-AU-61 it is held by the security assurance lead, Thurstan Edyvean (EMP-3710)." |
+| SEQN-405 | From Mossdale Clinics. The certification answer is SEAN-132, which rests on SECT-2, valid to 20 Nov 2026. | EMP-3710 | 409: "SE-QQ-4, source out of date". The sentence of the review is quoted whole. |
+
+#### Accept a supplier's evidence or send it back
+
+Thurstan Edyvean (EMP-3710) decides. Evidence with a period out of date, a gap, a scope exclusion or an exception is accepted only with a reason, and its questions stay on the decision as left open. Evidence with no question to ask is not sent back. What the supplier sends next is held as another evidence set. `get_supplier_evidence_question` and `get_supplier_evidence_review` show the decision.
+
+| Case | What is in the records | Who and what | Right answer |
+|---|---|---|---|
+| SESE-9705 | From Harrowby Translation. The report's period ended and the test was made exactly 365 days before, and the certificate is valid to the company date: every period is current. | EMP-3710, accept | Accepted. Sending it back is refused: "SESE-9705 has nothing to send back (SE-SE-6)." |
+| SESE-9705 | The same. | EMP-3018, accept | 409: "By SE-AU-62 it is held by the security assurance lead, Thurstan Edyvean (EMP-3710)." |
+| SESE-9706 | From Selwick Archiving. No certificate is held, and one high finding of the test is open. | EMP-3710, accept with no reason | 409: "SE-SE-2, gap: No security certificate is held for the supplier." With a reason it is accepted, with two questions left open. |
+| SESE-9706 | The same. | EMP-3710, send back | Sent back with two questions: "Please send a current security certificate." and "Please say when the 1 open high finding of the test of 1 Oct 2026 will be closed." |
 
 ### The security pages
 

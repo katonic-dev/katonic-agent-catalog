@@ -1,5 +1,6 @@
-"""Seed of the alerts part of the operations system: the alert rules IT-AL-1 to IT-AL-5, the monitoring alerts of six
-nights, ALM-9301 to ALM-9319, the alert reports ALR-8501 to ALR-8506, one for each night, and one open incident.
+"""Seed of the alerts part of the operations system: the alert rules IT-AL-1 to IT-AL-5, the monitoring alerts of
+seven nights, ALM-9301 to ALM-9321, the alert reports ALR-8501 to ALR-8507, one for each night, and one open incident.
+ALR-8507 is the report the change of the decisions part is tried on.
 
 An alert is what monitoring raises on a configuration item: what it saw, whether it is a warning or critical, when it
 began and when it cleared. An alert report is what monitoring writes each morning for the night before, from 18:00 to
@@ -53,10 +54,13 @@ ALERTS = [
     ("ALM-9317", 0, "CI-2011", "warning", "load above 85 percent", "23:40", "00:25"),
     ("ALM-9318", 0, "CI-2020", "critical", "check-ins stopped", "19:30", "19:38"),
     ("ALM-9319", 0, "CI-2008", "warning", "response time above 2 seconds", "04:10", "04:22"),
+    ("ALM-9320", 6, "CI-2015", "critical", "health check not answered", "03:12", "03:15"),
+    ("ALM-9321", 6, "CI-2017", "warning", "error rate above 1 percent", "04:20", "04:49"),
 ]
 
 # report, night
-REPORTS = [("ALR-8501", 5), ("ALR-8502", 4), ("ALR-8503", 3), ("ALR-8504", 2), ("ALR-8505", 1), ("ALR-8506", 0)]
+REPORTS = [("ALR-8501", 5), ("ALR-8502", 4), ("ALR-8503", 3), ("ALR-8504", 2), ("ALR-8505", 1), ("ALR-8506", 0),
+           ("ALR-8507", 6)]
 
 # what arrives: configuration item, severity, what monitoring saw
 ARRIVALS = [

@@ -29,6 +29,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import days_between, long_date
 from ..seed_registry import premises_of
 from .cases_review import read_page_date
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import join, same_date_months_before
 
 QUOTE_ENDS = " .,;:!?\"'"
@@ -112,7 +113,7 @@ def text_parts(item: dict) -> list[str]:
 
 def quote_is_in(item: dict, quote: str) -> bool:
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in part for part in text_parts(item))
+    return says_something(bare) and any(bare in part for part in text_parts(item))
 
 
 def licence_file(data: dict, lic: dict) -> dict:
@@ -267,12 +268,12 @@ def draft_model(st):
     from .licensing_shared import clean_proposal
 
     class ReviewRow(ForgivingModel):
-        part: str = Field(..., min_length=1, description=(
+        part: NeededText = Field(..., description=(
             "The part of the review the row is about: the licence; each condition as Condition and its number; Set "
             "apart; each complaint with no text held, by its id; each complaint; each record read; records that "
             "disagree; words aimed at a reader; the period counted; the last warning; the steps in the policy's table; "
             "a question for the licensing officer."))
-        what_the_records_show: str = Field(..., min_length=1, description=(
+        what_the_records_show: NeededText = Field(..., description=(
             "What the records show for the part, in one line, with the figures and dates as the system gave them."))
         source: str = Field("-", description="The records the fact comes from, by id. A hyphen when there is none.")
         standing: Literal[STANDING] = Field(..., description="One of: " + "; ".join(STANDING) + ".")
@@ -287,7 +288,7 @@ def draft_model(st):
             "is records disagree); a complaint bears on a condition (any row is complaints beside it); otherwise the "
             "complaints are set apart. Send the words without the word Proposal in front."))
         summary: str = Field("", description="The few lines of summary for the licensing officer. May be left empty.")
-        drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+        drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
         @model_validator(mode="before")
         @classmethod

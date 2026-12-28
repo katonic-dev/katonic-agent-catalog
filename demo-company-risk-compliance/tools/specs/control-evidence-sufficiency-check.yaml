@@ -124,7 +124,7 @@ guards:
     picks:
       - {item: procedure, choice: E1, quote: reconciles every bank account to the ledger}
       - {item: performance, choice: E2, quote: Main operating account reconciled to the ledger}
-      - {item: review, choice: E2, quote: two differences of USD 1,240 carried forward}
+      - {item: review, choice: E2, quote: "two differences of USD 1,240 carried forward"}
       - {item: follow-up, choice: E3, quote: Both differences of the month were cleared}
     marks: [placed, outside the period, outside the period, placed]
     proposal: "for the tester, a file is dated outside the test period: ask the owner for one from the period"

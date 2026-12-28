@@ -327,3 +327,11 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     for figure in ("1 Dec 2026", "3 Dec 2026", "4 Dec 2026", "7 Dec 2026", "27 Nov 2026", "| # |"):
         assert figure in text, figure
     assert "| cases | /cases |" in (SCEN / "cases-readme.md").read_text(encoding="utf-8")
+
+
+def test_a_request_with_no_premises_is_placed_by_its_address_as_written(client):
+    assert triage(client, "REQ-6404")["open_requests_sentence"] == "No other open request from RES-3162."
+    assert triage(client, "REQ-6401")["open_requests_sentence"].startswith(
+        "REQ-6402, MISSED-BIN from RES-3157 at 19 Northgate Row, Northgate, received 30 Nov 2026")
+    for n in range(6401, 6409):
+        assert "None" not in triage(client, f"REQ-{n}")["open_requests_sentence"]

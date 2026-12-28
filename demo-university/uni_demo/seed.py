@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from datetime import date
 
 from . import seed_admissions, seed_finance, seed_records, seed_timetabling, seed_welfare
@@ -17,6 +18,8 @@ SEEDS = {
 
 
 def build_all(today: date) -> dict:
+    """The whole data set, sharing no object with another build: a change to a nested record never reaches the lists the
+    seed files are written in, so a reset puts it back."""
     data: dict = {}
     for _, build in SEEDS.values():
         part = build(today)
@@ -24,7 +27,7 @@ def build_all(today: date) -> dict:
         if clash:
             raise ValueError(f"Two systems use the same record set name: {sorted(clash)}")
         data.update(part)
-    return data
+    return copy.deepcopy(data)
 
 
 def counts_all(d: dict) -> dict:

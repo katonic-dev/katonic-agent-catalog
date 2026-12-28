@@ -1,6 +1,7 @@
 """Master data hub, the matches part: the match rules DT-MM-1 to DT-MM-4, the field weights, the golden records, the
 candidate match pairs and the match reviews. One read gives each candidate pair of a review scored by the fields that
-agree: a merge proposed, a keep proposed, or unclear. Nothing here merges, splits or changes a record.
+agree: a merge proposed, a keep proposed, or unclear. The part masterdata_decisions merges or keeps a pair; nothing here
+changes a record.
 """
 
 import re
@@ -92,8 +93,8 @@ def install(app, ctx: Ctx):
                        sentence="The rules of a master data match review are DT-MM-1 to DT-MM-4.")
 
     @reg(app, "get", "/match-pairs", "list_match_pairs", "List the candidate match pairs",
-         "List the candidate match pairs: id, review_id, first_id and second_id (golden records). No filter. It reads "
-         "only.")
+         "List the candidate match pairs: id, review_id, first_id and second_id (golden records). An open pair "
+         "names the survivor once the record it named is merged in the same review. No filter. It reads only.")
     def list_match_pairs():
         items = list(d().get("ma_match_pairs", {}).values())
         return listing(items, sentence=f"The hub holds {len(items)} candidate match pairs.")
@@ -102,8 +103,9 @@ def install(app, ctx: Ctx):
 
     @reg(app, "get", "/match-reviews/{match_review_id}/review", "get_match_review",
          "Get one match review with each candidate pair scored",
-         "Read one master data match review whole, in one call. First the review as opened: its entity, when and its "
-         "status. Then, under added_by_the_company: the day of the review; the facts the reply opens with (review, "
+         "Read one master data match review whole, in one call. First the review as opened: its entity, when, its "
+         "status and, once the steward has decided on a pair, pair_decisions. Then, under added_by_the_company: the day "
+         "of the review; the facts the reply opens with (review, "
          "entity, steward, pairs, weights, opened, status); and measures, one for each candidate pair, each with the "
          "pair's id as the item, its two records as the title, a standing in the words of the marks (merge proposed, "
          "keep proposed, unclear), a sentence with the score and the fields that agree, differ or are empty, and a "
@@ -113,7 +115,7 @@ def install(app, ctx: Ctx):
         return whole(review_or_404(match_review_id))
 
     draft_operations(app, st, path="/match-reviews/{match_review_id}/proposals", id_name="match_review_id",
-                     id_example="DTMB-301", record_or_404=review_or_404, field="match_drafts",
+                     id_example="DTMB-301", record_or_404=review_or_404, review_of=whole, field="match_drafts",
                      label="match_proposals", what="match proposal", list_op="list_match_proposals",
                      save_op="save_match_proposal", for_whom="steward", marks=MARKS, proposals=PROPOSALS,
                      item_words="a candidate pair", model_name="MatchProposal",

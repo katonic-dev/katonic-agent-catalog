@@ -16,7 +16,7 @@ RULES = [
      "so tagged is listed, with its owner, its last refresh, its certification and its use over the last 30 days."),
     ("DT-AF-2", "Owner", "An asset with no owner on file is marked owner missing, whatever else is true of it."),
     ("DT-AF-3", "Refresh", "An asset is stale where its last refresh is older than its schedule allows at the time of "
-     "the request: more than 2 hours for every hour, more than 26 hours for every night and more than 32 days for every "
+     "the request: more than 1 hour for every 15 minutes, more than 2 hours for every hour, more than 26 hours for every night and more than 32 days for every "
      "month. An asset refreshed by hand is never stale. A refresh exactly on the limit is not stale."),
     ("DT-AF-4", "Certification", "An asset that has an owner and is not stale is trusted where it is certified, and not "
      "certified otherwise."),
@@ -24,10 +24,11 @@ RULES = [
 TOPICS = ("revenue by region", "stock cover by site", "technician performance", "customer contact details")
 STATUS = "open, awaiting the requester's pick"
 
-# state, asset, topics, refresh, certified (dashboards; tables carry their own), last refresh as (days back, clock), uses
+# state, asset, topics, refresh, certified (dashboards; tables carry their own), last refresh, uses
+# The last refresh is (days back, clock); None in place of the days is the first of the company date's month.
 STATES = [
     ("DTX-1", "DTT-14", ["revenue by region"], None, None, (0, "09:00"), 410),
-    ("DTX-2", "DTB-5", ["revenue by region"], "every hour", True, (0, "09:05"), 240),
+    ("DTX-2", "DTB-5", ["revenue by region"], "every month", True, (None, "06:00"), 240),
     ("DTX-3", "DTT-21", ["revenue by region"], None, None, (29, "06:00"), 52),
     ("DTX-4", "DTT-23", ["revenue by region"], None, None, (12, "15:40"), 3),
     ("DTX-5", "DTT-18", ["stock cover by site"], None, None, (0, "05:00"), 720),
@@ -35,7 +36,7 @@ STATES = [
     ("DTX-7", "DTB-7", ["stock cover by site"], "every hour", False, (0, "05:10"), 75),
     ("DTX-8", "DTT-20", ["technician performance"], None, None, (0, "02:30"), 30),
     ("DTX-9", "DTB-3", ["technician performance"], "every night", True, (1, "07:30"), 312),
-    ("DTX-10", "DTB-6", ["technician performance"], "every night", False, (0, "03:00"), 6),
+    ("DTX-10", "DTB-6", ["technician performance"], "every 15 minutes", False, (0, "09:15"), 6),
     ("DTX-11", "DTT-5", ["customer contact details"], None, None, (1, "02:04"), 14),
     ("DTX-12", "DTT-13", ["customer contact details"], None, None, (1, "02:30"), 260),
     ("DTX-13", "DTB-1", ["revenue by region"], "every hour", True, (0, "08:00"), 1850),
@@ -54,7 +55,8 @@ def build(today: date) -> dict:
     return {
         "ca_finder_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
         "ca_asset_states": {s: {"id": s, "asset_id": a, "topics": list(topics), "refresh": refresh,
-                                "certified": certified, "last_refreshed_at": at(today, back, clock), "uses_30_days": uses}
+                                "certified": certified, "last_refreshed_at": at(today, today.day - 1 if back is None
+                                                                                      else back, clock), "uses_30_days": uses}
                             for s, a, topics, refresh, certified, (back, clock), uses in STATES},
         "ca_find_requests": {r: {"id": r, "topic": topic, "requested_by": who, "requested_at": at(today, back, clock),
                                  "status": STATUS}

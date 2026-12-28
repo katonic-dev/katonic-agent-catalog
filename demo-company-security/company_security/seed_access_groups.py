@@ -1,11 +1,12 @@
 """Seed of the group change part of access security: the group change rules SE-GC-1 to SE-GC-4, the directory's groups
 SEAG-1 and up, the directory audit log of group changes SEGC-8711 and up, the access tickets SEKT-301 and up, and the
-group change reviews SEGR-8701 to SEGR-8703.
+group change reviews SEGR-8701 to SEGR-8704.
 
 The audit log holds each change to a group's members: the minute, the group, whether a member was added or removed,
 the member's account, the account that made the change and the ticket it names, or none. An access ticket asks for one
 change to one group's members and holds who approved it and when. A group change review covers the changes of a window.
 Privileged Group Change Review reads one review with each change to an administrator group matched to its ticket.
+The changes in the window of SEGR-8704 are the ones the change decide_group_change is tried on.
 """
 
 from __future__ import annotations
@@ -42,6 +43,7 @@ TICKETS = [
     ("SEKT-306", "SEAG-2", "SEU-8111", "added", "EMP-3018", 4, "08:30", "approved"),
     ("SEKT-307", "SEAG-2", "SEU-8115", "added", "EMP-3700", 23, "10:00", "approved"),
     ("SEKT-308", "SEAG-1", "SEU-8116", "removed", "EMP-3709", 22, "15:00", "approved"),
+    ("SEKT-309", "SEAG-2", "SEU-8112", "added", "EMP-3700", 17, "09:00", "approved"),
 ]
 
 # change: days ago and clock, group, action, member account, made by account, ticket named
@@ -56,10 +58,14 @@ CHANGES = [
     ("SEGC-8724", 2, "15:05", "SEAG-2", "added", "SEU-8111", "SEU-8111", "SEKT-306"),
     ("SEGC-8731", 21, "11:00", "SEAG-2", "added", "SEU-8115", "SEU-8111", "SEKT-307"),
     ("SEGC-8732", 20, "09:45", "SEAG-1", "removed", "SEU-8116", "SEU-8111", "SEKT-308"),
+    ("SEGC-8741", 17, "14:20", "SEAG-3", "added", "SEU-8117", "SEU-8113", None),
+    ("SEGC-8742", 16, "10:00", "SEAG-2", "added", "SEU-8112", "SEU-8111", "SEKT-309"),
+    ("SEGC-8743", 15, "16:30", "SEAG-2", "added", "SEU-8162", "SEU-8111", None),
 ]
 
 # review: window from days ago, window to days ago, opened days ago
-REVIEWS = [("SEGR-8701", 14, 8, 7), ("SEGR-8702", 7, 1, 0), ("SEGR-8703", 24, 18, 17)]
+REVIEWS = [("SEGR-8701", 14, 8, 7), ("SEGR-8702", 7, 1, 0), ("SEGR-8703", 24, 18, 17),
+           ("SEGR-8704", 17, 15, 14)]
 STATUS = "open"
 
 

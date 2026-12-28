@@ -49,7 +49,7 @@ Against the simulated company's risk and compliance systems at their starting da
 - `RXFC-9502`: The payroll roles were split, but nothing shows the monthly report. Proposal: for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed.
 - `RXFC-9503`: The screen print of the pending state was taken before anyone agreed the action. Proposal: for the auditor, evidence is dated before the action was agreed: decide whether it shows the action done.
 - `RXFC-9504`: Vehicle checks: induction checklist, photographs and four weeks of check sheets. Proposal: for the auditor, every part has evidence set against it: confirm implementation and decide on closure.
-- `RXFC-9505`: The leavers finding: an old email from HR and nothing on disabling accounts. Proposal: for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed.
+- `RXFC-9505`: Splitting the payroll roles: an old email from the payroll team and nothing on blocking requests. Proposal: for the action owner, a part of the agreed action has no evidence: submit it before the finding is closed.
 - `RXFC-9199`: the system holds no such closure request. The run ends at the read with the system's own words, and nothing is saved.
 
 Tarnwell Group is simulated, and so is everyone and everything in it.

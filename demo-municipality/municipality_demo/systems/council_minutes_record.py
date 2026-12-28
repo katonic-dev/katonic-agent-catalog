@@ -28,6 +28,7 @@ from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, not_found, reg
 from ..seed_common import long_date
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal
 from .review_shared import plural
 
@@ -51,7 +52,7 @@ def _plain(text) -> str:
 
 def quote_is_in(text: str, quote: str) -> bool:
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and bare in _plain(text)
+    return says_something(bare) and bare in _plain(text)
 
 
 def texts_of(data: dict, mid: str) -> dict:
@@ -93,9 +94,9 @@ class MinutesFiguresQuestion(ForgivingModel):
 
 
 class MinutesRow(ForgivingModel):
-    part: str = Field(..., min_length=1, description="The part of the minutes the row is about, for example: Item 2: "
-                                                     "Quay Street cycle lane.")
-    what_the_minutes_say: str = Field(..., min_length=1, description="What the minutes say for the part, in one line.")
+    part: NeededText = Field(..., description="The part of the minutes the row is about, for example: Item 2: "
+                                              "Quay Street cycle lane.")
+    what_the_minutes_say: NeededText = Field(..., description="What the minutes say for the part, in one line.")
     quote: str = Field("", description="Words of a record of the meeting, copied exactly. Empty when the row quotes none.")
     source: str = Field("-", description="The records the row rests on, by id, separated by commas. A hyphen when there "
                                          "is none.")
@@ -107,7 +108,7 @@ class MeetingMinutesDraft(ForgivingModel):
     proposal: Literal[PROPOSALS] = Field(..., description=(
         "The first that applies: " + "; ".join(PROPOSALS) + ". Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the committee clerk. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -252,7 +253,7 @@ def register(app, ctx: Ctx) -> None:
          "attendance sheet has it as present or with apologies, or not at all, and whether it is a member of the "
          "committee; the members present against the quorum; each vote beside the committee clerk's record for the same "
          "item and kind of motion, whether they agree, and the votes cast beside the members present who did not leave "
-         "the room; the items the clerk's record holds a decision for; and the order taken beside the agenda. Each part "
+         "the room, a member given twice counted once; the items the clerk's record holds a decision for; and the order taken beside the agenda. Each part "
          "has its sentence. It reads no transcript or notes, marks nothing and saves nothing. A meeting the system does "
          "not hold answers 404 with the id written out.")
     def work_out_minutes_figures(body: MinutesFiguresQuestion, meeting_id: str = mtg_p):
@@ -284,7 +285,7 @@ def register(app, ctx: Ctx) -> None:
                 continue
             r = next((e for e in entries if e["item"] == v.item and e["kind"] == v.kind and e["for"] is not None), None)
             given = {"for": v.for_, "against": v.against, "abstain": v.abstain}
-            may = n_present - sum(1 for x in left.get(v.item, []) if x in present)
+            may = n_present - sum(1 for x in set(left.get(v.item, [])) if x in present)
             cast = v.for_ + v.against + v.abstain
             agree = bool(r) and (r["for"], r["against"], r["abstain"]) == (v.for_, v.against, v.abstain)
             if r is None:

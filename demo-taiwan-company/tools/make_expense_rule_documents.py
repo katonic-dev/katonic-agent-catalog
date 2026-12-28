@@ -3,9 +3,10 @@
     python tools/make_expense_rule_documents.py           write taiwan/library/expense-rules/
     python tools/make_expense_rule_documents.py --check   write nothing; exit 1 if a document differs
 
-The rules FYR-1 to FYR-7 are held by the finance system of demo-taiwan-company (taiwan_company/seed_finance.py). The same
-rules are written here as one Markdown file for each rule, for a knowledge source a person can search. So the documents
-cannot drift from the records: change the seed and run the script.
+The rules FYR-1 to FYR-7 and the procedure rules FYC-1 to FYC-7 are held by the finance system of demo-taiwan-company
+(taiwan_company/seed_finance.py). The same rules are written here, one Markdown file for each FYR rule and one for the
+procedure, for a knowledge source a person can search. So the documents cannot drift from the records: change the seed
+and run the script.
 """
 import sys
 from pathlib import Path
@@ -15,7 +16,7 @@ SERVICE = HERE.parent
 sys.path.insert(0, str(SERVICE))
 
 from taiwan_company.seed_common import twd  # noqa: E402
-from taiwan_company.seed_finance import CATEGORIES, GRADES, RULES  # noqa: E402
+from taiwan_company.seed_finance import CATEGORIES, GRADES, PROCEDURES, RULES  # noqa: E402
 
 OUT = SERVICE.parent / "taiwan" / "library" / "expense-rules"
 NOTICE = ("> 榕汐集團是模擬的公司，本檔案也是模擬的，僅供展示。這裡不描述任何真實的公司、規定、法律或機構。"
@@ -44,10 +45,26 @@ def document(r: dict) -> str:
         for band in r["levels"]:
             top = band["up_to"]
             span = (f"{twd(top)}及以下" if low is None else
-                    f"{twd(low + 1)}至{twd(top)}" if top is not None else f"{twd(low)}以上")
+                    f"{twd(low + 1)}至{twd(top)}" if top is not None else f"超過{twd(low)}")
             lines.append(f"| {span} | {band['level']} |")
             low = top
-    lines += ["", "財務系統按本制度衡量每一份報銷單，審核意見只是草稿，由財務專員決定是否通過報銷。", ""]
+    lines += ["", "財務系統按本制度衡量每一份報銷單，審核意見只是草稿，報銷單由誰核准、退回和入帳見報銷作業程序。", ""]
+    return "\n".join(lines)
+
+
+def procedures() -> str:
+    lines = ["# 報銷作業程序（模擬）", "", "榕汐集團（模擬）的報銷單由誰核准、退回、補件、入帳和沖銷，共七條。", "", NOTICE]
+    for r in PROCEDURES:
+        lines += ["", f"**{r['id']} {r['title']}。** {r['says']}"]
+        figures = r["figures"]
+        if figures:
+            lines += ["", "| 費用類別 | 借方科目 | 列為費用的金額 | 營業稅 |", "|---|---|---|---|"]
+            for category in CATEGORIES:
+                gross = category in figures["booked_gross"]
+                lines.append(f"| {category} | {figures['accounts'][category]} | {'總計' if gross else '銷售額'} | "
+                             f"{'計入費用' if gross else figures['input_tax']} |")
+            lines += ["", f"貸方科目為{figures['payable']}，金額等於借方合計。"]
+    lines += ["", "財務系統依本作業程序受理每一項變更，不符合的拒絕並寫明理由。入帳只是記錄，不代表已付款。", ""]
     return "\n".join(lines)
 
 
@@ -56,18 +73,20 @@ def index() -> str:
              "**In English.** The expense rules of Rongxi Group, a simulated manufacturing and trading group: seven "
              "rules, FYR-1 to FYR-7, on invoices attached to every line, the line's amount against the invoice, the "
              "invoice's buyer, the claim window, the limits by category and grade, an invoice number claimed twice and "
-             "the approval levels. The finance system holds the same records and measures a claim against them. These "
+             "the approval levels, and the procedure, FYC-1 to FYC-7, on who approves, returns, books and reverses. The "
+             "finance system holds the same records and measures a claim against them. These "
              "documents are written from those records by `demo-taiwan-company/tools/make_expense_rule_documents.py`. "
              "Nothing here describes a real company, rule or law.", "",
-             "榕汐集團（模擬）的公司費用報銷辦法，每條一個檔案。財務系統儲存同樣的記錄，並據此衡量報銷單；"
+             "榕汐集團（模擬）的公司費用報銷辦法，每條一個檔案，報銷作業程序合為一個檔案。財務系統儲存同樣的記錄，並據此衡量報銷單；"
              "這些檔案由 `demo-taiwan-company/tools/make_expense_rule_documents.py` 根據這些記錄寫出，可以作為知識來源供人查閱。", "",
              "| 條目 | 檔案 |", "|---|---|"]
     lines += [f"| {r['id']} {r['title']} | [{file_name(r)}]({file_name(r)}) |" for r in RULES]
+    lines += ["| FYC-1 至 FYC-7 報銷作業程序 | [procedures.md](procedures.md) |"]
     return "\n".join(lines + [""])
 
 
 def wanted() -> dict:
-    out = {OUT / "README.md": index()}
+    out = {OUT / "README.md": index(), OUT / "procedures.md": procedures()}
     out.update({OUT / file_name(r): document(r) for r in RULES})
     return out
 

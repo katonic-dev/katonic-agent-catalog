@@ -202,3 +202,9 @@ def test_the_entries_other_agents_read_keep_their_ids(client):
     """CMP-1006 to CMP-1010 add their entries after every other entry of the seed."""
     assert [t["transaction_id"] for t in txn(client, "CMP-1001", "Monthly account fee", "2026-11-16")] == \
         ["TXN-100901-0019", "TXN-100901-0018"]
+
+
+@pytest.mark.parametrize("goodwill", ["-5", "nan", "inf"])
+def test_a_goodwill_payment_below_zero_or_not_a_number_is_refused(client, goodwill):
+    r = client.get("/complaints/complaints/CMP-1001/redress-check", headers=H, params={"goodwill": goodwill})
+    assert r.status_code == 422 and "goodwill" in r.json()["detail"]

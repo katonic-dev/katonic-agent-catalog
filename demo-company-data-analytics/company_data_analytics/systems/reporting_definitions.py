@@ -9,17 +9,16 @@ against the SQL and every calculation, and gives the grain and filters of the SQ
 glossary. Nothing here publishes or certifies a metric.
 """
 
-import ast
-import json
 import re
 
-from fastapi import HTTPException, Path, Query
+from fastapi import Path, Query
 
 from ..common import Ctx, listing, not_found, reg
 from ..seed_common import long_date, long_time
 from ..seed_register import named
 from ..seed_reporting_definitions import WORDS_RULE
-from .shared import draft_operations, join, measure, received_only, worked
+from .shared import (LONGEST_QUOTE, NO_PICKS, draft_operations, join, measure, not_shown, picks_of, plain,
+                     received_only, visible, worked)
 
 MARKS = ("proposed", "check the words", "not a choice", "none fits", "matches", "differs", "not in the SQL",
          "not checked", "on file", "blank")
@@ -34,17 +33,10 @@ PROPOSALS = ("for the metric owner, a pick is missing or not on its list: define
              "for the metric owner, approve or change the definition; it is not published or certified")
 DRAFTS = {"definition_drafts": "metric_definitions"}
 NONE = "none"
-LONGEST_QUOTE = 200
 ITEMS = ("business term", "formula")
 RULE_OF = {"business term": "DT-MD-1", "formula": "DT-MD-2"}
 TITLE_OF = {"business term": "Business term", "formula": "Formula"}
 AS_ = re.compile(r"\s+AS\s+\w+", re.I)
-
-
-def _text(value) -> str:
-    """Words as a reader compares them: lower case, plain quotes, single spaces, no full stop at either end."""
-    text = str(value or "").replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
-    return " ".join(text.lower().split()).strip(" .\"'")
 
 
 def _expr(value) -> str:
@@ -119,25 +111,9 @@ def install(app, ctx: Ctx):
                 "calculations": [c["expression"] for c in r["calculations"]],
                 "items": [{"item": i, "ask": asks[i], "choices": lists[i]} for i in ITEMS]}
 
-    def parsed(answer: str) -> list:
-        try:
-            value = json.loads(answer)
-        except ValueError:
-            # A workflow builder may send the JSON answer as Python writes it (single quotes, True, None).
-            # Only literal values are read, so nothing in the answer is run.
-            try:
-                value = ast.literal_eval(answer)
-            except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
-                value = None
-        picks = value.get("picks") if isinstance(value, dict) else None
-        if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
-            raise HTTPException(422, "The answer is not one JSON object with a list of picks, each an object. Nothing "
-                                     "was measured and nothing was saved.")
-        return picks
-
     def pick_measure(r: dict, item: str, picks: list) -> tuple:
         rule, title = RULE_OF[item], TITLE_OF[item]
-        mine = [p for p in picks if _text(p.get("item")) == item]
+        mine = [p for p in picks if plain(p.get("item")) == item]
         if not mine:
             return measure(rule, title, "not a choice", f"The answer gives no pick for the {item}.", r["id"]), None
         if len(mine) > 1:
@@ -145,10 +121,12 @@ def install(app, ctx: Ctx):
                                                         "asked for.", r["id"]), None
         p = mine[0]
         raw, quote = str(p.get("choice") or "").strip(), " ".join(str(p.get("quote") or "").split())
-        key = _expr if item == "formula" else _text
+        key = _expr if item == "formula" else plain
         listed = {key(c["choice"]): c for c in choices(r)[item]}
         n = len(listed)
-        if _text(raw) == NONE:
+        if not visible(raw):
+            return measure(rule, title, "not a choice", f"The answer gives no choice for the {item}.", r["id"]), None
+        if plain(raw) == NONE:
             return measure(rule, title, "none fits", f"The answer says that none of the {n} choices for the {item} "
                                                      "fits the metric.", r["id"]), None
         if key(raw) not in listed:
@@ -160,11 +138,11 @@ def install(app, ctx: Ctx):
             words = f"{g['id']} {g['name']}"
         else:
             words = choice
-        whole = _text(" ".join([r["words"], r["sql"]] + [c["expression"] for c in r["calculations"]]))
-        if not _text(quote) or len(quote) > LONGEST_QUOTE or _text(quote) not in whole:
+        whole = plain(" ".join([r["words"], r["sql"]] + [c["expression"] for c in r["calculations"]]))
+        wrong = not_shown(quote, whole, "neither the request, the SQL nor a calculation holds those words")
+        if wrong:
             said = f'from the words "{quote[:LONGEST_QUOTE]}"' if quote else "with no words of the request"
-            return measure(rule, title, "check the words", f"The answer picks {words}, {said}, and neither the request, "
-                                                           "the SQL nor a calculation holds those words.", r["id"],
+            return measure(rule, title, "check the words", f"The answer picks {words}, {said}, and {wrong}.", r["id"],
                            picked=choice), None
         return measure(rule, title, "proposed", f'{words}, from the words "{quote}".', r["id"], picked=choice,
                        quote=quote), choice
@@ -189,7 +167,7 @@ def install(app, ctx: Ctx):
                        f"it too.", r["id"])
 
     def whole(r: dict, answer: str) -> dict:
-        picks = parsed(answer)
+        picks = picks_of(answer)
         term_row, term = pick_measure(r, "business term", picks)
         formula_row, formula = pick_measure(r, "formula", picks)
         rows = [term_row, formula_row, agreement(r, formula)]
@@ -251,7 +229,8 @@ def install(app, ctx: Ctx):
          "(request, metric, shown on, opened, status); and measures, one for each rule DT-MD-1 to DT-MD-6 in order, each "
          "with a standing in the words of the marks (proposed, check the words, not a choice, none fits, matches, "
          "differs, not in the SQL, not checked, on file, blank), a sentence and a source. A pick is proposed only when "
-         "its choice is on the list and its words stand in the request, the SQL or a calculation. The read publishes "
+         "its choice is on the list and its words stand in the request, the SQL or a calculation "
+         "as whole words, three letters or figures or more. The read publishes "
          "nothing. An answer that is not one JSON object with a list of picks answers 422. An id the system does not "
          "hold answers 404 with the id written out.")
     def get_metric_definition_review(definition_request_id: str = rid_p,
@@ -261,7 +240,8 @@ def install(app, ctx: Ctx):
         return whole(request_or_404(definition_request_id), answer)
 
     draft_operations(app, st, path="/metric-definition-requests/{definition_request_id}/definitions",
-                     id_name="definition_request_id", id_example="DTMQ-601", record_or_404=request_or_404,
+                     id_name="definition_request_id", id_example="DTMQ-601",
+                     record_or_404=request_or_404, review_of=lambda r: whole(r, NO_PICKS),
                      field="definition_drafts", label="metric_definitions", what="metric definition",
                      list_op="list_metric_definitions", save_op="save_metric_definition", for_whom="metric owner",
                      marks=MARKS, proposals=PROPOSALS, item_words="a definition rule", model_name="MetricDefinition",

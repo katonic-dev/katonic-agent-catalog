@@ -4,7 +4,8 @@
     python tools/make_playbook_documents.py --check   write nothing; exit 1 if a document differs
 
 The playbook HYR-1 to HYR-8 is held by the legal system of demo-taiwan-company (taiwan_company/seed_legal.py). The same
-positions are written here as one Markdown file for each topic, for a knowledge source a person can search. So the
+positions are written here as one Markdown file for each topic, for a knowledge source a person can search. The
+procedure HYC-1 to HYC-4 for the reply to a contract and its release for the seal is written as procedures.md. So the
 documents cannot drift from the records: change the seed and run the script.
 """
 import sys
@@ -14,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 SERVICE = HERE.parent
 sys.path.insert(0, str(SERVICE))
 
-from taiwan_company.seed_legal import ACCEPTABLE, BEYOND, PLAYBOOK, PURCHASE, SALE, STANDARD  # noqa: E402
+from taiwan_company.seed_legal import ACCEPTABLE, BEYOND, PLAYBOOK, PROCEDURES, PURCHASE, SALE, STANDARD  # noqa: E402
 
 OUT = SERVICE.parent / "taiwan" / "library" / "playbook"
 NOTICE = ("> 榕汐集團是模擬的公司，本檔案也是模擬的，僅供展示。這裡不描述任何真實的公司、規定、法律、法院或機構。"
@@ -51,22 +52,32 @@ def document(p: dict) -> str:
     return "\n".join(lines)
 
 
+def procedures() -> str:
+    lines = [f"# 合約作業程序 {PROCEDURES[0]['id']} 至 {PROCEDURES[-1]['id']}（模擬）", "",
+             "榕汐集團（模擬）對合約的回覆、送出和核准用印所依據的作業程序。", "", NOTICE, ""]
+    for p in PROCEDURES:
+        lines += [f"**{p['id']} {p['title']}。** {p['says']}", ""]
+    return "\n".join(lines + ["條款本身的立場見合約條款手冊 HYR-1 至 HYR-8。", ""])
+
+
 def index() -> str:
     lines = ["# 合約條款手冊（模擬）", "",
              "**In English.** The contract clause playbook of Rongxi Group, a simulated manufacturing and trading group: "
              "eight topics, HYR-1 to HYR-8, each with its standard position, its acceptable position, its bottom line and "
              "its standard wording for a purchase contract and a sales contract. The legal system holds the same records "
-             "and measures a contract against them. These documents are written from those records by "
+             "and measures a contract against them. The procedure HYC-1 to HYC-4 for the reply to a contract and its release "
+             "for the seal is in procedures.md. These documents are written from those records by "
              "`demo-taiwan-company/tools/make_playbook_documents.py`. Nothing here describes a real company, rule or law.", "",
              "榕汐集團（模擬）的合約條款手冊，每個主題一個檔案。法務系統儲存同樣的記錄，並據此衡量合約；"
              "這些檔案由 `demo-taiwan-company/tools/make_playbook_documents.py` 根據這些記錄寫出，可以作為知識來源供人查閱。", "",
              "| 主題 | 必備 | 檔案 |", "|---|---|---|"]
     lines += [f"| {p['id']} {p['title']} | {'是' if p['required'] else '否'} | [{file_name(p)}]({file_name(p)}) |" for p in PLAYBOOK]
+    lines += ["", "合約的回覆、送出和核准用印所依據的作業程序 HYC-1 至 HYC-4，見 [procedures.md](procedures.md)。"]
     return "\n".join(lines + [""])
 
 
 def wanted() -> dict:
-    out = {OUT / "README.md": index()}
+    out = {OUT / "README.md": index(), OUT / "procedures.md": procedures()}
     out.update({OUT / file_name(p): document(p) for p in PLAYBOOK})
     return out
 

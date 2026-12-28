@@ -16,7 +16,7 @@ MARKS = ("trusted", "not certified", "stale", "owner missing")
 PROPOSALS = ("for the requester, pick from the trusted assets listed",
              "for the requester, no trusted asset covers the topic: ask the data steward before using one")
 DRAFTS = {"finder_drafts": "asset_lists"}
-LIMIT_HOURS = {"every hour": 2, "every night": 26, "every month": 32 * 24}
+LIMIT_HOURS = {"every 15 minutes": 1, "every hour": 2, "every night": 26, "every month": 32 * 24}
 USE_WORDS = {"table": "queries", "dashboard": "views"}
 
 
@@ -121,7 +121,8 @@ def install(app, ctx: Ctx):
         return whole(request_or_404(find_request_id))
 
     draft_operations(app, st, path="/find-requests/{find_request_id}/asset-lists", id_name="find_request_id",
-                     id_example="DTA-701", record_or_404=request_or_404, field="finder_drafts", label="asset_lists",
+                     id_example="DTA-701", record_or_404=request_or_404, review_of=whole,
+                     field="finder_drafts", label="asset_lists",
                      what="trusted asset list", list_op="list_asset_lists", save_op="save_asset_list",
                      for_whom="requester", marks=MARKS, proposals=PROPOSALS, item_words="an asset",
                      model_name="AssetList",

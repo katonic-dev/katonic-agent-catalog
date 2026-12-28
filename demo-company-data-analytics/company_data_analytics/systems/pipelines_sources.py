@@ -134,7 +134,8 @@ def install(app, ctx: Ctx):
         return whole(source_or_404(source_id))
 
     draft_operations(app, st, path="/new-sources/{source_id}/onboarding-plans", id_name="source_id",
-                     id_example="DTNS-301", record_or_404=source_or_404, field="plan_drafts", label="onboarding_plans",
+                     id_example="DTNS-301", record_or_404=source_or_404, review_of=whole,
+                     field="plan_drafts", label="onboarding_plans",
                      what="onboarding plan", list_op="list_onboarding_plans", save_op="save_onboarding_plan",
                      for_whom="data engineer", marks=MARKS, proposals=PROPOSALS,
                      item_words="the key, a column or the load pattern", model_name="OnboardingPlan",

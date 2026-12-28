@@ -23,8 +23,9 @@ def build(ctx: Ctx):
         "(entities, departments, cost centres, employees), the directory groups with their business system and "
         "sensitivity, the business systems with their owners, the role profiles of each department, and the accounts "
         "with their group memberships and sign-in methods. Beside them it holds the records each agent reads, under "
-        "added_by_the_company with every rule measured. The saves are drafts for a named person: nothing here resets a "
-        "password, grants or removes access, or disables an account."))
+        "added_by_the_company with every rule measured. The saves are drafts for a named person. Access is "
+        "granted or removed only by an operation marked (change), in the name of a member of staff: "
+        "get_identity_authority_rules says who decides. No operation resets a password or disables an account."))
     st = ctx.store
 
     def d() -> dict:

@@ -5,8 +5,11 @@ import re
 from datetime import date
 from pathlib import Path
 
+from port_demo.events import KINDS
 from port_demo.seed import build_all
+from port_demo.seed_registry import read_container_number
 from conftest import H, TODAY
+from operations_held import held
 
 TODAY_D = date.fromisoformat(TODAY)
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,7 +28,9 @@ ALL_OPS |= {"get_release_rules", "list_release_requests", "get_release_request",
 DRAFTS = {"save_vessel_call_readiness", "save_berth_and_yard_plan_review", "save_dangerous_goods_check", "save_dispute_review"}
 ALL_OPS |= {"get_maintenance_rules", "list_equipment_groups", "get_equipment_group", "get_equipment_maintenance_check",
             "list_equipment_maintenance_checks", "save_equipment_maintenance_check"}  # Equipment Maintenance Due Check
-DRAFTS |= {"save_container_release_check", "save_equipment_maintenance_check"}
+DRAFTS |= {"save_container_release_check", "save_equipment_maintenance_check"} | held("terminal", "drafts")
+CHANGES = {"send_dispute_reply"} | held("terminal", "changes")
+ALL_OPS |= {"get_terminal_decision_rules"} | DRAFTS | CHANGES
 
 
 def get(client, path, status=200):
@@ -57,8 +62,8 @@ def test_the_operations_and_their_summaries(client):
     doc = client.get("/terminal/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     assert set(ops) == ALL_OPS
-    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS | {"send_dispute_reply"}
-    assert all(ops[n][1].endswith("(draft)") for n in DRAFTS) and ops["send_dispute_reply"][1].endswith("(change)")
+    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS | CHANGES
+    assert all(ops[n][1].endswith("(draft)") for n in DRAFTS) and all(ops[n][1].endswith("(change)") for n in CHANGES)
 
 
 def test_the_berth_rules(client):
@@ -209,6 +214,27 @@ def test_the_three_arrivals_rotate_their_templates(client, store):
     assert review("DND-5371")["readings"][0]["total"] == 160.0
     client.post("/admin/reset/terminal", headers=H)
     assert store.data == build_all(TODAY_D) and store.simulated == {}
+
+
+def test_any_number_of_arrivals_of_every_kind_comes_in(client, store):
+    """Forty of each kind with no reset: every container of a dispute and of a declaration has a number of its own that can
+    be read, and each template gives the answer it gives the first time."""
+    boxes, answers = [], {}
+    for n in range(40):
+        for kind in KINDS:
+            made = client.post(f"/admin/simulate/{kind}", headers=H)
+            assert made.status_code == 200, (kind, n + 1)
+            if kind not in ("dd-dispute", "dg-declaration"):
+                continue
+            i, dispute = made.json()["item_id"], kind == "dd-dispute"
+            x = get(client, f"/dispute-cases/{i}/review" if dispute else f"/dangerous-goods-declarations/{i}/check")
+            boxes.append(x["containers"][0] if dispute else x["container"])
+            answers.setdefault((kind, n % (2 if dispute else 3)), set()).add(x["added_by_the_operator"]["proposal_the_rules_give"])
+    assert {"DND-5400", "DND-5409"} <= set(store.data["tm_dispute_cases"]) and "DGD-5309" in store.data["tm_dg_declarations"]
+    assert len(set(boxes)) == 80 and all(read_container_number(b)["check_digit_right"] is True for b in boxes)
+    assert all(get(client, f"/containers/{b}")["id"] == b for b in boxes)
+    assert "ILVU 400791 9" not in boxes  # it is on the manifest of VC-5172, with no declaration
+    assert all(len(found) == 1 for found in answers.values()), answers
 
 
 def values(node):

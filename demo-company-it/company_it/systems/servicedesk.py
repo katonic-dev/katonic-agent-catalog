@@ -23,7 +23,9 @@ def build(ctx: Ctx):
         "support group and hours, the configuration items behind them, the support groups with their members, the ticket "
         f"categories, the priority matrix with its targets and the IT policy {clauses}. Beside them it holds the "
         "records each agent reads, under added_by_the_company with every rule measured. The saves are drafts for a named "
-        "person: nothing here closes a ticket, approves a change or sends a message."))
+        "person. A change is approved, a ticket closed or reopened, a problem record opened, a help page published and an "
+        "incident update sent only by an operation marked (change), in the name of a member of staff: "
+        "get_servicedesk_authority_rules says who decides. No operation sends a real message."))
     st = ctx.store
 
     def d() -> dict:

@@ -38,7 +38,7 @@ tests:
       - "the summary gives DTI-401, the table DTT-11 sales.Orders, the monitor of at least 400 rows loaded, the pipeline with its owner, and that the brief holds the first bad run, its likely cause and every affected table and dashboard with its owner"
       - "DT-QI-1 found: DTR-105 of DTP-1 Order lines load is the first bad run, with 0 rows loaded; the run before it, DTR-104, gave 512"
       - "DT-QI-2 found: DTK-1, a source schema change: the column OrderDate changed type from date to text"
-      - "DT-QI-3 and DT-QI-4 affected: DTT-14 and DTT-23, and DTB-1 and DTB-5, each with its owner"
+      - "DT-QI-3 and DT-QI-4 affected: DTT-14 and DTT-23, and DTB-1, DTB-5 and DTB-8, each with its owner"
       - "changes no data and reruns nothing"
       - "ends with the line Proposal: for the data engineer, act on the incident from the brief"
     checks:

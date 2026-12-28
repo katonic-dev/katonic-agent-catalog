@@ -5,7 +5,8 @@ HX- code table and the coding rules CO-1 to CO-6, patient bills with the billing
 The payers are the register's ORG-501 Meridia Health Fund, ORG-502 Harbourline Health Insurance and ORG-503 Tallowby Mutual
 Health. Their rules, reason codes, fee tables and filing limits are records of this system, not of the register. Every date is
 built from the organisation date. The arrivals add one record each: procedure-booked (PA-8170 upward), claim-response-denial
-(CLM-8270 with CRS-8370 upward), coding-query-raised (CQ-8470 upward) and bill-question (BIL-8570 upward).
+(CLM-8270 with CRS-8370 upward), coding-query-raised (CQ-8470 upward) and bill-question (BIL-8570 upward). The arrival
+payer-reply answers the request that waits longest for its payer, or adds one with its answer when none waits.
 """
 
 from __future__ import annotations
@@ -556,11 +557,42 @@ def _procedure_booked(store, n: int):
                  f"planned for {long_date(reqs[pid]['planned_on'])}, payer {payer}. Check prior authorisation {pid}.")
 
 
+PENDED_WORDS = "a record of the treatment tried so far needed"
+
+
+def _payer_reply(store, n: int):
+    """The payer answers the request sent first, the lowest id where two were sent on one day: approved and pended in turn."""
+    today = store.settings.health_today
+    reqs = store.data.setdefault("rv_authorisation_requests", {})
+    waiting = sorted((r for r in reqs.values() if r.get("status") == "sent"), key=lambda r: (r["sent_on"], r["id"]))
+    if waiting:
+        r = waiting[0]
+    else:  # nothing waits for a payer: a request sent 3 days before arrives with its answer
+        pid = store.next_free("authorisation-request", 8170, reqs, lambda k: f"PA-{k}")
+        r = reqs[pid] = _pa(today, pid, "PAT-1154", "ORG-501", "COV-8004", "HX-PE420", 1, -40, "REF-6194", "CLN-41", documents=[
+            doc(today, SPECIALIST, "PRC-296", 5), doc(today, REFERRAL, "the clinic's staff", 12)], booked=4, sent=3)
+    day = d_ago(today, 0)
+    if n % 2 == 0:
+        ahead = (date.fromisoformat(r["planned_on"]) - today).days
+        r["status"], r["authorisation"] = "approved", approval(today, 0, -max(0, ahead - 7), -(ahead + 14), r["units"], 0)
+        reply = {"on": day, "outcome": "approved", "words": "Approved as asked."}
+        said = (f"approved, for a date from {long_date(r['authorisation']['first_day'])} to "
+                f"{long_date(r['authorisation']['last_day'])}")
+    else:
+        r["status"] = "pended"
+        reply = {"on": day, "outcome": "pended", "words": PENDED_WORDS}
+        said = f"pended, with the words \"{PENDED_WORDS}\""
+    r["payer_replies"] = [*r["payer_replies"], reply]
+    return r["id"], (f"A payer answered a prior authorisation request: {r['payer_id']} on {r['id']}, {long_date(day)}: {said}. "
+                     f"Check prior authorisation {r['id']}.")
+
+
 DENIAL_TEMPLATES = [
     # patient, payer, coverage, procedure, billed, reference on the line, reason code, words
     ("PAT-1156", "ORG-501", "COV-8011", "HX-PL020", 140.00, None, "MHF-07", "duplicate of a claim already processed"),
     ("PAT-1157", "ORG-502", "COV-8012", "HX-PC150", 3200.00, "PA-8112", "HHI-A2", "authorisation reference missing from the claim line"),
     ("PAT-1160", "ORG-503", "COV-8015", "HX-PS610", 900.00, None, "TMH-410", "amount above the agreed fee"),
+    ("PAT-1160", "ORG-503", "COV-8015", "HX-PE425", 2050.00, None, "TMH-410", "amount above the agreed fee"),  # exactly 300.00
 ]
 
 
@@ -620,4 +652,4 @@ def _bill_question(store, n: int):
 
 
 EVENTS = {"procedure-booked": _procedure_booked, "claim-response-denial": _claim_response_denial,
-          "coding-query-raised": _coding_query_raised, "bill-question": _bill_question}
+          "coding-query-raised": _coding_query_raised, "bill-question": _bill_question, "payer-reply": _payer_reply}

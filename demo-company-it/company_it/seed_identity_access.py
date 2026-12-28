@@ -1,5 +1,5 @@
 """Seed of the access part of the identity system: the access rules IT-AR-1 to IT-AR-7 and the access requests
-ARQ-6001 to ARQ-6007.
+ARQ-6001 to ARQ-6012. ARQ-6008 to ARQ-6012 are the ones the changes of the decisions part are tried on.
 
 An access request asks for a group beyond what a person's role profile gives. It names the person, the account the
 access is to go to, the group, who asked, why, and the approvals given so far. The rules are ITP-2 and ITP-6 of the IT
@@ -64,6 +64,21 @@ def access_records(today: date) -> list[dict]:
             "To open the finance share from the new laptop.",
             [_approval("line manager", "EMP-3003", at(today, 0, "08:32")),
              _approval("business system owner", "EMP-3018", at(today, 0, "08:50"))]),
+        req("ARQ-6008", "EMP-3028", "USR-3028", "GRP-49", "EMP-3028", at(today, 2, "09:35"),
+            "To check the scrap costs of the press line against the finance reports.",
+            [_approval("line manager", "EMP-3023", at(today, 1, "11:00"))]),
+        req("ARQ-6009", "EMP-3605", "ADM-3605", "GRP-63", "EMP-3605", at(today, 2, "14:20"),
+            "To set the network rules of the production cloud account.",
+            [_approval("line manager", "EMP-3603", at(today, 1, "11:20"))]),
+        req("ARQ-6010", "EMP-3013", "USR-3013", "GRP-50", "EMP-3013", at(today, 2, "10:40"),
+            "To check the headcount figures of the budget against the HR reports.",
+            [_approval("line manager", "EMP-3002", at(today, 1, "11:40")),
+             _approval("business system owner", "EMP-3018", at(today, 1, "12:10"))]),
+        req("ARQ-6011", "EMP-3018", "USR-3018", "GRP-49", "EMP-3018", at(today, 2, "16:05"),
+            "To follow the IT budget in the finance team's reports.",
+            [_approval("line manager", "EMP-3001", at(today, 1, "09:15"))]),
+        req("ARQ-6012", "EMP-3041", "USR-3041", "GRP-51", "EMP-3041", at(today, 1, "13:30"),
+            "To look at the drawings before I quote for a new customer.", []),
     ]
 
 

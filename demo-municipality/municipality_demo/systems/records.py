@@ -19,6 +19,7 @@ from ..seed_common import long_date
 from ..seed_registry import months_back
 from . import records_files  # the file samples, the schedule as text, the figures of a reading and its save
 from . import records_legacy  # the legacy records read off their scans, the data standards, their figures and data drafts
+from .given_text import DraftedBy, NeededText
 from .licensing_shared import clean_proposal, join, received_only
 
 KEY = "records"
@@ -39,8 +40,8 @@ def due_on(closed_on: str, years: int) -> str:
 
 
 class RetentionRow(ForgivingModel):
-    file: str = Field(..., min_length=1, description="The series, or a file by its id and title.")
-    what_the_schedule_says: str = Field(..., min_length=1, description="What the schedule and the file show, in one line.")
+    file: NeededText = Field(..., description="The series, or a file by its id and title.")
+    what_the_schedule_says: NeededText = Field(..., description="What the schedule and the file show, in one line.")
     source: str = Field("-", description="The class of the schedule or the record the fact comes from. A hyphen when there is none.")
     mark: MARK = Field(..., description="recorded for the series; for a file: due for disposal, due for review, not yet due, "
                                         "on hold or cannot tell.")
@@ -53,7 +54,7 @@ class RetentionCheck(ForgivingModel):
         "are due for disposal; for the records manager, files are due for review; for the records manager, nothing in the "
         "series is due. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the records manager. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod

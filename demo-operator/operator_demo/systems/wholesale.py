@@ -13,6 +13,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
+from ..named import Name
 from ..seed_common import long_date
 from ..seed_wholesale import DISPUTED, KINDS, PROPOSED, RECEIVED, SETTLED, STANDARD_OF_KIND, rate_words
 from ..store import now_iso
@@ -197,7 +198,7 @@ class AgreementReview(ForgivingModel):
 
 class AgreementDecision(ForgivingModel):
     decision: DECISION = Field(..., description="accepted for signature, returned to the partner, or declined.")
-    decided_by: str = Field(..., min_length=1, description="The name of the wholesale manager who decided. Required. Never an agent.")
+    decided_by: Name = Field(..., min_length=1, description="The name of the wholesale manager who decided. Required. Never an agent.")
     reason: str = Field(..., min_length=1, description="The reason, in a sentence.")
 
 
@@ -288,7 +289,7 @@ class SettlementDifferences(ForgivingModel):
 class SettlementDispute(ForgivingModel):
     rows: list[int] = Field(..., min_length=1, description="The numbers of the statement's rows that are disputed.")
     reason: str = Field(..., min_length=1, description="The reason, in a sentence.")
-    raised_by: str = Field(..., min_length=1, description="The name of the settlement analyst who raises the dispute. Required. Never an agent.")
+    raised_by: Name = Field(..., min_length=1, description="The name of the settlement analyst who raises the dispute. Required. Never an agent.")
 
 
 def build(ctx: Ctx):

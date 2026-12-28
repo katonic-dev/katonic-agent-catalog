@@ -67,7 +67,7 @@ def install(app, ctx: Ctx):
     def same_vendor(r: dict) -> dict:
         title = title_of("RX-TI-7")
         mine = {w for w in words(r["vendor_name"]) if w not in PLAIN}
-        held = list(d().get("tp_parties", {}).values())
+        held = [p for p in d().get("tp_parties", {}).values() if p.get("intake_request_id") != r["id"]]  # not its own
         for p in held:
             if p.get("company_number") == r["company_number"]:
                 return measure("RX-TI-7", title, "possible duplicate",
@@ -91,7 +91,8 @@ def install(app, ctx: Ctx):
 
     def same_service(r: dict) -> dict:
         title = title_of("RX-TI-8")
-        held = [s for s in d().get("tp_services", {}).values() if s["category"] == r["category"]]
+        held = [s for s in d().get("tp_services", {}).values()
+                if s["category"] == r["category"] and s.get("intake_request_id") != r["id"]]
         if not held:
             return measure("RX-TI-8", title, "no match",
                            f"No third party provides a service in the category of the request, {r['category']}.",
@@ -124,7 +125,7 @@ def install(app, ctx: Ctx):
 
     @reg(app, "get", "/services", "list_current_services", "List the services the third parties provide now",
          "List the services the company's third parties provide now: id, the third party (third_party_id), the service "
-         "and its category. No filter. It reads only.")
+         "and its category, and intake_request_id for one that came with an accepted request. No filter. It reads only.")
     def list_current_services():
         items = list(d().get("tp_services", {}).values())
         return listing(items, sentence=f"The third parties provide {len(items)} services now.")

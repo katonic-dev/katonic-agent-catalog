@@ -38,12 +38,12 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Tarnwell Data and analytics: catalogue` | 32 |
-| `Tarnwell Data and analytics: warehouse` | 24 |
-| `Tarnwell Data and analytics: pipelines` | 42 |
-| `Tarnwell Data and analytics: reporting` | 49 |
-| `Tarnwell Data and analytics: models` | 21 |
-| `Tarnwell Data and analytics: masterdata` | 12 |
+| `Tarnwell Data and analytics: catalogue` | 35 |
+| `Tarnwell Data and analytics: warehouse` | 28 |
+| `Tarnwell Data and analytics: pipelines` | 47 |
+| `Tarnwell Data and analytics: reporting` | 51 |
+| `Tarnwell Data and analytics: models` | 23 |
+| `Tarnwell Data and analytics: masterdata` | 15 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
@@ -87,7 +87,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_cost_breakdown` | Data Platform Cost Breakdown |
 | `save_product_specification` | Data Product Specification Draft |
 
-Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
+Tools that change a record: `certify_table`, `close_quality_incident`, `confirm_field_classification`, `decide_access_request`, `decide_check_proposal`, `decide_code_list_version`, `decide_dashboard_retirement`, `decide_match_pair`, `decide_recertified_grant`, `decide_schema_change`, `publish_table_description`, `send_change_notice`, `sign_model_record`. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
 ## Step 4: the 33 workflows
 

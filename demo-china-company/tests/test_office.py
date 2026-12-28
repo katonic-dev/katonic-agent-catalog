@@ -5,8 +5,10 @@ import importlib.util
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
-from conftest import H
+from china_company.app import create_app
+from conftest import H, make_env
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENT = ROOT.parent / "china" / "agents" / "official-document-check"
@@ -161,3 +163,51 @@ def test_a_sample_draft_holds_what_the_system_gives(client, sample):
     for m in worked["check_measures"]:
         assert m["sentence"] in text, m["check"]
     assert worked["control_sentence"] in text
+
+
+def test_spaces_in_a_save_are_read_as_an_empty_value(client):
+    r = client.post("/office/documents/GWD-4101/checks", json={**good_body(), "drafted_by": "  "}, headers=H)
+    assert r.status_code == 200 and r.json()["draft"]["drafted_by"] == "agent"
+    for blank in ("  ", "\u3000", "\u200b"):
+        for field in ("check", "what_the_records_show"):
+            body = good_body()
+            body["rows"][0][field] = blank
+            r = client.post("/office/documents/GWD-4101/checks", json=body, headers=H)
+            assert r.status_code == 422 and r.json()["detail"].startswith("请求无效，未保存任何内容。"), field
+        for field in ("record", "quote", "finding"):
+            finding = {"record": "GWD-4101", "quote": "x", "mark": "无需提示", "finding": "x", field: blank}
+            assert client.post("/office/documents/GWD-4101/checks", json={**good_body(), "findings": [finding]},
+                               headers=H).status_code == 422, field
+    assert client.get("/office/documents/GWD-4101/checks", headers=H).json()["count"] == 1
+
+
+@pytest.mark.parametrize("day", ["2027-01-01", "2027-01-02", "2027-01-05", "2027-01-20", "2027-02-28", "2027-03-01",
+                                 "2028-01-04", "2028-02-29"])
+def test_the_register_and_the_drafts_keep_one_year_around_the_first_of_january(day):
+    """GWR-2: the sequence numbers run per department and year. When a department's draft is dated in a new year, so are
+    the entries the register holds before it, and each draft keeps its standing and its duplicate."""
+    with TestClient(create_app(make_env(CHINA_TODAY=day))) as c:
+        issued = c.get("/office/issued-documents", headers=H).json()["items"]
+        for ident, standings in CASES.items():
+            read = check(c, ident)
+            worked = read["added_by_the_company"]
+            assert [m["standing"] for m in worked["check_measures"]] == standings, ident
+            assert [x["id"] for x in worked["duplicate_numbers"]] == (["GWF-307"] if ident == "GWD-4106" else [])
+            entries = [x for x in issued if x["department_id"] == read["department_id"]]
+            assert entries and all(x["dated"] <= read["dated"] and x["dated"][:4] == read["dated"][:4] for x in entries)
+
+
+@pytest.mark.parametrize("day, own, before, season", [
+    ("2026-11-30", "第四季度", "第三季度", "冬季"), ("2027-01-10", "第一季度", "第四季度", "冬季"),
+    ("2027-04-15", "第二季度", "第四季度", "春季"), ("2027-07-15", "第三季度", "第一季度", "夏季"),
+    ("2027-10-20", "第四季度", "第二季度", "秋季")])
+def test_the_quarter_and_the_season_a_document_names_follow_its_dates(day, own, before, season):
+    with TestClient(create_app(make_env(CHINA_TODAY=day))) as c:
+        report = c.get("/office/documents/GWD-4107", headers=H).json()
+        assert report["title"] == f"澜川国际贸易有限公司销售部关于{own}客户回款情况的报告"
+        assert own in report["paragraphs"][0] and f"截至报告日，{own}应收货款" in report["paragraphs"][1]
+        issued = {x["id"]: x for x in c.get("/office/issued-documents", headers=H).json()["items"]}
+        assert issued["GWF-308"]["title"] == f"澜川国际贸易有限公司销售部关于{before}客户回款情况的报告"
+        notice = c.get("/office/documents/GWD-4108", headers=H).json()
+        assert notice["title"] == f"澜川集团有限公司关于调整{season}作息时间的通知"
+        assert f"起调整{season}作息时间。" in notice["paragraphs"][0]

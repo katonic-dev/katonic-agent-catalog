@@ -25,6 +25,7 @@ from pydantic import Field
 
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import long_date, usd, working_days_after
+from .given_text import Figure, says_something
 from .licensing_shared import flat, received_only, words
 
 KEY_DECISION_USD = 500000.0
@@ -45,7 +46,7 @@ def _plain(text) -> str:
 def quote_is_in(text: str, quote: str) -> bool:
     """A quote is in a text when the text holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and bare in _plain(text)
+    return says_something(bare) and bare in _plain(text)
 
 
 def _strings(node):
@@ -120,7 +121,7 @@ def amount_on(text: str, amount: float) -> bool:
 class CostFound(ForgivingModel):
     source_id: str = Field(..., description="The working paper that gives the cost, by id, for example PPS-4101-1.")
     year: str = Field("", description="The year or period the cost falls in, as the paper writes it, for example 2027.")
-    amount_usd: float = Field(..., ge=0, description="The cost in USD as a number, as the paper gives it, for example "
+    amount_usd: Figure = Field(..., ge=0, description="The cost in USD as a number, as the paper gives it, for example "
                                                      "160000.0.")
 
 

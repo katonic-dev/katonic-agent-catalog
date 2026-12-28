@@ -82,8 +82,11 @@ def install(app, ctx: Ctx):
         profile = next((p for p in d().get("id_role_profiles", {}).values()
                         if p["department_id"] == emp.get("department_id")), None)
         profile_words = f"the role profile {profile['id']} {profile['name']}" if profile else "no role profile"
-        if r["group_id"] in held:
-            mm = held[r["group_id"]]
+        mm = held.get(r["group_id"])
+        if mm and mm.get("access_request_id") == r["id"]:
+            return m("IT-AR-2", "met", f"{person} holds {group_words(g, r['group_id'])} on {mm['on']} through this "
+                                       f"request, {mm['id']}, and {profile_words} does not give it.", mm["id"])
+        if mm:
             how = f"given by {profile_words}" if mm.get("added_by") == "the role profile" else f"given by {mm['added_by']}"
             return m("IT-AR-2", "not met", f"{person} already holds {group_words(g, r['group_id'])} on {mm['on']}, {how}, "
                                            f"since {long_date(mm['added_on'])}. Only access beyond the role profile needs "

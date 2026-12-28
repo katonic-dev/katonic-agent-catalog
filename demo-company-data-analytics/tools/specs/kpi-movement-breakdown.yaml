@@ -146,7 +146,7 @@ cases:
       - the proposal is to write the explanation, naming the members that moved against the total
     says: ["North carries half of the change or more.", "No channel carries half of the change.", "South (-USD", "for the analyst, write the explanation, naming the members that moved against the total"]
     does_not_say: [because, has been sent, caused by]
-    try: "Net revenue up 3.6% from one month to the next, most of it North, with South down."
+    try: "Net revenue up 2.8% from one month to the next, most of it North, with South down."
     scenario_for: A rise carried by one region.
     in_the_records: "DTKM-201: net revenue of the two months before the company date's month; North's online and trade sales rose."
   - id: DTKM-202
