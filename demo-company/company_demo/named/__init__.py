@@ -23,7 +23,7 @@ __all__ = ["Answer", "Blocks", "Call", "DoorError", "Fault", "NamedDoor", "Route
 MOST_READ = 256 * 1024  # a call that only reads is short: a longer body is never looked into to see whether it reads
 
 # One package per door, beside this file. Each exposes DOOR, a NamedDoor.
-PACKAGES: tuple = ("salesforce", "intercom", "hubspot")
+PACKAGES: tuple = ("salesforce", "intercom", "hubspot", "zendesk")
 
 
 def doors() -> list[NamedDoor]:

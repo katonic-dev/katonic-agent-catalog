@@ -39,6 +39,7 @@ A named door is a second MCP address on a system. Its tool list is the tool list
 | Salesforce | `/sales` | `/sales/salesforce/mcp` | `/sales/salesforce/platform/mcp/v1/platform/sobject-all`<br>`/sales/salesforce/platform/mcp/v1/platform/sobject-reads`<br>`/sales/salesforce/platform/mcp/v1/platform/sobject-mutations`<br>`/sales/salesforce/platform/mcp/v1/platform/sobject-deletes` | 11 | 6 | 5 | [what it holds](company_demo/named/salesforce/README.md) | 0 |
 | Intercom | `/support` | `/support/intercom/mcp` | `/support/intercom/mcp` | 26 | 18 | 8 | [what it holds](company_demo/named/intercom/README.md) | 0 |
 | HubSpot | `/sales` | `/sales/hubspot/mcp` | `/sales/hubspot/mcp` | 21 | 14 | 7 | [what it holds](company_demo/named/hubspot/README.md) | 0 |
+| Zendesk | `/support` | `/support/zendesk/mcp` | `/support/zendesk/integrations/mcp` | 34 | 29 | 5 | [what it holds](company_demo/named/zendesk/README.md) | 58 |
 
 - Each MCP address takes streamable HTTP. For SSE, the first address has `sse` in the place of `mcp`, and a vendor's server path takes `/sse` at its end. The key is the company's key. `?effects=read` lists only the tools that read, and a call to any other tool is then refused.
 - The door's address without `mcp` (for example `GET /sales/salesforce`) says what the door is: the vendor's servers it plays with their real addresses, the tools, the day the vendor's public pages were read, what the vendor does not publish, and what is not played.

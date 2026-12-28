@@ -21,6 +21,7 @@ from mcp.client.sse import sse_client
 from mcp.client.streamable_http import streamable_http_client
 
 from company_demo.named import DoorError, NamedDoor, arguments_problem, doors, install_door, load_spec
+from company_demo.named.api_spec import derived_schema
 from company_demo.named.door import Blocks
 from conftest import H, KEY, create_app, make_env
 
@@ -695,7 +696,9 @@ def test_every_door_of_this_company_is_recorded_served_and_on_the_first_page():
             tools = rpc(client, url, "tools/list").json()["result"]["tools"]
             assert [t["name"] for t in tools] == server["tools"], url
             for t in tools:
-                assert t["inputSchema"] == spec["tools"][t["name"]]["inputSchema"], t["name"]
+                recorded = spec["tools"][t["name"]]  # a tool that is a route takes what its route records
+                schema = derived_schema(recorded, spec["api"]["routes"]) if "route" in recorded else recorded["inputSchema"]
+                assert t["inputSchema"] == schema, t["name"]
             started = rpc(client, url, "initialize").json()["result"]
             assert started["serverInfo"] == server["server_info"]
             assert f"It is not {spec['product']}" in started["instructions"]
