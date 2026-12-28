@@ -7,7 +7,7 @@ from __future__ import annotations
 import copy
 from datetime import date
 
-from .seed_legal_common import COMMERCIAL, PARALEGAL, day_month, rules_table, w, wt
+from .seed_legal_common import COMMERCIAL, PARALEGAL, day_month, next_id, rules_table, w, wt
 
 NR_RULES = [
     ("NR-1", "An NDA under review names its counterparty, who asked for it, its purpose, whether it is mutual, and each "
@@ -455,16 +455,9 @@ def counts(d: dict) -> dict:
 
 
 # ------------------------------------------------------------------ arrivals
-def _next_id(store, record_set: str, prefix: str, start: int) -> str:
-    n = start
-    while f"{prefix}-{n}" in store.data.get(record_set, {}):
-        n += 1
-    return f"{prefix}-{n}"
-
-
 def arrive_nda(store, n: int):
     today = store.settings.company_today
-    nid = _next_id(store, "lg_ndas", "NDA", 9670)
+    nid = next_id(store, "lg_ndas", "NDA", 9670)
     who = ["Larchmont Sensors", "Peverel Plastics", "Wrexley Instruments"][n % 3]
     parts = standard_nda() if n % 2 == 0 else [DEF, OBL, period(5), ret(30), law("Ostrenia")]
     store.data.setdefault("lg_ndas", {})[nid] = {
@@ -476,8 +469,8 @@ def arrive_nda(store, n: int):
 
 def arrive_markup(store, n: int):
     today = store.settings.company_today
-    aid = _next_id(store, "lg_agreements", "AGR", 9770)
-    mid = _next_id(store, "lg_markups", "MKP", 9720)
+    aid = next_id(store, "lg_agreements", "AGR", 9770)
+    mid = next_id(store, "lg_markups", "MKP", 9720)
     store.data.setdefault("lg_agreements", {})[aid] = {
         "id": aid, "customer_id": "CUS-620", "entity_id": "ENT-2", "title": TITLES["ENT-2"], "yearly_value": 50000.00,
         "currency": "USD", "schedule_yearly_value": None, "template": TEMPLATE_VERSION, "state": "in negotiation",
@@ -494,8 +487,8 @@ def arrive_markup(store, n: int):
 
 def arrive_packet(store, n: int):
     today = store.settings.company_today
-    aid = _next_id(store, "lg_agreements", "AGR", 9780)
-    sid = _next_id(store, "lg_signature_packets", "SIG", 9820)
+    aid = next_id(store, "lg_agreements", "AGR", 9780)
+    sid = next_id(store, "lg_signature_packets", "SIG", 9820)
     store.data.setdefault("lg_agreements", {})[aid] = {
         "id": aid, "customer_id": "CUS-619", "entity_id": "ENT-3", "title": TITLES["ENT-3"], "yearly_value": 150000.00,
         "currency": "USD", "schedule_yearly_value": None, "template": TEMPLATE_VERSION, "state": "for signature",

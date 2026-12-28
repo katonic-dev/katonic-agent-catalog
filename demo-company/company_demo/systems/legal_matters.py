@@ -223,6 +223,12 @@ def total_c(inv: dict) -> int:
     return fees_c(inv) + sum(c(x["amount"]) for x in inv.get("expenses", [])) + sum(c(x["amount"]) for x in inv.get("charges", []))
 
 
+def earlier_invoices(d: dict, inv: dict) -> list[dict]:
+    """The engagement's invoices before this one: by date, and by id where two hold the same date."""
+    return [x for x in d.get("lg_counsel_invoices", {}).values()
+            if x["engagement_id"] == inv["engagement_id"] and (x["date"], x["id"]) < (inv["date"], inv["id"])]
+
+
 def invoice_review(d: dict, inv: dict) -> dict:
     eng = d.get("lg_engagements", {}).get(inv["engagement_id"], {})
     rates = eng.get("rates", {})
@@ -287,8 +293,7 @@ def invoice_review(d: dict, inv: dict) -> dict:
             "the expenses"))
     else:
         rows.append(measure("Expenses", "BG-4", "nothing found", "No expense is charged.", "the expenses"))
-    earlier = [x for x in d.get("lg_counsel_invoices", {}).values()
-               if x["engagement_id"] == inv["engagement_id"] and x["id"] != inv["id"] and x["date"] <= inv["date"]]
+    earlier = earlier_invoices(d, inv)
     before = sum(fees_c(x) for x in earlier)
     to_date = before + fees_c(inv)
     cap = c(eng.get("fees_estimate"))
@@ -376,15 +381,18 @@ def month_of(text, today: date) -> tuple[int, int]:
     if t.lower() in ("", "today", "-"):
         y, m = today.year, today.month - 1
         return (y - 1, 12) if m == 0 else (y, m)
+    y, m = "", 0
     if len(t) == 7 and t[4] == "-":
-        return int(t[:4]), int(t[5:])
+        y, m = t[:4], int(t[5:]) if t[5:].isascii() and t[5:].isdigit() else 0
     parts = t.replace(",", " ").split()
     if len(parts) == 2:
         for i, name in enumerate(MONTHS):
             if parts[0].lower() in (name.lower(), name[:3].lower()):
-                return int(parts[1]), i + 1
+                y, m = parts[1], i + 1
+    if len(y) == 4 and y.isascii() and y.isdigit() and 2000 <= int(y) <= 2100 and 1 <= m <= 12:
+        return int(y), m
     raise HTTPException(422, f"{t} is not a month. Send October 2026, 2026-10, or today for the month before the "
-                             "company's date.")
+                             "company's date. Nothing was saved.")
 
 
 def month_bounds(y: int, m: int) -> tuple[str, str]:
@@ -573,7 +581,7 @@ def register(app, ctx: Ctx) -> None:
         bid = upper(ident)
         b = d().get("lg_review_batches", {}).get(bid)
         if b is None:
-            raise not_held("review batch", bid, "Review batches are PRV-4501 to PRV-4598.")
+            raise not_held("review batch", bid, "Review batches start at PRV-4501.")
         if complete and b.get("state") != "complete":
             raise refused(f"{bid} is still being collected. A review batch is checked once its collection is complete. "
                           "Nothing was saved.")
@@ -636,7 +644,7 @@ def register(app, ctx: Ctx) -> None:
         oid = upper(ident)
         x = d().get("lg_counsel_invoices", {}).get(oid)
         if x is None:
-            raise not_held("law firm invoice", oid, "Invoices are OCI-4601 to OCI-4698.")
+            raise not_held("law firm invoice", oid, "Invoices start at OCI-4601.")
         if open_only and x.get("state") == "approved for payment":
             a = x.get("approval") or {}
             raise refused(f"{oid} was approved for payment on {long_date(a.get('approved_at', ''))} by "
@@ -697,9 +705,7 @@ def register(app, ctx: Ctx) -> None:
                            responsible_lawyer_id=mat.get("responsible_lawyer_id"),
                            responsible_lawyer=named(d(), mat.get("responsible_lawyer_id")),
                            engagement=d().get("lg_engagements", {}).get(x["engagement_id"]),
-                           earlier_invoices=[y["id"] for y in d().get("lg_counsel_invoices", {}).values()
-                                             if y["engagement_id"] == x["engagement_id"] and y["id"] != x["id"]
-                                             and y["date"] <= x["date"]])
+                           earlier_invoices=[y["id"] for y in earlier_invoices(d(), x)])
 
     @reg(app, "get", "/counsel-invoice-reviews/{invoice_id}/reviews", "list_counsel_invoice_reviews",
          "List the reviews saved on a law firm invoice",
@@ -727,7 +733,9 @@ def register(app, ctx: Ctx) -> None:
          "the amount the rules give, after the lawyer approved at the approval step of the invoice review's workflow. "
          "Finance pays it; nothing here pays. Refused with 409, and nothing recorded, when the invoice is already "
          "approved; when no review is saved on it; when the latest review's proposal is not to approve (as invoiced, or "
-         "with reductions); or when approved_by is not the matter's responsible lawyer. 404 for an invoice not held.")
+         "with reductions); when approved_by is not the matter's responsible lawyer; or when the proposal the rules give "
+         "is not to approve, whatever the review says (over the cap, a control point, records that disagree, a charge the "
+         "rules hold nothing on). 404 for an invoice not held.")
     def record_invoice_approval(body: InvoiceApproval, invoice_id: str = oci_p):
         x = invoice_of(invoice_id, open_only=False)
         if x.get("state") == "approved for payment":
@@ -750,9 +758,13 @@ def register(app, ctx: Ctx) -> None:
         r = invoice_review(d(), x)
         if r["amount_the_rules_give"] is None:
             raise refused(f"The stated total of {x['id']} and its entries disagree. Nothing was recorded.")
+        if r["proposal"] not in APPROVING:
+            raise refused(f"The proposal the rules give for {x['id']} is \"{r['proposal'].split(', ', 1)[-1]}\". Only an "
+                          "invoice the rules propose to approve is recorded. Nothing was recorded.")
         with st.lock:
             x["state"] = "approved for payment"
-            x["approval"] = {"approved_by": who, "approved_at": now_iso(), "amount": r["amount_the_rules_give"]}
+            x["approval"] = {"approved_by": who, "approved_at": today().isoformat(), "recorded_at": now_iso(),
+                             "amount": r["amount_the_rules_give"]}
             st.save()
         return {"applied": True, "kind": "change", "invoice_id": x["id"], "approval": x["approval"],
                 "message": f"{x['id']} is recorded as approved for payment of {money_c(c(r['amount_the_rules_give']))} by "
@@ -785,14 +797,14 @@ def register(app, ctx: Ctx) -> None:
          "Get a matter's budget against its spend for a month, with every rule worked out",
          "Read one open matter's budget for a month that has ended, in one call (month: October 2026 or 2026-10; empty, "
          "today or a hyphen is the month before the company's date): the matter with its budget by phase and its "
-         "engagement with the fees estimate, and each law firm invoice on the matter dated on or before the month's last "
-         "day with its entries by phase. Then under added_by_the_company: the spend by phase, the total, the month's spend, "
+         "engagement with the fees estimate, and the id of each law firm invoice on the matter dated on or before the "
+         "month's last day (invoices_read). Then under added_by_the_company: the spend by phase, the total, the month's spend, "
          "rule_measures (each phase in the budget's order, any phase outside the budget, any firm not engaged, Matter "
          "total last) with a standing in the words of the marks (within, near, over, control point, disagree, rules "
          "silent), and proposal_the_rules_give. Below 80.0% is within; from 80.0% up to and including 100.0% is near "
          "(exactly 100.0% is near, not over); above 100.0% is over. A matter not held answers 404; a month not ended 409 "
          "(\"The budget report for November 2026 is prepared once the month has ended; the run is on 4 Dec 2026.\"); a "
-         "matter with no budget 409. It changes no budget and pays nothing.")
+         "matter with no budget 409; a month that cannot be read 422. It changes no budget and pays nothing.")
     def get_matter_budget_report(matter_id: str = mat_p,
                                  month: str | None = Query(None, description="October 2026, 2026-10, or today.")):
         m, y, mo = budget_case(matter_id, month)
@@ -812,7 +824,7 @@ def register(app, ctx: Ctx) -> None:
     @reg(app, "get", "/matter-budget-reports/{matter_id}/reviews", "list_matter_budget_reports",
          "List the budget reports saved for a matter and month",
          "Read every budget report saved for one matter and month, oldest first, with version, author, time, rows, "
-         "proposal and summary. With none saved the list is empty and a sentence says so.")
+         "proposal and summary. With none saved the list is empty and a sentence says so. 404, 409 or 422 as the read.")
     def list_matter_budget_reports(matter_id: str = mat_p,
                                    month: str | None = Query(None, description="October 2026, 2026-10, or today.")):
         m, y, mo = budget_case(matter_id, month)
@@ -825,7 +837,8 @@ def register(app, ctx: Ctx) -> None:
          "date): the rows (each phase, any phase outside the budget, any firm not engaged, Matter total), each with the "
          "phase or check, the budget and spend, the share and a mark (within, near, over, control point, disagree, rules "
          "silent), the proposal and an optional summary. A draft kept as MBR-<matter>-<month>. It changes no budget. "
-         "Refused with 422 when a mark or the proposal is not one of the words given; 404 or 409 as the read.")
+         "Refused with 422 when a mark or the proposal is not one of the words given or the month cannot be read; 404 or "
+         "409 as the read.")
     def save_matter_budget_report(body: BudgetReport, matter_id: str = mat_p):
         m, y, mo = budget_case(matter_id, body.month)
         key = f"MBR-{m['id']}-{y}-{mo:02d}"
