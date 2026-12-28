@@ -22,7 +22,8 @@ from ..seed_registry import cost_centre_of, named, vendor_of
 from .procurement_checks_shared import (AUTHOR, NOTE, SUMMARY, cents, helpers, mark_validator, proposal_validator, qty,
                                         result, sentences_of, vendor_name)
 from .procurement_contracts import read_review_month, review_line
-from .procurement_shared import (amt, c, days_between, dec, flat, found, join, long_date, long_time, looked_for, measure,
+from .procurement_shared import (Author, NeededText,
+                                 amt, c, days_between, dec, flat, found, join, long_date, long_time, looked_for, measure,
                                  money, money_c, plural, received_only, standings_sentence, two, upper)
 from .procurement_suppliers import month_words
 
@@ -44,8 +45,8 @@ CEC_ORDER = [(("cannot tell",), CEC_CANNOT), (("expired",), CEC_EXPIRED), (("mis
 
 # ------------------------------------------------------------------ request body
 class CertificateRow(ForgivingModel):
-    certificate: str = Field(..., min_length=1, description="The kind of certificate the row is about. Never a hyphen.")
-    what_the_records_show: str = Field(..., min_length=1, description="The certificate read and its dates, as the system gave them.")
+    certificate: NeededText = Field(..., min_length=1, description="The kind of certificate the row is about. Never a hyphen.")
+    what_the_records_show: NeededText = Field(..., min_length=1, description="The certificate read and its dates, as the system gave them.")
     rule: str = Field("-", description="The rule, CE-1 to CE-5.")
     mark: CEC_MARK = Field(..., description="One of: valid, expiring, expired, missing, cannot tell.")
     check_mark = mark_validator(CEC_MARK.__args__)
@@ -57,7 +58,7 @@ class CertificateCheck(ForgivingModel):
         "The first that applies: for the supplier onboarding officer, the records cannot tell; expired certificates to "
         "renew; missing certificates to obtain; certificates expiring soon; every certificate in date."))
     summary: str = SUMMARY
-    drafted_by: str = AUTHOR
+    drafted_by: Author = AUTHOR
     check_proposal = proposal_validator(CEC_PROPOSAL.__args__)
 
 
@@ -166,7 +167,8 @@ def register(app, ctx: Ctx) -> None:
          "certificates to renew; missing certificates to obtain; certificates expiring soon; every certificate in date) "
          "and an optional summary. This is a draft, kept with who wrote it, a time and a version number, earlier versions "
          "kept. It asks no supplier for anything and changes no supplier. Refused with 422, and nothing saved, when a mark "
-         "or the proposal is not one of the words above or no row is sent; 404 for a vendor not held.")
+         "or the proposal is not one of the words above, no row is sent, or a "
+         "text a row needs is blank; 404 for a vendor not held.")
     def save_certificate_check(body: CertificateCheck, vendor_id: str = ven_p):
         v, _ = supplier(vendor_id)
         rid = f"SCC-{v['id']}"

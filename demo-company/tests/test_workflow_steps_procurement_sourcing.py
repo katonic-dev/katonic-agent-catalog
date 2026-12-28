@@ -352,8 +352,8 @@ def test_no_reply_is_written_when_the_saved_draft_is_not_the_one_checked_and_a_h
     body = s.save_body(got, case)
     fewer = post(client, k["save"] % case, dict(body, rows=body["rows"][:-1]))
     other_proposal = next(p for c, p in k["cases"].items() if p != body["proposal"])
-    another = post(client, k["save"] % case, dict(body, proposal=other_proposal, award_quote_id="QTE-7803") if agent == "quote-comparison"
-                   else dict(body, proposal=other_proposal))
+    another = post(client, k["save"] % case, dict(body, proposal=other_proposal, award_quote_id="QTE-7809", award_notice="The award notice.")
+                   if agent == "quote-comparison" else dict(body, proposal=other_proposal))
     for wrong in (fewer, another, {"applied": False, "detail": "refused"}, {"detail": "refused"}):
         assert "No reply was written." in stops(s.render_reply, got, wrong)
     held = {"status": "pending", "message": "This call requires approval by tool policy. A request is pending for an administrator."}

@@ -305,7 +305,7 @@ def test_record_award_is_a_change_for_the_category_manager_with_its_refusals(cli
     assert award("RFQ-7711")["detail"] == "RFQ-7711 was awarded on 1 Oct 2026. Nothing was recorded."
     assert award("RFQ-7706", "Fenella Wyke")["detail"] == "RFQ-7706 closes on 3 Dec 2026 at 12:00. Nothing was recorded."
     post(client, "/rfqs/RFQ-7702/comparisons", {"rows": AWARD_ROWS, "proposal": "for the category manager to approve, an "
-                                                "award is drafted", "award_quote_id": "QTE-7806"})
+                                                "award is drafted", "award_quote_id": "QTE-7806", "award_notice": "x"})
     assert "holds 2 of the 3 compliant quotes in time" in award("RFQ-7702", "Fenella Wyke")["detail"]
     post(client, "/rfqs/RFQ-7701/comparisons", {"rows": AWARD_ROWS, "proposal": "for the category manager to approve, an "
                                                 "award is drafted"}, 422)  # an award names its quote

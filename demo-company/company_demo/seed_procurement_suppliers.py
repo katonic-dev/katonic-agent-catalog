@@ -9,7 +9,8 @@ Cases: SOB-8201 to SOB-8205; the scorecards of VEN-504, VEN-507, VEN-511, VEN-53
 complete quarter; the risk reviews of VEN-504, VEN-520, VEN-503, VEN-501, VEN-507 and VEN-511; the catalogue price checks of
 VEN-525, VEN-538, VEN-540, VEN-537, VEN-518 and VEN-512 for the current month. SOB-8299 and VEN-599 are not held. The
 purchase orders, receipts and invoices are payables records (seed_payables_procurement_suppliers). Every date is a day
-counted back from the company date. Arrivals take SUP-8170 and SOB-8270 upward.
+counted back from the company date, but for those the scorecards and the price checks read: the promises and the returns are
+placed in the last complete quarter, and CPL-8506 to CPL-8509 by the company's month (seed_procurement_days). Arrivals take SUP-8170 and SOB-8270 upward.
 
 A catalogue item here names its words in `item_words`, not `item`, so the requisition check of group 1 (which matches a
 catalogue item's `item` to a requisition line) reads none of these items.
@@ -21,6 +22,7 @@ from datetime import date
 
 from .seed_common import at, d_ago, d_ahead
 from .seed_payables_bank import account, account_number
+from .seed_procurement_days import arrival_id, in_last_quarter, in_month, in_this_month
 
 RULES = [
     ("OB-1", "Four documents are held: a certificate of registration, a tax registration certificate, a public liability "
@@ -245,9 +247,10 @@ def beside_payables(today: date) -> tuple[dict, dict, dict]:
             changes = []
             if (po_id, ln) in PROMISE_CHANGES:
                 to, by, rec, why = PROMISE_CHANGES[(po_id, ln)]
-                changes.append({"to_date": d_ago(today, to), "recorded_by": by, "recorded_on": d_ago(today, rec),
+                changes.append({"to_date": d_ago(today, in_last_quarter(today, to)), "recorded_by": by,
+                                "recorded_on": d_ago(today, in_last_quarter(today, rec)),
                                 "why": why})
-            promises[key] = {"id": key, "po_id": po_id, "po_line": ln, "promised_on": d_ago(today, day),
+            promises[key] = {"id": key, "po_id": po_id, "po_line": ln, "promised_on": d_ago(today, in_last_quarter(today, day)),
                              "company_changes": changes}
     inspections = {}
     for gr_id, lines in REJECTED.items():
@@ -258,8 +261,8 @@ def beside_payables(today: date) -> tuple[dict, dict, dict]:
     returns = {}
     for inv, (back, reason, corrected, first) in RETURNS.items():
         returns[f"RET-{inv}"] = {"id": f"RET-{inv}", "invoice_id": inv,
-                        "returns": [{"returned_on": d_ago(today, back), "returned_by": "EMP-3004", "reason": reason,
-                                     "corrected_copy_received_on": d_ago(today, corrected)}],
+                        "returns": [{"returned_on": d_ago(today, in_last_quarter(today, back)), "returned_by": "EMP-3004", "reason": reason,
+                                     "corrected_copy_received_on": d_ago(today, in_last_quarter(today, corrected))}],
                         "first_copy_lines_that_differ": first}
     return promises, inspections, returns
 
@@ -374,10 +377,15 @@ def catalogue(today: date) -> tuple[dict, dict]:
             lines[lid] = {"id": lid, "catalogue_item_id": cid, "vendor_id": vendor, "contract_id": None, "price": price,
                           "unit": unit, "valid_from": d_ago(today, start), "valid_to": d_ago(today, end),
                           "created_on": d_ago(today, start), "created_by": "EMP-3328", "valid_to_changes": []}
-    # CPL-8508's valid-to was set on day 6 (it ran to day -65 before); CPL-8509 was created on day 6
-    lines["CPL-8508"]["valid_to_changes"] = [{"changed_on": d_ago(today, 6), "changed_by": "EMP-3328",
+    # CPL-8506 ended with the month before the company's and CPL-8507 starts with the company's month
+    lines["CPL-8506"]["valid_to"] = in_month(today, 1, 31)
+    lines["CPL-8507"]["valid_from"] = lines["CPL-8507"]["created_on"] = in_month(today, 0, 1)
+    # on the 24th, or on the company date before it, CPL-8508's valid-to was set (it ran to day -65 before) and CPL-8509 was
+    # created, after PO-7149 was approved
+    late = d_ago(today, in_this_month(today, 24))
+    lines["CPL-8508"]["valid_to_changes"] = [{"changed_on": late, "changed_by": "EMP-3328",
                                               "valid_to_before": d_ahead(today, 65), "valid_to_after": d_ago(today, 46)}]
-    lines["CPL-8509"]["created_on"] = d_ago(today, 6)
+    lines["CPL-8509"]["created_on"] = late
     return items, lines
 
 
@@ -424,7 +432,7 @@ def supplier_onboarding(store, n: int):
     sups = d.setdefault("pc_prospective_suppliers", {})
     checks = d.setdefault("pc_onboarding_checks", {})
     sid = store.next_free("supplier-onboarding-supplier", 8170, sups, lambda k: f"SUP-{k}")
-    cid = store.next_free("supplier-onboarding", 8270, checks, lambda k: f"SOB-{k}")
+    cid = store.next_free("supplier-onboarding", 8270, checks, arrival_id("SOB", 8200))
     name, supplies, owner, address, sponsor = ARRIVAL_SUPPLIERS[n % len(ARRIVAL_SUPPLIERS)]
     ending = f"{(int(sid[4:]) * 13) % 10000:04d}"
     s = prospective(today, sid, name, "Meridia", f"MR-{600000 + int(sid[4:])}", address, [owner], supplies, sponsor,
