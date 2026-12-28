@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_legal_common import DISPUTES, GENERAL, PARALEGAL, w, wt
+from .seed_legal_common import DISPUTES, GENERAL, PARALEGAL, next_id, w, wt
 
 DF_RULES = [
     ("DF-1", "The summary covers an open dispute matter and reads its file only: the claim, the issues the pleadings name, "
@@ -239,6 +239,8 @@ def invoices(today: date) -> dict:
     add("OCI-4611", "VEN-592", "MAT-4411", "ENG-4707", "PV-0930", "30 Sep 2026",
         [entry("PV-A1", "associate", W("15 Sep 2026"), 10.0, "advice on retention periods", "advice")],
         state="approved for payment", approved=approved("15 Oct 2026", 2500.00, GENERAL))
+    # those of October are dated 31 days before the company's date, so on every date each is dated in
+    # or before the month before
     plain = [
         ("OCI-4612", "VEN-590", "MAT-4401", "ENG-4701", "HP-0531", "31 May 2026",
          [("HP-P1", "partner", "20 May 2026", 10.0, "pleadings"), ("HP-S1", "senior associate", "21 May 2026", 15.0, "pleadings")],
@@ -248,7 +250,7 @@ def invoices(today: date) -> dict:
         ("OCI-4614", "VEN-591", "MAT-4402", "ENG-4702", "ER-0630", "30 Jun 2026",
          [("ER-P1", "partner", "16 Jun 2026", 20.0, "pleadings"), ("ER-S1", "senior associate", "17 Jun 2026", 25.0, "pleadings")],
          "10 Jul 2026"),
-        ("OCI-4615", "VEN-591", "MAT-4402", "ENG-4702", "ER-1031", "31 Oct 2026",
+        ("OCI-4615", "VEN-591", "MAT-4402", "ENG-4702", "ER-1031", "30 Oct 2026",
          [("ER-S1", "senior associate", "20 Oct 2026", 30.0, "disclosure"), ("ER-A1", "associate", "21 Oct 2026", 32.0, "disclosure")],
          "13 Nov 2026"),
         ("OCI-4616", "VEN-590", "MAT-4403", "ENG-4703", "HP-0731", "31 Jul 2026",
@@ -256,7 +258,7 @@ def invoices(today: date) -> dict:
          "11 Aug 2026"),
         ("OCI-4617", "VEN-590", "MAT-4403", "ENG-4703", "HP-0930B", "30 Sep 2026",
          [("HP-S1", "senior associate", "18 Sep 2026", 25.0, "disclosure")], "9 Oct 2026"),
-        ("OCI-4618", "VEN-590", "MAT-4403", "ENG-4703", "HP-1031", "31 Oct 2026",
+        ("OCI-4618", "VEN-590", "MAT-4403", "ENG-4703", "HP-1031", "30 Oct 2026",
          [("HP-S1", "senior associate", "26 Oct 2026", 15.0, "witness statements")], "12 Nov 2026"),
         ("OCI-4619", "VEN-592", "MAT-4404", "ENG-4704", "PV-0831", "31 Aug 2026",
          [("PV-P1", "partner", "19 Aug 2026", 12.0, "pleadings")], "10 Sep 2026"),
@@ -264,11 +266,11 @@ def invoices(today: date) -> dict:
          [("ER-P1", "partner", "20 Apr 2026", 28.0, "pleadings")], "12 May 2026"),
         ("OCI-4623", "VEN-591", "MAT-4405", "ENG-4705", "ER-0731", "31 Jul 2026",
          [("ER-S1", "senior associate", "21 Jul 2026", 45.0, "disclosure")], "11 Aug 2026"),
-        ("OCI-4624", "VEN-591", "MAT-4405", "ENG-4705", "ER-1031B", "31 Oct 2026",
+        ("OCI-4624", "VEN-591", "MAT-4405", "ENG-4705", "ER-1031B", "30 Oct 2026",
          [("ER-A1", "associate", "22 Oct 2026", 40.0, "witness statements")], "12 Nov 2026"),
         ("OCI-4625", "VEN-590", "MAT-4406", "ENG-4706", "HP-0831", "31 Aug 2026",
          [("HP-P1", "partner", "18 Aug 2026", 12.0, "pleadings")], "9 Sep 2026"),
-        ("OCI-4626", "VEN-590", "MAT-4406", "ENG-4706", "HP-1031B", "31 Oct 2026",
+        ("OCI-4626", "VEN-590", "MAT-4406", "ENG-4706", "HP-1031B", "30 Oct 2026",
          [("HP-S1", "senior associate", "23 Oct 2026", 6.0, "mediation")], "11 Nov 2026"),
     ]
     for oid, firm, mid, eng, number, day, rows, on in plain:
@@ -368,13 +370,6 @@ def counts(d: dict) -> dict:
 
 
 # ------------------------------------------------------------------ arrivals
-def _next_id(store, record_set, prefix, start):
-    n = start
-    while f"{prefix}-{n}" in store.data.get(record_set, {}):
-        n += 1
-    return f"{prefix}-{n}"
-
-
 def arrive_dispute_document(store, n: int):
     today = store.settings.company_today
     mat = store.data.get("lg_matters", {}).get("MAT-4401")
@@ -389,7 +384,7 @@ def arrive_dispute_document(store, n: int):
 
 def arrive_batch(store, n: int):
     today = store.settings.company_today
-    bid = _next_id(store, "lg_review_batches", "PRV", 4520)
+    bid = next_id(store, "lg_review_batches", "PRV", 4520)
     docs = [{"id": f"{bid}-{i:02d}", "date": w(today, day), "kind": "email", "title": t, "author": a, "header_author": None,
              "recipients": r, "marked_privileged": False, "produced": None}
             for i, (day, t, a, r) in enumerate([("9 Mar 2026", "Racking inspection", "EMP-3033", ["EMP-3034"]),
@@ -403,7 +398,7 @@ def arrive_batch(store, n: int):
 
 def arrive_invoice(store, n: int):
     today = store.settings.company_today
-    oid = _next_id(store, "lg_counsel_invoices", "OCI", 4670)
+    oid = next_id(store, "lg_counsel_invoices", "OCI", 4670)
     ents = [entry("HP-A1", "associate", w(today, "26 Nov 2026"), 4.0, "work on the disclosure", "disclosure")]
     store.data.setdefault("lg_counsel_invoices", {})[oid] = {
         "id": oid, "firm_id": "VEN-590", "matter_id": "MAT-4401", "engagement_id": "ENG-4701",

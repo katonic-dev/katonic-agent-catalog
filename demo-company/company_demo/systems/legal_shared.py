@@ -3,6 +3,7 @@ table's columns, marks and proposals, and the shape of one whole-case read."""
 
 from __future__ import annotations
 
+import unicodedata
 from datetime import date, timedelta
 from typing import Literal
 
@@ -106,29 +107,55 @@ def _mark_check(choices):
     return check
 
 
+FILLERS = "\u115f\u1160\u3164\uffa0\u2800"  # letters and a symbol by their kind, but drawn as nothing
+
+
+def shows_nothing(text: str) -> bool:
+    """True when a text holds only spaces, control and format characters, marks with no letter, or fillers."""
+    return not any(unicodedata.category(ch)[0] not in "ZC" and unicodedata.category(ch) != "Mn" and ch not in FILLERS
+                   for ch in text)
+
+
+def _first_column_check(cls, value):
+    if shows_nothing(value):
+        raise ValueError("the text shows nothing. Name what the row is about. Nothing was saved.")
+    return value
+
+
+def _author_check(cls, value):
+    if not value:
+        return "agent"
+    if shows_nothing(value):
+        raise ValueError("the text shows nothing. Name who wrote the draft, or leave the field out. Nothing was saved.")
+    return value
+
+
 def draft_model(name: str, columns: list[tuple[str, str]], marks: list[str], proposals: list[str],
                 head: dict | None = None):
     """A save body: rows of the table's three middle columns and a mark, then the proposal, a summary and the author.
-    `columns` are (field name, description); the first is never a hyphen. `head` adds fields before the rows."""
+    `columns` are (field name, description); the first is never a hyphen or blank. `head` adds fields before the rows."""
     mark_t = Literal[tuple(marks)]  # type: ignore[valid-type]
     prop_t = Literal[tuple(proposals)]  # type: ignore[valid-type]
     fields: dict = {}
     for i, (field, desc) in enumerate(columns):
-        fields[field] = (str, Field(..., min_length=1, description=desc + " Never a hyphen.")) if i == 0 else \
+        fields[field] = (str, Field(..., min_length=1, description=desc + " Never a hyphen or blank.")) if i == 0 else \
             (str, Field("-", description=desc))
     fields["mark"] = (mark_t, Field(..., description="One of: " + ", ".join(marks) + "."))
     row = create_model(f"{name}Row", __base__=ForgivingModel,
-                       __validators__={"check_mark": field_validator("mark", mode="before")(classmethod(_mark_check(marks)))},
+                       __validators__={"check_mark": field_validator("mark", mode="before")(classmethod(_mark_check(marks))),
+                                       "check_first": field_validator(columns[0][0])(classmethod(_first_column_check))},
                        **fields)
     body_fields: dict = dict(head or {})
     body_fields["rows"] = (list[row], Field(..., min_length=1, description="The rows, in the order of the table."))
     body_fields["proposal"] = (prop_t, Field(..., description="The first that applies, one of: " + "; ".join(proposals) +
                                              ". Send the words without the word Proposal in front."))
     body_fields["summary"] = (str, Field("", description="The few lines of summary. May be left empty."))
-    body_fields["drafted_by"] = (str, Field("agent", description="Who wrote the draft. Free text."))
+    body_fields["drafted_by"] = (str, Field("agent", description="Who wrote the draft. Free text. Left out or empty, it is saved as agent; "
+                                                 "spaces or characters that show nothing are refused."))
     return create_model(name, __base__=ForgivingModel,
                         __validators__={"check_proposal": field_validator("proposal", mode="before")(
-                            classmethod(_mark_check(proposals)))}, **body_fields)
+                            classmethod(_mark_check(proposals))),
+                            "check_author": field_validator("drafted_by")(classmethod(_author_check))}, **body_fields)
 
 
 def save_draft(store, record: dict, field: str, body, ident_name: str, ident: str, what: str, unchanged: str) -> dict:

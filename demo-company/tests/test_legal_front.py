@@ -1,7 +1,11 @@
 """Legal, the legal front door desk: every right answer of scenarios/legal-front.md for Legal Request Triage, Data Subject
 Request Preparation and IP Renewal Check proved against the service, the rules that must not fire, the control points,
 the set replies and the arrivals."""
-from conftest import H
+import pytest
+from conftest import H, make_env
+from fastapi.testclient import TestClient
+
+from company_demo.app import create_app
 
 
 def get(client, path, status=200):
@@ -174,6 +178,18 @@ def test_the_run_for_today_leaves_out_92_days(client):
     assert post(client, "/ip-renewal-check/reviews", body)["check_id"] == "IPC-2026-11-30"
 
 
+@pytest.mark.parametrize("day", ["2027-08-30", "2027-12-01", "2027-12-31", "2028-02-29", "2028-04-20", "2028-08-29",
+                                 "2028-11-30", "2028-12-31"])
+def test_the_rights_hold_on_every_date(day):
+    with TestClient(create_app(make_env(COMPANY_TODAY=day))) as client:
+        for right, standing in (("IPR-4901", "renew due"), ("IPR-4902", "renew due"), ("IPR-4903", "in grace"),
+                                ("IPR-4905", "disagree"), ("IPR-4907", "nothing due"), ("IPR-4911", "nothing due"),
+                                ("IPR-4912", "nothing due")):
+            assert ipr(client, right)["rule_measures"][0]["standing"] == standing, right
+        assert ipr(client, "IPR-4901")["rule_measures"][0]["facts"]["days"] == 90
+        assert sorted(get(client, "/ip-renewal-check")["rights_read"]) == [f"IPR-490{n}" for n in range(1, 7)]
+
+
 # ---------------------------------------------------------------- the arrivals
 def test_the_arrivals_of_the_desk(client):
     r = client.post("/admin/simulate/legal-request", headers=H).json()
@@ -186,3 +202,22 @@ def test_the_arrivals_of_the_desk(client):
     r = client.post("/admin/simulate/data-subject-request", headers=H).json()
     assert r["item_id"] == "DSR-4870"
     assert added(client, "/data-subject-request-checks/DSR-4870")["proposal_the_rules_give"] == "for privacy counsel, ready to reply"
+
+
+@pytest.mark.parametrize("kind, record_set, not_held, path, said", [
+    ("legal-request", "lg_requests", "LRQ-9599", "/request-triages/", "Requests start at LRQ-9501."),
+    ("data-subject-request", "lg_subject_requests", "DSR-4899", "/data-subject-request-checks/",
+     "Requests for personal data start at DSR-4801.")])
+def test_no_arrival_takes_the_id_not_held(client, store, kind, record_set, not_held, path, said):
+    ids = {client.post(f"/admin/simulate/{kind}", headers=H).json()["item_id"] for _ in range(40)}
+    assert len(ids) == 40 and not_held not in ids and max(store.data[record_set]) > not_held
+    assert get(client, path + not_held, 404)["detail"].endswith(said)
+
+
+def test_an_assigned_request_takes_no_triage(client, store):
+    body = {"rows": [{"check": "Kind", "mark": "listed"}],
+            "proposal": "for the legal operations manager, assign as proposed"}
+    assert post(client, "/request-triages/LRQ-9511/reviews", body, 409)["detail"] == (
+        "LRQ-9511 is assigned. A triage covers a request not yet assigned. Nothing was saved.")
+    assert not store.data["lg_requests"]["LRQ-9511"].get("triage_drafts")
+    assert get(client, "/request-triages/LRQ-9511")["id"] == "LRQ-9511"

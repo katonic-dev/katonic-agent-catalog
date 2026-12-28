@@ -8,7 +8,8 @@ from datetime import date
 
 from . import seed_legal_contracts as g1
 from . import seed_legal_matters as g2
-from .seed_legal_common import PARALEGAL, PRIVACY, w, wt
+from .seed_legal_common import PARALEGAL, PRIVACY, add_months, next_id, w, wt
+from .seed_registry import PINNED
 
 TG_RULES = [
     ("TG-1", "A request to legal is of one kind: NDA; contract review; dispute or claim; data protection; intellectual "
@@ -152,14 +153,32 @@ def subject_requests(today: date) -> dict:
     return {x["id"]: x for x in rows}
 
 
+# The months between two renewals of a kind (IP-2). A domain name has its expiry date instead.
+RENEWAL_MONTHS = {"trade mark": 120, "design": 60, "patent": 12}
+
+
+def renewal_dates(today: date, kind: str, filed: str, last_paid: str | None, registry: str) -> tuple:
+    """The filing date, the last renewal paid and the registry's renewal date, moved with the company date. Where the written
+    filing and registry dates are whole renewals apart, the registry's date moves by days and the filing date is counted back
+    from it in calendar months, so the date the system works out is the registry's on every company date."""
+    def month_no(written):
+        return date.fromisoformat(w(PINNED, written)).year * 12 + date.fromisoformat(w(PINNED, written)).month
+
+    months = month_no(registry) - month_no(filed)
+    if filed.split()[0] != registry.split()[0] or kind not in RENEWAL_MONTHS or months % RENEWAL_MONTHS[kind]:
+        return w(today, filed), w(today, last_paid) if last_paid else None, w(today, registry)
+    first = add_months(w(today, registry), -months)
+    paid = add_months(first, month_no(last_paid) - month_no(filed)) if last_paid else None
+    return first, paid, add_months(first, months)
+
+
 def ip_rights(today: date) -> dict:
     def ip(iid, kind, title, territory, number, filed, last_paid=None, registry=None, owner_entity="ENT-1",
            owner_person=None, register=None):
+        first, paid, renewal = renewal_dates(today, kind, filed, last_paid, registry) if filed else (None, None, None)
         return {"id": iid, "kind": kind, "title": title, "territory": territory, "number": number,
                 "owner_entity_id": owner_entity if owner_person is None else None, "owner_person_id": owner_person,
-                "filing_date": w(today, filed) if filed else None,
-                "last_renewal_paid": w(today, last_paid) if last_paid else None,
-                "registry_renewal_date": w(today, registry) if registry else None, "register": register}
+                "filing_date": first, "last_renewal_paid": paid, "registry_renewal_date": renewal, "register": register}
 
     rows = [
         ip("IPR-4901", "trade mark", "TARNWELL (word)", "Meridia", "MTM-118204", "28 Feb 2007", "28 Feb 2017",
@@ -294,16 +313,9 @@ def counts(d: dict) -> dict:
 
 
 # ------------------------------------------------------------------ arrivals
-def _next_id(store, record_set, prefix, start):
-    n = start
-    while f"{prefix}-{n}" in store.data.get(record_set, {}):
-        n += 1
-    return f"{prefix}-{n}"
-
-
 def arrive_request(store, n: int):
     today = store.settings.company_today
-    rid = _next_id(store, "lg_requests", "LRQ", 9570)
+    rid = next_id(store, "lg_requests", "LRQ", 9570)
     base = {"id": rid, "from_id": "EMP-3040", "received_at": wt(today, "30 Nov 2026", "12:00"), "entity_id": "ENT-2",
             "deadline_asked": None, "event_date": None, "state": "submitted"}
     if n % 2 == 0:
@@ -319,7 +331,7 @@ def arrive_request(store, n: int):
 
 def arrive_subject_request(store, n: int):
     today = store.settings.company_today
-    did = _next_id(store, "lg_subject_requests", "DSR", 4870)
+    did = next_id(store, "lg_subject_requests", "DSR", 4870)
     person = ["EMP-3038", "EMP-3048", "EMP-3055"][n % 3]
     store.data.setdefault("lg_subject_requests", {})[did] = {
         "id": did, "person_id": person, "type": "access", "received_by_mailbox": w(today, "30 Nov 2026"),
