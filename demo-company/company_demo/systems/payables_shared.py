@@ -1,16 +1,27 @@
-"""Small pieces the parts of the payables system share: words, a proposal or a mark as an agent writes it, a record as
-received without its drafts and with account numbers cut to their last four digits, a rule measured, a date read from an
-agent's words, and amounts written out."""
+"""Small pieces the parts of the payables system share: words, a proposal or a mark as an agent writes it, a text that a
+draft cannot go without, a record as received without its drafts and with account numbers cut to their last four digits, a
+rule measured, a date read from an agent's words, and amounts written out."""
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from datetime import date
+from typing import Annotated
 
 from fastapi import HTTPException
+from pydantic import AfterValidator
 
 from ..seed_common import long_date, long_time, usd
 
 MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+MONTH_NAMES = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
+               "december")
+FILLERS = "\u115f\u1160\u2800\u3164\uffa0"  # characters that count as letters or symbols and are drawn as nothing
+CLOCK = r"([01]?\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?"
+HALF_DAY = r"(0?[1-9]|1[0-2])(:[0-5]\d(:[0-5]\d)?)?\s*[ap]\.?m\b\.?"  # 8 am, 8:00 am, 8:00 p.m.
+TIME = re.compile(rf"((?<=\d)T(([01]\d|2[0-3])([0-5]\d){{0,2}}|{CLOCK})|(\s*,\s*|\s+)(at\s+)?({HALF_DAY}|{CLOCK}))"
+                  r"\s*(Z|UTC|GMT|[+-]([01]\d|2[0-3])(:?[0-5]\d)?)?$", re.ASCII | re.IGNORECASE)
 
 
 def flat(text) -> str:
@@ -45,6 +56,46 @@ def clean_proposal(value, choices):
         if flat(choice) == flat(text):
             return choice
     return text
+
+
+def shows_nothing(text) -> bool:
+    """True for a text a reader sees nothing of: empty, or only spaces, control and format characters, fillers, and marks
+    that stand on no letter."""
+    return all(unicodedata.category(ch)[0] in "CZM" or ch in FILLERS for ch in str(text or ""))
+
+
+def blank_or_hyphen(text) -> bool:
+    """True for a text that shows nothing, or nothing but hyphens and dashes: no letter, no notice and no name."""
+    return shows_nothing("".join(ch for ch in str(text or "") if unicodedata.category(ch) != "Pd"))
+
+
+def names_nobody(text) -> bool:
+    """True for a text that holds no letter a reader sees, so that it is the name of no person."""
+    return not any(ch.isalpha() and ch not in FILLERS for ch in str(text or ""))
+
+
+def without_time(text: str) -> str:
+    """A date without the time that follows it: 08:00, T08, 8:00 am, with a comma or at before it, with Z, UTC, GMT or an
+    offset after it. Text that is no time of the day stays."""
+    return TIME.sub("", text).strip()
+
+
+def month_number(word: str) -> int | None:
+    """1 to 12 for a month's name or its short form (October, Oct, Oct., Sept); None for any other word."""
+    word = word.lower().removesuffix(".")
+    return next((i for i, name in enumerate(MONTH_NAMES, start=1) if word in (name, name[:3], "sept" if i == 9 else name)),
+                None)
+
+
+def needed(value: str) -> str:
+    """A text a draft or a send cannot go without: a blank, or a hyphen alone, is refused."""
+    if blank_or_hyphen(value):
+        raise ValueError("a text is needed here, not a blank or a hyphen. Nothing was saved and nothing was sent.")
+    return value
+
+
+NeededText = Annotated[str, AfterValidator(needed)]
+Author = Annotated[str, AfterValidator(lambda value: "agent" if shows_nothing(value) else value)]
 
 
 def ending(number) -> str | None:
@@ -99,21 +150,21 @@ def found(items: list, what: str, kind: str, **extra) -> dict:
 
 def read_date(value, today: date) -> tuple[str, str]:
     """A date as an agent writes it: empty, today or a hyphen is the company date; 2026-12-01, 1 Dec 2026, 1 December 2026
-    and PR-2026-12-01 are read. Returns the date as YYYY-MM-DD and a sentence naming what was read. Anything else is refused
-    with 422 and a sentence."""
+    and PR-2026-12-01 are read, and a time of the day after the date is passed over. Returns the date as YYYY-MM-DD and a sentence naming
+    what was read. Anything else is refused with 422 and a sentence."""
     text = str(value or "").strip()
     if text.lower() in ("", "today", "-"):
         iso = today.isoformat()
         return iso, f"Read the company's date, {long_date(iso)}, from {text or 'an empty value'!r}."
     raw = text.upper()[3:] if text.upper().startswith("PR-") else text
+    raw = without_time(raw)
     try:
-        iso = date.fromisoformat(raw[:10]).isoformat()
+        iso = date.fromisoformat(raw).isoformat()
     except ValueError:
-        parts = raw.replace(",", " ").split()
         try:
-            day, month, year = int(parts[0]), MONTHS.index(parts[1][:3].lower()) + 1, int(parts[2])
-            iso = date(year, month, day).isoformat()
-        except (ValueError, IndexError):
+            day, month, year = raw.replace(",", " ").split()
+            iso = date(int(year), MONTHS.index(month[:3].lower()) + 1, int(day)).isoformat()
+        except (ValueError, OverflowError):
             raise HTTPException(422, f"{text!r} cannot be read as a date. Send 2026-12-01, 1 Dec 2026, today, a hyphen or "
                                      "nothing. Nothing was saved.")
     return iso, f"Read {long_date(iso)} from {text!r}."
@@ -127,5 +178,7 @@ def r2(x) -> float:
     return round(float(x) + 0.0, 2)
 
 
-__all__ = ["flat", "words", "join", "plural", "clean_proposal", "ending", "masked", "received_only", "measure",
-           "standings_sentence", "looked_for", "found", "read_date", "money", "r2", "long_date", "long_time", "usd"]
+__all__ = ["flat", "words", "join", "plural", "clean_proposal", "shows_nothing", "blank_or_hyphen", "names_nobody", "without_time",
+           "month_number", "NeededText", "Author", "ending",
+           "masked", "received_only", "measure", "standings_sentence", "looked_for", "found", "read_date",
+           "money", "r2", "long_date", "long_time", "usd"]

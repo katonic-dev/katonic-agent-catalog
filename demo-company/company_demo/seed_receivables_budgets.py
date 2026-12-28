@@ -1,8 +1,9 @@
 """Receivables, part 3: the budget lines BUD-<cost centre>-<period> with their account lines, actuals at the month's close,
 explanation parts, stop overrides and revision memos, and the budget rules BV-1 to BV-7.
 
-Cases (agent 3): CC-115, CC-117, CC-109, CC-123 and CC-105 for the month
-before the company's month. Plain: the budget line of every other cost centre, CC-101 to CC-130, for that month, each line
+Cases (agent 3): CC-115, CC-117, CC-109, CC-123 and CC-105 for the last month closed: the month
+before the company's month, or the one before that while its close is still open (the first five working days).
+Plain: the budget line of every other cost centre, CC-101 to CC-130, for that month, each line
 within the threshold and no explanation held. No other month's budget line is held. The budget holder recorded on a line is
 the manager the cost centre's commentary goes to.
 """
@@ -12,11 +13,14 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import at
+from .seed_ledger_close import period_whose_window_holds
 from .seed_ledger_intercompany import month_back
+from .seed_ledger_journals import month_name
 from .seed_registry import DEPARTMENTS
 
 # cost centre -> budget holder, lines: (account, budget, action, actual, parts, override), unbudgeted actuals, memos
-# a part: (kind, amount, what it says, the record it rests on, who recorded it)
+# a part: (kind, amount, what it says, the record it rests on, who recorded it); in what it says, {month} is the line's
+# month, {mon} its first three letters and {next} the month after it
 CASES = {
     "CC-115": ("EMP-3033", [
         ("6100", 84000.00, "warn", 86100.00, [], None),
@@ -28,7 +32,7 @@ CASES = {
         ("6300", 9500.00, "warn", 9120.00, [], None),
         ("6400", 30000.00, "warn", 33000.00, [], None),
         ("6450", 18000.00, "warn", 14940.00, [
-            ("accrual", -3060.00, "October loads not accrued before the lock",
+            ("accrual", -3060.00, "{month} loads not accrued before the lock",
              "Fenwick Freight statement of loads FF-SL-1031", "EMP-3013")], None),
     ], [], []),
     "CC-117": ("EMP-3036", [
@@ -40,14 +44,14 @@ CASES = {
             ("volume", 2600.00, "2,000 litres over the 20,000 budgeted at USD 1.30", "Cleeve Fuel Cards statement CFC-1026",
              "EMP-3036")], None),
         ("6400", 8000.00, "warn", 11350.00, [
-            ("timing", 2400.00, "six tyres brought forward from November", "Barrowfield Tyres invoice BT-8812", "EMP-3036"),
+            ("timing", 2400.00, "six tyres brought forward from {next}", "Barrowfield Tyres invoice BT-8812", "EMP-3036"),
             ("price", 950.00, "labour rate rise", "Tolland Machine Services rate notice TMS-2026-10", "EMP-3036")], None),
         ("6500", 22500.00, "ignore", 25100.00, [], None),
     ], [], []),
     "CC-109": ("EMP-3024", [
         ("5000", 210000.00, "warn", 228900.00, [], None),
         ("6300", 22000.00, "warn", 24860.00, [
-            ("price", 1540.00, "tariff rise from 1 Oct", "Northgate Power and Water notice NPW-T26", "EMP-3024")], None),
+            ("price", 1540.00, "tariff rise from 1 {mon}", "Northgate Power and Water notice NPW-T26", "EMP-3024")], None),
         ("6400", 15000.00, "stop", 21600.00, [
             ("volume", 6600.00, "emergency repair of the press 3 hydraulic unit", "Tolland Machine Services invoice TMS-44102",
              "EMP-3024")], {"recorded_by": "EMP-3024", "days_ago": 41, "time": "09:15", "reference": "OVR-109-6400"}),
@@ -71,7 +75,10 @@ CASES = {
 
 
 def build_budgets(today: date) -> dict:
-    period = month_back(today, 1)
+    back = 2 if period_whose_window_holds(today) == month_back(today, 1) else 1
+    period = month_back(today, back)
+    month = month_name(period)
+    said = {"month": month, "mon": month[:3], "next": month_name(month_back(today, back - 1))}
     heads = {}
     for dep, _, _, cc1, cc2, head in DEPARTMENTS:
         heads[cc1[0]] = head
@@ -93,7 +100,7 @@ def build_budgets(today: date) -> dict:
         for acct, budget, action, actual, parts, override in lines:
             rec_lines.append({
                 "account": acct, "budget": budget, "action": action, "actual": actual,
-                "parts": [{"kind": k, "amount": a, "what_it_says": w, "record": r, "recorded_by": by}
+                "parts": [{"kind": k, "amount": a, "what_it_says": w.format(**said), "record": r, "recorded_by": by}
                           for k, a, w, r, by in parts],
                 "stop_override": ({"reference": override["reference"], "recorded_by": override["recorded_by"],
                                    "recorded_at": at(today, override["days_ago"], override["time"])} if override else None)})

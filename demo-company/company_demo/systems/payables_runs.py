@@ -20,8 +20,8 @@ from pydantic import Field, field_validator
 from ..common import Ctx, ForgivingModel, reg
 from ..seed_common import days_between
 from ..seed_registry import named, vendor_of
-from .payables_shared import (clean_proposal, join, long_date, long_time, measure, money, plural, r2, read_date, received_only,
-                              standings_sentence)
+from .payables_shared import (Author, NeededText, clean_proposal, join, long_date, long_time, measure, money, plural, r2,
+                              read_date, received_only, standings_sentence)
 
 DRAFTS = {"review_drafts": "payment_run_reviews"}
 MARK = Literal["clear", "discount taken", "discount missed", "over the limit", "control point", "short", "disagree",
@@ -40,9 +40,9 @@ DUPLICATE_DAYS = 90
 
 
 class RunRow(ForgivingModel):
-    payment_or_check: str = Field(..., min_length=1, description="The payment, named by the vendor, a control point, or the run "
+    payment_or_check: NeededText = Field(..., min_length=1, description="The payment, named by the vendor, a control point, or the run "
                                                                  "total. Never a hyphen.")
-    what_the_run_shows: str = Field(..., min_length=1, description=(
+    what_the_run_shows: NeededText = Field(..., min_length=1, description=(
         "What the run shows, in one line, with the dates and amounts as the system gave them. Where nothing was found, say so "
         "in plain words."))
     rule: str = Field("-", description="The run rule, RN-1 to RN-7. A hyphen when there is none.")
@@ -63,7 +63,7 @@ class RunReview(ForgivingModel):
         "records disagree; for the finance controller, a control point first; for the finance controller, findings to clear "
         "first; for the finance controller, ready to release. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the finance controller. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -340,7 +340,7 @@ def register(app, ctx: Ctx) -> None:
          "the records disagree; for the finance controller, the rules do not cover it) and an optional summary. This is a "
          "draft: stored with who wrote it, a time and a version number, with earlier versions kept. It releases nothing, "
          "removes no payment and moves no money. Refused with 422, and nothing saved, when a mark or the proposal is not one of "
-         "the words above or no row is sent. A date with no run answers 404 and nothing is saved.")
+         "the words above, no row is sent or a text a row needs is blank or a hyphen. A date with no run answers 404 and nothing is saved.")
     def save_payment_run_review(body: RunReview, run_date: str = date_p):
         run, _, _ = run_for(run_date)
         v = st.add_draft(run, "review_drafts", {"run_id": run["id"], "rows": [r.model_dump() for r in body.rows],

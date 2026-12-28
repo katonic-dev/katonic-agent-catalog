@@ -18,8 +18,8 @@ from pydantic import Field, field_validator
 from ..common import Ctx, ForgivingModel, not_found, reg
 from ..seed_common import add_working_days, days_between, working_days_after
 from ..seed_registry import named, vendor_of
-from .payables_shared import (clean_proposal, ending, found, join, long_date, long_time, looked_for, masked, measure, money,
-                              plural, read_date, received_only, standings_sentence)
+from .payables_shared import (Author, NeededText, clean_proposal, ending, found, join, long_date, long_time, looked_for,
+                              masked, measure, money, plural, read_date, received_only, standings_sentence)
 
 DRAFTS = {"check_drafts": "bank_change_checks"}
 MARK = Literal["control point", "signal", "not seen", "met", "not met", "does not apply", "disagree", "rules silent"]
@@ -39,10 +39,10 @@ WEIGH = "The signals are records to weigh. They say nothing about who sent the r
 
 
 class CheckRow(ForgivingModel):
-    signal: str = Field(..., min_length=1, description="The change asked, or the signal the row is about (how the request came, "
+    signal: NeededText = Field(..., min_length=1, description="The change asked, or the signal the row is about (how the request came, "
                                                        "the callback, the bank country, a payment due, an earlier change, the "
                                                        "email domain, the holder, two records). Never a hyphen.")
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., min_length=1, description=(
         "What the records show, in one line, with dates, working days and amounts as the system gave them and only the last "
         "four digits of any account. Where nothing was found, say so in plain words."))
     rule: str = Field("-", description="The vendor rule, VB-1 to VB-9. A hyphen when there is none.")
@@ -64,7 +64,7 @@ class BankChangeCheck(ForgivingModel):
         "team lead, signals to weigh; for the vendor master team lead, no signal found. Send the words without the word "
         "Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the vendor master team lead. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: Author = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -186,8 +186,12 @@ def register(app, ctx: Ctx) -> None:
         def inv_text(o):
             run = f", in the run {o['payment_run']}" if o["payment_run"] else ", in no proposed run"
             wd = o["working_days_from_today"]
-            days = ((f"the {ordinal(wd)} working day after today" if wd > DUE_WITHIN_WORKING_DAYS else plural(wd, 'working day'))
-                    if wd >= 0 else f"past due by {plural(-wd, 'working day')}")
+            if wd > DUE_WITHIN_WORKING_DAYS:
+                days = f"the {ordinal(wd)} working day after today"
+            elif o["due_date"] > last_day:  # due on a day that is no working day, before the 6th one
+                days = "after the 5th working day after today"
+            else:
+                days = plural(wd, "working day") if wd >= 0 else f"past due by {plural(-wd, 'working day')}"
             return f"{o['id']}, {money(o['gross'])}, due {o['due_date_written_out']}, {days}{run}"
 
         if due:
@@ -376,7 +380,8 @@ def register(app, ctx: Ctx) -> None:
          "callback to the number on file; for the vendor master team lead, the records disagree; for the vendor master team "
          "lead, the rules do not cover it) and an optional summary. This is a draft: stored with who wrote it, a time and a "
          "version number, with earlier versions kept. It changes no bank detail, holds no payment and calls no one. Refused "
-         "with 422, and nothing saved, when a mark or the proposal is not one of the words above or no row is sent. An id the "
+         "with 422, and nothing saved, when a mark or the proposal is not one of the words above, no row is sent or "
+         "a text a row needs is blank or a hyphen. An id the "
          "system does not hold answers 404 and nothing is saved.")
     def save_bank_change_check(body: BankChangeCheck, request_id: str = bcr_p):
         x = request_or_404(request_id)
