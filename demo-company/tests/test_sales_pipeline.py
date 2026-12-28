@@ -1,6 +1,7 @@
 """Sales, group 3: the pipeline desk and the sales policy (sales/spec/03-pipeline-forecast-and-renewals.md). Every right
 answer of SCENARIOS.md, the saves kept under their own ids, the set replies, the policy's reads and the documents in
 ../sales/library/policy kept in step with the data, the sections that restate a rule copying it word for word."""
+import copy
 import sys
 from datetime import date
 from pathlib import Path
@@ -134,6 +135,27 @@ def test_another_company_date_gives_the_same_answers_a_year_on():
         a = later.get(P + path, headers=H).json()["added_by_the_company"]
         assert [(m["item"], m["standing"]) for m in a["rule_measures"]] == rows, path
         assert a["proposal_the_rules_give"] == proposal, path
+
+
+def test_a_stalled_list_is_named_by_its_owner_and_the_companys_date_only(client):
+    for ident in ("EMP-3040", " emp-3040 ", "STL-EMP-3040", "STL-EMP-3040-2026-11-30"):
+        assert get(client, f"/owners/{ident}/stalled-deals")["id"] == "STL-EMP-3040-2026-11-30", ident
+    for path in ("/owners/STL-EMP-3040-2020-01-01/stalled-deals", "/owners/EMP-3040-2026-12-01/stalled-deal-lists"):
+        assert "is prepared for the company's date, 2026-11-30;" in get(client, path, 409)["detail"]
+    row = {"opportunity": "x", "what_the_records_show": "y", "mark": "active"}
+    r = client.post(P + "/owners/STL-EMP-3040-2020-01-01/stalled-deal-lists", headers=H,
+                    json={"rows": [row], "proposal": "for the sales director, nothing stalled"})
+    assert r.status_code == 409 and r.json()["detail"].endswith("Nothing was read or saved.")
+    assert "No employee with id EMP-3040 ANYTHING." in get(client, "/owners/EMP-3040 anything/stalled-deals", 404)["detail"]
+
+
+def test_a_read_makes_no_record_in_the_store(client, store):
+    before = copy.deepcopy({k: v for k, v in store.data.items() if k.startswith("sl_")})
+    for path in ("/owners/EMP-3040/stalled-deals", "/owners/EMP-3040/stalled-deal-lists",
+                 "/forecasts/FCS-EMP-3040-2026-Q4/preparation", "/forecasts/FCS-EMP-3040-2026-Q4/preparations",
+                 "/win-loss/WLR-2026-10/review", "/win-loss/WLR-2026-10/reviews"):
+        get(client, path)
+    assert {k: v for k, v in store.data.items() if k.startswith("sl_")} == before
 
 
 # ---------------------------------------------------------------- the sales policy

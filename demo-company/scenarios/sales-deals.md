@@ -31,7 +31,7 @@ The price book in force on 30 Nov 2026: PRD-1701 press-fit elbow 22 mm, box of 5
 
 ### Deal Approval Pack (deal desk, agent 7)
 
-`get_deal_approval`; saves `save_deal_approval_pack` (with the pack's text when a pack is drafted). The change `record_deal_approval` (`approved_by`, `draft_version`) records the approval of the latest saved pack: on OPP-1511 with `approved_by` Saskia Brandreth it records DAP-1811, QUO-1811 approved on 30 Nov 2026; a second call answers 409 "QUO-1811 was approved on 30 Nov 2026. Nothing was recorded."; any other name 409 "The sales director approves OPP-1511. Nothing was recorded."; no pack saved 409 "No deal approval pack is saved for OPP-1512. Nothing was recorded."; a latest draft with no pack 409.
+`get_deal_approval`; saves `save_deal_approval_pack` (with the pack's text when a pack is drafted). The change `record_deal_approval` (`approved_by`, `draft_version`) records the approval of the latest saved pack: on OPP-1511 with `approved_by` Saskia Brandreth it records DAP-1811, QUO-1811 approved on 30 Nov 2026; a second call answers 409 "QUO-1811 was approved on 30 Nov 2026. Nothing was recorded."; any other name 409 "The sales director approves OPP-1511. Nothing was recorded."; no pack saved 409 "No deal approval pack is saved for OPP-1512. Nothing was recorded."; a latest draft with no pack, or a blank one, 409. The Quote row then says that QUO-1811 was approved by Saskia Brandreth (EMP-3039) on 30 Nov 2026 (DAP-1811), and another pack on OPP-1511 is refused with 409 "QUO-1811 was approved on 30 Nov 2026. Nothing was saved."
 
 | Case | What it is for | Right answer as the service gives it |
 |---|---|---|

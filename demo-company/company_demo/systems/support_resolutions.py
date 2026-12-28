@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from ..common import Ctx, reg
 from ..store import now_iso
 from .procurement_shared import months_before
-from .support_shared import (KEY_ACCOUNT, LEVELS, FIRST_RESPONSE_HOURS, amt, article_current, c,
+from .support_shared import (blank_or_hyphen, KEY_ACCOUNT, LEVELS, FIRST_RESPONSE_HOURS, amt, article_current, c,
                              case_operations, contact_name, customer_name, days_between, employee_name, has_passed,
                              is_open, join, long_date, long_time, measure, money_c, one, period_operations, plural,
                              plus_days, plus_hours, profile_of, proposal_of, service_level, upper, words)
@@ -367,8 +367,8 @@ def complaint_check(d: dict, cmp: dict, today: str) -> dict:
 
 class SendBody(BaseModel):
     sent_by: str = Field(..., description="The employee id of the person who approved the response: the complaints handler "
-                                          "named on the complaint, or the customer service lead where the latest draft "
-                                          "proposes the lead.")
+                                          "named on the complaint, or the customer service lead where the remedy asked is "
+                                          "above the handler's limit.")
     version: int | None = Field(None, description="The draft version to send. Empty: the latest.")
 
 
@@ -383,6 +383,20 @@ OFFICER_CENTS, LEAD_CENTS = 100000, 500000
 
 def months_after(iso: str, months: int) -> str:
     return months_before(iso, -months)
+
+
+def open_requests_note(d: dict, r: dict, o: dict, x: dict, q: int) -> str:
+    """The earlier requests still open on the same order line, named when they and this one together ask more than was
+    delivered and not refunded. RF-4 takes off only what is refunded or credited, so the mark stays the request's own."""
+    left = (delivered_qty(o, x["line"]) or 0) - sum(z["quantity"] for z in o.get("refunded", []) if z.get("line") == x["line"])
+    earlier = [(e["id"], y["quantity"]) for e in d.get("su_refund_requests", {}).values() for y in e["lines"]
+               if e["order_id"] == o["id"] and y["line"] == x["line"] and e["state"] in ("submitted", "pending")
+               and (e["requested_at"], e["id"]) < (r["requested_at"], r["id"])]
+    total = q + sum(n for _, n in earlier)
+    if total <= left:
+        return ""
+    return (f", but {total} asked with {plural(len(earlier), 'earlier open request')} on the line "
+            f"({join(i for i, _ in earlier)}), more than the {left} delivered and not refunded")
 
 
 def refund_check(d: dict, r: dict, today: str) -> dict:
@@ -454,8 +468,8 @@ def refund_check(d: dict, r: dict, today: str) -> dict:
         if q > got - done:
             over.append(f"line {x['line']}: {q} asked, {got - done} delivered and not refunded")
     rows.append(measure("Quantity", "RF-4", "not met" if over else "met", "; ".join(over) + "." if over else
-                        "; ".join(f"line {x['line']}: {q} asked, {delivered_qty(o, x['line'])} delivered" for x, q in req_lines) + ".",
-                        "su_orders"))
+                        "; ".join(f"line {x['line']}: {q} asked, {delivered_qty(o, x['line'])} delivered" +
+                                  open_requests_note(d, r, o, x, q) for x, q in req_lines) + ".", "su_orders"))
     gross = sum(c(q * x["unit_price"]) for x, q in req_lines)
     charge = c(gross * 15 / 10000) if reason == "change of mind" else 0
     due_c = gross - charge
@@ -547,13 +561,18 @@ def register(app, ctx: Ctx) -> None:
     def find_complaint(dd, ident, today):
         return one(dd, "su_complaints", "complaint", ident)
 
+    def not_yet_sent(dd, cmp):
+        if cmp.get("response_sent"):
+            raise HTTPException(409, f"The final response to {cmp['id']} was sent on "
+                                     f"{long_date(cmp['response_sent']['sent_on'])}. Nothing was saved.")
+
     case_operations(
         app, ctx, base="/complaints", param="complaint_id", example="CMP-4701", what="complaint", find=find_complaint,
         check=complaint_check, drafts=("drafts_complaint_response", "complaint responses"), name="ComplaintResponse",
         name_field="check", name_help="The check, as the system names it (Acknowledgement, Final response due, Timeline, "
         "Point 1, Remedy, Handler, About, Referral).", marks=CMP_MARKS, proposals=CMP_PROPOSALS,
         ops=("get_complaint_response", "list_complaint_responses", "save_complaint_response"),
-        read_path="response", drafts_path="responses",
+        read_path="response", drafts_path="responses", save_check=not_yet_sent,
         extra_fields={"response": (str, Field("", description="The final response to the customer, with the referral wording."))},
         read_help=("Read a complaint with every complaint rule worked out (CM-1 to CM-9): the acknowledgement and its days "
                    "(by the ticket's history and by the acknowledgement message), the final response due 21 days after "
@@ -562,7 +581,8 @@ def register(app, ctx: Ctx) -> None:
                    "USD 250.00, whether the handler is the person complained about, a subcontractor's staff, and the referral "
                    "wording of KB-31. Under added_by_the_company: rule_measures, then proposal_the_rules_give."),
         save_help=("Save the complaint response as a draft for the complaints handler: the rows, the proposal, a summary and "
-                   "the final response. Nothing is sent: send_complaint_response records it after approval."),
+                   "the final response. Nothing is sent: send_complaint_response records it after approval. Refused with 409, "
+                   "and nothing saved, once the final response was sent."),
         decider="The complaints handler approves the final response, or the customer service lead where the remedy is above "
                 "the handler's limit.")
 
@@ -574,9 +594,10 @@ def register(app, ctx: Ctx) -> None:
          "response as sent, with its text, the draft version, who approved it and the company date, and the complaint's state "
          "as response sent. The simulated company sends nothing real. Refused with 409, and nothing recorded, when no draft "
          "is saved (\"No complaint response is saved for CMP-4701. Nothing was sent.\"), when the draft holds no response, "
-         "when its proposal is not one of the three ready to approve, when the response was already sent, and when sent_by "
-         "is not the person the draft's proposal names (the handler named on the complaint, or the customer service lead "
-         "EMP-3043 where the remedy is above the handler's limit). 404 for a complaint not held.")
+         "when the proposal of the draft, or the one the rules give on the complaint's records, is not one of the three "
+         "ready to approve, when the response was already sent, and when sent_by is not the person the rules name (the "
+         "handler named on the complaint, or the customer service lead EMP-3043 where the remedy is above the handler's "
+         "limit). 404 for a complaint not held.")
     def send_complaint_response(body: SendBody, complaint_id: str = Path(..., description="The complaint's id, for example CMP-4701.")):
         cmp = one(st.data, "su_complaints", "complaint", complaint_id)
         cid = cmp["id"]
@@ -586,19 +607,23 @@ def register(app, ctx: Ctx) -> None:
                                      "Nothing was sent.")
         if not drafts:
             raise HTTPException(409, f"No complaint response is saved for {cid}. Nothing was sent.")
-        draft = next((x for x in drafts if x["version"] == body.version), None) if body.version else drafts[-1]
+        draft = next((x for x in drafts if x["version"] == body.version), None) if body.version is not None else drafts[-1]
         if draft is None:
             raise HTTPException(409, f"{cid} holds no draft version {body.version}. Nothing was sent.")
-        if not (draft.get("response") or "").strip():
+        if blank_or_hyphen(draft.get("response")):
             raise HTTPException(409, f"Draft version {draft['version']} of {cid} holds no response. Nothing was sent.")
         if draft["proposal"] not in CMP_PROPOSALS[:3]:
             raise HTTPException(409, f"Draft version {draft['version']} of {cid} proposes \"{draft['proposal']}\"; it is "
                                      "settled before a response is approved. Nothing was sent.")
-        approver = LEAD if draft["proposal"] == CMP_PROPOSALS[2] else cmp["handler_id"]
+        today = st.settings.company_today.isoformat()
+        by_the_rules = complaint_check(st.data, cmp, today)["proposal"]
+        if by_the_rules not in CMP_PROPOSALS[:3]:
+            raise HTTPException(409, f"The records of {cid} give \"{by_the_rules}\"; it is settled before a response is "
+                                     "approved. Nothing was sent.")
+        approver = LEAD if by_the_rules == CMP_PROPOSALS[2] else cmp["handler_id"]
         if upper(body.sent_by) != approver:
             who = "The customer service lead" if approver == LEAD else "The complaints handler named on the complaint"
             raise HTTPException(409, f"{who}, {approver}, approves the response to {cid}. Nothing was sent.")
-        today = st.settings.company_today.isoformat()
         cmp["response_sent"] = {"sent_on": today, "sent_by": approver, "draft_version": draft["version"],
                                 "response": draft["response"], "recorded_at": now_iso()}
         cmp["state"] = "response sent"
