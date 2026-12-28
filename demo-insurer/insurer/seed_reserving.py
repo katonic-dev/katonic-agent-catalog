@@ -34,10 +34,13 @@ def build_reserving(today: date) -> dict:
         tid = f"TRI-660{n}"
         # An accident year here is the 12 months that end on the valuation day of the year named, not a calendar year: so
         # the latest year is a complete year at 12 months on the day the triangle is valued, and every age is a whole one.
-        year_from = date(today.year - 1, today.month, today.day) if (today.month, today.day) != (2, 29) else date(today.year - 1, 3, 1)
+        # Valued on 29 February, a day most years do not have, the years end on the last day of February and begin on 1 March.
+        leap_day = (today.month, today.day) == (2, 29)
+        day_before = date(today.year - 1, 2, 28) if leap_day else date(today.year - 1, today.month, today.day)
+        ends_on = "the last day of February" if leap_day else f"{today.day} {today:%B}"
         triangles[tid] = {"triangle_id": tid, "line": line, "measure": measure, "basis": "cumulative, by accident year",
-                          "accident_year_is": (f"The 12 months that end on {today.day} {today:%B} of the year named. Accident year "
-                                               f"{today.year} runs from {year_from + timedelta(days=1):%d %B %Y} to {today:%d %B %Y}"
+                          "accident_year_is": (f"The 12 months that end on {ends_on} of the year named. Accident year "
+                                               f"{today.year} runs from {day_before + timedelta(days=1):%d %B %Y} to {today:%d %B %Y}"
                                                ", so it is a complete year at 12 months on the valuation day."),
                           "valued_on": today.isoformat(), "ages_in_months": AGES, "rows": rows, "currency": C.currency}
     y = [str(v) for v in years]
