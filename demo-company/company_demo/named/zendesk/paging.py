@@ -167,8 +167,10 @@ def _cursor_fields(call: RouteCall, start: int, end: int, count: int, last: bool
     after, before = None if empty else after, None if empty else before
     if call.record["paging"].get("answer_fields"):  # ListTicketAudits: four fields at the top, no meta and no links
         return {"after_url": follows, "after_cursor": after, "before_url": stands_before, "before_cursor": before}
-    links = {"next": follows, "prev": stands_before}
+    # has_more speaks of the way the caller goes: a page asked with page[before] says whether records stand before it
+    more = start > 0 if BEFORE in call.query else end < count
+    links = {"next": None if empty else follows, "prev": None if empty else stands_before}
     if last:
         final = max(0, (count - 1) // size * size)
         links["last"] = _address(call, **same, **{AFTER: cursor_for(call, final)}) if count else None
-    return {"meta": {"has_more": end < count, "after_cursor": after, "before_cursor": before}, "links": links}
+    return {"meta": {"has_more": more, "after_cursor": after, "before_cursor": before}, "links": links}

@@ -1,9 +1,10 @@
 """The routes of the Zendesk door that are built, by the id the spec records. Each is short: the records come from the
-file of their subject, the order and the page from paging.py, every refusal from shared.py. pending.py holds the rest."""
+file of their subject, the order and the page from paging.py, every refusal from shared.py. The routes of the help centre,
+of the chats and of the voice channel stand in helpcentre.py and channels.py. pending.py holds what is not built."""
 
 from __future__ import annotations
 
-from . import desk, ids, pending, people, trail
+from . import channels, desk, helpcentre, ids, pending, people, trail
 from .fields import FIELDS, field_of, ticket_field
 from .paging import page_of, sorted_as_asked, text_key, whole_list
 from .shared import acting, administrator, not_found, when
@@ -246,4 +247,17 @@ ROUTES = {
     "ListViews": list_views, "ShowView": show_view, "ListTicketsFromView": list_tickets_from_view,
     "ListMacros": list_macros, "ListSLAPolicies": list_sla_policies, "ShowSLAPolicy": show_sla_policy,
     "ListQueues": list_queues, "ListRequests": list_requests, "ShowRequest": show_request,
-    "ListSatisfactionRatings": list_satisfaction_ratings}
+    "ListSatisfactionRatings": list_satisfaction_ratings,
+    # one function for both spellings of an address, with the language and without
+    **dict.fromkeys(("ListArticles", "ListArticlesByLocale"), helpcentre.list_articles),
+    **dict.fromkeys(("ShowArticle", "ShowArticleByLocale"), helpcentre.show_article),
+    **dict.fromkeys(("ListArticlesInSection", "ListArticlesInSectionByLocale"), helpcentre.list_articles_in_section),
+    **dict.fromkeys(("ListSections", "ListSectionsByLocale"), helpcentre.list_sections),
+    **dict.fromkeys(("ShowSection", "ShowSectionByLocale"), helpcentre.show_section),
+    **dict.fromkeys(("ListCategories", "ListCategoriesByLocale"), helpcentre.list_categories),
+    **dict.fromkeys(("ShowCategory", "ShowCategoryByLocale"), helpcentre.show_category),
+    "ListTranslations": helpcentre.list_translations, "ShowTranslation": helpcentre.show_translation,
+    "ListHelpCenterLocales": helpcentre.list_locales, "ListPermissionGroups": helpcentre.list_permission_groups,
+    "ListUserSegments": helpcentre.list_user_segments,
+    "ListChats": channels.list_chats, "ShowChat": channels.show_chat, "ShowAccountOverview": channels.account_overview,
+    "ShowCurrentQueueActivity": channels.current_queue_activity}

@@ -13,6 +13,7 @@ from ..door import Call, load_spec
 from ..routes import Fault, RouteCall, RouteError, call_of_tool, fault_of
 from ..support_records import (DEPARTMENT, TICKETS, as_html, as_text, card_endings, has_inbox_seat,  # noqa: F401
                                latest_moment, masked, spaced, stamp, team_named, teammates, unix)
+from ..support_records import moment as from_unix  # noqa: F401  (moment is the name of an argument here)
 
 log = logging.getLogger("demo-company.named.zendesk")
 

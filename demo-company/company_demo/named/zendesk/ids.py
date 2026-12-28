@@ -192,6 +192,11 @@ def section_key(store, given) -> str | None:
     return OWN_SECTION if number == _OWN_SECTION_NUMBER else _held(store.data["su_topics"], "TP", number)
 
 
+def topic_number(key: str) -> int:
+    """The number in the key of a help topic."""
+    return _number(key, "TP")
+
+
 def article_id(key: str) -> int:
     return ARTICLES * BLOCK + _number(key, "KB")
 

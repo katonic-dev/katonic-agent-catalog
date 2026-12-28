@@ -1,4 +1,4 @@
-"""The paging of the Zendesk door on the lists of tickets, their trail, people and views: both styles walked forth and back, and what is refused."""
+"""The paging of the Zendesk door on the lists of tickets, their trail, people, views and the help centre: both styles walked forth and back, and what is refused."""
 
 import base64
 from urllib.parse import parse_qsl, urlsplit
@@ -15,7 +15,12 @@ from named_zendesk_second import AGENT, HOST, REST, get, last, tool
 LISTS = {"/tickets": ("tickets", 44), "/tickets/4153/comments": ("comments", 4), "/users": ("users", 50),
          "/organizations": ("organizations", 25), "/groups": ("groups", 5), "/ticket_fields": ("ticket_fields", 18),
          "/tickets/4157/audits": ("audits", 5), "/ticket_metrics": ("ticket_metrics", 44), "/views": ("views", 8),
-         "/views/6000011/tickets": ("tickets", 13)}
+         "/views/6000011/tickets": ("tickets", 13), "/help_center/articles": ("articles", 40),
+         "/help_center/en-gb/articles": ("articles", 40), "/help_center/sections/9900000/articles": ("articles", 23),
+         "/help_center/en-gb/sections/9900000/articles": ("articles", 23), "/help_center/sections": ("sections", 21),
+         "/help_center/en-gb/sections": ("sections", 21), "/help_center/categories": ("categories", 1),
+         "/help_center/en-gb/categories": ("categories", 1),
+         "/help_center/articles/12000005/translations": ("translations", 1)}
 NUMBERED = [path for path in LISTS if path != "/ticket_fields"]
 
 
@@ -46,7 +51,7 @@ def bad_page(sentence):
 
 def everyone(client, path):
     """The ids of the whole list, in its order."""
-    held = body(get(client, path))
+    held = body(get(client, path, **({"per_page": 100} if path in NUMBERED else {})))
     ids = [one["id"] for one in held[LISTS[path][0]]]
     assert held["count"] == len(ids) == len(set(ids)) == LISTS[path][1] and held["next_page"] is None
     return ids
@@ -113,8 +118,10 @@ def test_pages_by_cursor_forth_and_back(client, path, size):
     name, whole, pages = LISTS[path][0], everyone(client, path), []
     held = body(get(client, f"{path}?page[size]={size}"))
     assert held["links"]["prev"] is None
+    links = {"next", "prev", "last"} if path.startswith("/help_center/") else {"next", "prev"}
+    final = follow(client, held["links"]["last"])[name] if "last" in links else None
     while True:
-        assert "count" not in held and set(held["links"]) == {"next", "prev"}
+        assert "count" not in held and set(held["links"]) == links
         assert set(held["meta"]) == {"has_more", "after_cursor", "before_cursor"}
         pages.append([one["id"] for one in held[name]])
         assert held["meta"]["has_more"] is (held["links"]["next"] is not None)
@@ -124,21 +131,45 @@ def test_pages_by_cursor_forth_and_back(client, path, size):
         held = follow(client, held["links"]["next"])
         assert by_hand == held
     assert [ident for page in pages for ident in page] == whole and all(len(page) == size for page in pages[:-1])
+    assert final is None or [one["id"] for one in final] == pages[-1]
     for page in pages[-2::-1]:
         by_hand = body(get(client, f"{path}?page[size]={size}&page[before]={held['meta']['before_cursor']}"))
         held = follow(client, held["links"]["prev"])
         assert by_hand == held and [one["id"] for one in held[name]] == page
+        assert held["links"]["next"] is not None  # has_more speaks of the way the caller goes, the links of both
+        assert held["meta"]["has_more"] is (held["links"]["prev"] is not None)
     assert held["links"]["prev"] is None
 
 
-def test_an_empty_page_has_no_cursor(client):
+@pytest.mark.parametrize("size", [1, 7])
+@pytest.mark.parametrize("path", ["/tickets", "/help_center/articles"])
+def test_backwards_by_the_loop_of_the_product(client, path, size):
+    """From the last page follow links.prev, and go on as long as has_more is true."""
+    name, whole = LISTS[path][0], everyone(client, path)
+    held = body(get(client, f"{path}?page[size]={size}"))
+    while held["meta"]["has_more"]:
+        held = follow(client, held["links"]["next"])
+    pages, going = [[one["id"] for one in held[name]]], True
+    while going:
+        held = follow(client, held["links"]["prev"])
+        pages.insert(0, [one["id"] for one in held[name]])
+        going = held["meta"]["has_more"]
+    assert [ident for page in pages for ident in page] == whole and pages[0] == whole[:size]
+    assert held["links"]["prev"] is None
+
+
+def test_an_empty_page_has_no_cursor_and_no_link(client):
     held = body(get(client, "/tickets?page[size]=5&external_id=none"))
     assert held == {"tickets": [], "meta": {"has_more": False, "after_cursor": None, "before_cursor": None},
                     "links": {"next": None, "prev": None}}
     first = body(get(client, "/groups?page[size]=5"))
     behind = body(get(client, f"/groups?page[size]=5&page[after]={first['meta']['after_cursor']}"))
-    assert behind["groups"] == [] and behind["meta"] == held["meta"] and behind["links"]["next"] is None
-    assert follow(client, behind["links"]["prev"])["groups"] == first["groups"]
+    assert behind == {"groups": [], "meta": held["meta"], "links": held["links"]}
+    before = body(get(client, f"/groups?page[size]=5&page[before]={first['meta']['before_cursor']}"))
+    assert before == behind
+    first = body(get(client, "/help_center/sections?page[size]=21"))  # the last page is still the last page
+    behind = body(get(client, f"/help_center/sections?page[size]=21&page[after]={first['meta']['after_cursor']}"))
+    assert behind == {"sections": [], "meta": held["meta"], "links": {**held["links"], "last": first["links"]["last"]}}
 
 
 def test_a_list_that_shrank_ends_and_does_not_fail(client, store):
@@ -147,6 +178,7 @@ def test_a_list_that_shrank_ends_and_does_not_fail(client, store):
         del store.data["su_tickets"][key]
     held = body(get(client, f"/tickets?page[size]=40&page[after]={cursor}"))
     assert held["tickets"] == [] and held["meta"]["has_more"] is False
+    assert held["links"] == {"next": None, "prev": None}
 
 
 @pytest.mark.parametrize("path", list(LISTS))
