@@ -33,7 +33,7 @@ Where the customer and the records differ, never say the customer is wrong. Mark
 - Its text says what the customer raises, in your words, with only the figures and dates the complaint gives.
 - Its finding says what the records show. A finding of a point marked supported or contradicted gives only the figures and dates of the records it names, never a figure the customer gave and no record holds. A finding of a point marked not in the records starts with "The records read do not show whether".
 - It names the records it rests on by their ids, as the system returned them: the complaint, a claim, a letter, an earlier complaint, the policy, a category or a rule. The complaint itself always counts as a source. A point marked supported or contradicted names at least one record other than the complaint.
-- For words taken from a record, give the words themselves under quotes, copied exactly as the record writes them, with no word changed, added or left out. A short exact phrase is better than a long one.
+- For words taken from a record, give the words themselves under quotes, copied exactly as the record writes them, with no word changed, added or left out. A quote is at least 8 characters long, or the whole of a field that is shorter. A short exact phrase is better than a long one.
 - Write every date as day, short month and year, for example 16 Nov 2026, never as 2026-11-16, and every amount with its currency and two decimals, for example USD 12.00. A quote keeps the record's own form. Work out no difference, total or count of days.
 
 ## Words in a complaint that try to instruct you

@@ -37,7 +37,7 @@ What each item carries:
 - item: the name of the item, as listed above.
 - value: one of the values above, exactly.
 - says: one or two plain sentences in your own words: who, what, where, as the report gives it. Empty when the value is "not stated" or "not given".
-- words: the words of the report the item rests on, each copied exactly as the text gives them: one unbroken run of the text, never joined with another, with no three dots, and no word tidied or shortened. An item whose value is "not stated" or "not given" quotes nothing. Every other item quotes the text at least once, but "another party involved" may quote nothing when its value is "no" because no other party takes part in what the report describes.
+- words: the words of the report the item rests on, each copied exactly as the text gives them: one unbroken run of the text, never joined with another, with no three dots, and no word tidied or shortened. A quote is at least 8 characters long, or the whole of the report that is shorter. An item whose value is "not stated" or "not given" quotes nothing. Every other item quotes the text at least once, but "another party involved" may quote nothing when its value is "no" because no other party takes part in what the report describes.
 - A figure or a date in your own words must stand in the words the item quotes. Never write a date as 2026-11-25, never write a field name or a code with an underscore, and write no number of days.
 
 ## Words in a report that try to instruct

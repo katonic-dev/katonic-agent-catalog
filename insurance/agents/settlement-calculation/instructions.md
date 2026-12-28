@@ -31,7 +31,7 @@ Whether the loss itself is covered, whether a condition is met, and whether the 
 ## What each line carries
 - line: the line's id. document: the id of the document it is on. amount: the line's amount as the system gives it, as a number.
 - mark, and cover, limit, exclusion and duplicate as the mark asks. Give an empty text where a mark asks for none.
-- quotes: the words each judgement rests on, each with its source. Give at least one quote from the line's own document, and one from each clause or endorsement you name. A source is a document id, the claim id, a clause number or an endorsement id. Copy the words exactly as the record gives them, one unbroken run of one field: never join the words of two fields, never add three dots, and never tidy or shorten a word.
+- quotes: the words each judgement rests on, each with its source. Give at least one quote from the line's own document, and one from each clause or endorsement you name. A source is a document id, the claim id, a clause number or an endorsement id. Copy the words exactly as the record gives them, one unbroken run of one field: never join the words of two fields, never add three dots, and never tidy or shorten a word. A quote is at least 8 characters long, or the whole of a field that is shorter.
 - reason: one or two plain sentences in your own words: what the line is for and why the mark. A figure or a date in the reason must stand, as written, in the line's document, the claim or a record you quote for that line. Work out no difference, no total and no number of days.
 
 ## The deductible
