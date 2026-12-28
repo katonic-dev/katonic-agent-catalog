@@ -10,6 +10,8 @@ changes a figure on the application.
 
 from __future__ import annotations
 
+from fastapi import HTTPException
+
 from ..common import Ctx
 from ..seed_common import long_date
 from ..seed_registry import name_of
@@ -40,7 +42,11 @@ def register(app, ctx: Ctx) -> None:
         # The set is keyed DRW- and the number, so that no key is an id another record set holds; each record keeps
         # the application's id.
         ident = ident.upper()
-        return d().get("lc_permit_drawings", {}).get("DRW-" + ident[4:]) if ident.startswith("BPA-") else None
+        r = d().get("lc_permit_drawings", {}).get("DRW-" + ident[4:]) if ident.startswith("BPA-") else None
+        if r is None and ident in d().get("lc_permit_applications", {}):
+            raise HTTPException(404, f"The licensing system holds no drawing sheets for {ident}. Nothing else was looked up "
+                                     "and nothing was saved.")
+        return r
 
     def whole(r: dict) -> dict:
         data = d()

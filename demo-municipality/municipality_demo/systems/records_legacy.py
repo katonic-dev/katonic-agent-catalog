@@ -28,6 +28,7 @@ from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import long_date
+from .given_text import DraftedBy, NeededText, says_something
 from .licensing_shared import clean_proposal, flat, join, received_only
 
 FIELD = "data_drafts"
@@ -57,7 +58,7 @@ def _plain(text) -> str:
 def is_in(text: str, quote: str) -> bool:
     """A quote is in a text when the text holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and bare in _plain(text)
+    return says_something(bare) and bare in _plain(text)
 
 
 def read_date(words: str) -> str | None:
@@ -100,8 +101,8 @@ class FiguresQuestion(ForgivingModel):
 
 
 class DataRow(ForgivingModel):
-    field: str = Field(..., min_length=1, description="The record (The record), a field of the standard by its words, a "
-                                                     "condition, or what the row is about.")
+    field: NeededText = Field(..., description="The record (The record), a field of the standard by its words, a "
+                                              "condition, or what the row is about.")
     value: str = Field("", description="The value read, or the finding in plain words. Empty when there is none.")
     note: str = Field("", description="What is doubtful, or the system's sentence. Empty when there is none.")
     quote: str = Field("", description=(
@@ -118,7 +119,7 @@ class DataDraft(ForgivingModel):
     proposal: PROPOSAL = Field(..., description=(
         "The first that holds: " + "; ".join(PROPOSALS) + ". Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the records officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod

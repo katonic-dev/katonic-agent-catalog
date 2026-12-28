@@ -153,3 +153,15 @@ def test_with_no_month_the_list_is_of_the_month_of_the_authority_date(client):
         assert [r["id"] for r in b["items"]] == ["LIC-5206", "LIC-5207"] and b["records_to_settle_first"] == []
         assert b["sentence"].startswith("2 licences for November 2026")
     assert get(client, "/licence-renewals?month=someday", 422)["applied"] is False
+
+
+def test_a_renewal_list_is_for_a_month_or_a_licence_and_of_licences_held(client):
+    every = "for the licensing officer, every licence has an action"
+    row = {"licence": "LIC-5201", "proposed_action": "book an inspection"}
+    both = post(client, "/renewal-lists", {"month": "2026-12", "licence_id": "LIC-5201", "rows": [row], "proposal": every}, 422)
+    assert "send a month or a licence id, not both. Nothing was saved." in both["detail"]
+    for where in ({"month": "2026-12"}, {"licence_id": "LIC-5201"}):
+        body = {**where, "rows": [{**row, "licence": "LIC-9999"}], "proposal": every}
+        said = post(client, "/renewal-lists", body, 422)["detail"]
+        assert said == "The renewal list was not saved: LIC-9999 is not a licence the system holds. Nothing was saved."
+    assert get(client, "/renewal-lists?month=2026-12")["count"] == get(client, "/renewal-lists?licence_id=LIC-5201")["count"] == 0

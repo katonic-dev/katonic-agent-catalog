@@ -25,6 +25,7 @@ from ..common import Ctx, ForgivingModel, conflict, listing, not_found, reg
 from ..seed_cases import GUIDE_FOR_SERVICE, REPLY_STANDARDS, route
 from ..seed_common import add_working_days, clock, long_date, long_time
 from ..seed_registry import resident_of, vulnerability_of
+from .given_text import DraftedBy, NeededText, shows_nothing
 from .licensing_shared import clean_proposal
 
 MARK = Literal["in the reply", "not in the record", "disagree", "not yet", "followed", "does not apply", "recorded"]
@@ -48,7 +49,7 @@ class ReplyStatement(ForgivingModel):
     part: PART = Field(..., description=(
         "What the sentence does in the reply: format line, reference, your letter, what was done, not in the record, "
         "accounts differ, apology, what happens next, not finished, complaint stage, how to take it further."))
-    text: str = Field(..., min_length=1, description="The sentence as it stands in the reply.")
+    text: NeededText = Field(..., description="The sentence as it stands in the reply.")
     sources: list[str] = Field(..., min_length=1, description=(
         "The ids of the records the sentence rests on: the request (REQ-), a reply sent (RPL-), a resident's letter "
         "(LTR-), a guide section (SG-), a contact preference (CPF-) or the resident (RES-)."))
@@ -71,10 +72,10 @@ class ReplyStatement(ForgivingModel):
 
 
 class ReplyRow(ForgivingModel):
-    what_the_reply_must_hold: str = Field(..., min_length=1, description=(
+    what_the_reply_must_hold: NeededText = Field(..., description=(
         "The point of the reply standards the row is about, for example: the reference; what was done; what happens next "
         "and its date; how to complain; the complaint stage; the recorded format; the vulnerable resident."))
-    what_the_record_shows: str = Field(..., min_length=1, description=(
+    what_the_record_shows: NeededText = Field(..., description=(
         "What the records show for the point, in one line, with dates and times as the system gave them. Where the record "
         "holds nothing, say so in plain words, for example: the record gives no reason."))
     source: str = Field("-", description="The record the fact comes from, by id: the request, a reply, a guide section, the "
@@ -88,7 +89,7 @@ class ReplyRow(ForgivingModel):
 
 class CaseReply(ForgivingModel):
     rows: list[ReplyRow] = Field(..., min_length=1, description="One row for each point the reply must hold.")
-    reply_text: str = Field(..., min_length=1, description="The reply to the resident, as it would be sent, in plain words.")
+    reply_text: NeededText = Field(..., description="The reply to the resident, as it would be sent, in plain words.")
     reply_format: str = Field("", description="The format of the reply where the resident recorded one, for example large "
                                               "print. Empty when none is recorded.")
     proposal: PROPOSAL = Field(..., description=(
@@ -99,7 +100,7 @@ class CaseReply(ForgivingModel):
     statements: list[ReplyStatement] = Field(default_factory=list, description=(
         "Where a model agent wrote the reply: each sentence of the reply in order, with the records it rests on, the "
         "words quoted and the checker's verdict. May be left empty."))
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -116,8 +117,8 @@ class SendReply(ForgivingModel):
     @field_validator("sent_by")
     @classmethod
     def _named(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError("a name is needed")
+        if shows_nothing(value):
+            raise ValueError("a name is needed. Nothing was sent.")
         return value.strip()
 
 
@@ -426,7 +427,7 @@ def register(app, ctx: Ctx) -> None:
          "the request with who wrote it, a time, a version number and a reply id taken from RPL-6221 upward, earlier "
          "versions kept. It sends nothing, closes nothing and changes no status. Refused with 422, and nothing saved, when "
          "a mark, a part, a verdict or the proposal is not one of the words above, a source is not a record id, no row is "
-         "sent or the reply text is empty. An id the system does not hold answers 404 and nothing is saved.")
+         "sent, or the reply text or a point of a row shows nothing. An id the system does not hold answers 404 and nothing is saved.")
     def save_case_reply(body: CaseReply, request_id: str = req_p):
         r = req_or_404(request_id)
         taken = set(d().get("cs_replies", {})) | {v["reply_id"] for q in d().get("cs_requests", {}).values()
@@ -450,7 +451,7 @@ def register(app, ctx: Ctx) -> None:
          "is sent. The draft becomes a sent reply under its reply id, with its text and format, who sent it and when, and the "
          "request's history notes it. The simulated authority sends nothing real. Refused with 409 and the sentence 'No draft "
          "reply is saved for this request. Nothing was sent.' when no draft is saved; refused with 409 when no draft has the "
-         "version given or that version is already sent; refused with 422 when no name is given. It closes nothing and "
+         "version given or that version is already sent; refused with 422 when no name is given, or one that shows nothing. It closes nothing and "
          "changes no status.")
     def send_case_reply(body: SendReply, request_id: str = req_p):
         r = req_or_404(request_id)

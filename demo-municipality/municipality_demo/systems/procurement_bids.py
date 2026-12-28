@@ -23,6 +23,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import days_between, long_date, long_time, minutes_between, usd
 from ..seed_procurement_bids import (KINDS, criterion_ids, paper_of, papers_of, requirement_ids, tender_text)
 from ..seed_registry import business_of
+from .given_text import Figure
 from .licensing_inspections import read_date
 
 VALIDITY_DAYS = 90
@@ -33,7 +34,7 @@ BELOW_SECOND = Fraction(15, 100)
 
 class PaperPrice(ForgivingModel):
     paper_id: str = Field(..., min_length=1, description="The paper that states the price, for example BDP-9201-1.")
-    amount_usd: float = Field(..., gt=0, description="The price as the paper states it, in USD.")
+    amount_usd: Figure = Field(..., gt=0, description="The price as the paper states it, in USD.")
 
 
 class BidFacts(ForgivingModel):

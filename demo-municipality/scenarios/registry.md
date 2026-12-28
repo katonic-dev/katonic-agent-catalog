@@ -1,6 +1,6 @@
 ## Registry (system: registry)
 
-The registry is the fixed city register every other system reads and none changes. It holds 25 premises, 23 businesses, 30 residents, six staff members and five entries of money owed. Group 3 adds the interest declarations of staff (DEC-451 onwards). Every figure below is for the authority date 30 Nov 2026 and is what the service returns. Every operation of the registry reads.
+The registry is the fixed city register every other system reads and none changes. It holds 63 premises, 44 businesses, 78 residents, 24 staff members, eight entries of money owed and the interest declarations of staff (DEC-451 onwards). Every figure below is for the authority date 30 Nov 2026 and is what the service returns. Every operation of the registry reads.
 
 Reads: `get_premises` and `list_premises` (any-word search, with district and zone filters); `get_business` (the business with its owner, its beneficial owners by name, its premises, its history and every entry of money owed by the business or its owner, each with its standing and days past due) and `list_businesses`; `get_resident` (with the registry's vulnerability flag and its reason) and `list_residents`; `get_staff_member` and `list_staff`; `list_money_owed`. What the system works out sits under `added_by_the_authority`.
 

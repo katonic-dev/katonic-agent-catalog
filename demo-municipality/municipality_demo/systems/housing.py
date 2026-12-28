@@ -25,6 +25,7 @@ from ..seed_housing import (ADDRESS, BEDROOM_STANDARD, HOMELESS, IDENTITY, INCOM
                             MEDICAL_PROOF, NONE, NOTICE, OVERCROWDED, SAVINGS_CAP)
 from ..seed_housing_evidence import documents_of
 from ..seed_registry import resident_of
+from .given_text import DraftedBy, NeededText, quoted_in
 from .licensing_shared import clean_proposal, flat, received_only
 from .review_shared import measure, plural, standings_sentence
 
@@ -56,8 +57,8 @@ class Quote(ForgivingModel):
 
 
 class CheckRow(ForgivingModel):
-    rule: str = Field(..., min_length=1, description="The rule the row is about, its id and title, or the priority band.")
-    what_the_application_shows: str = Field(..., min_length=1, description="What the application and the records show, in one line.")
+    rule: NeededText = Field(..., description="The rule the row is about, its id and title, or the priority band.")
+    what_the_application_shows: NeededText = Field(..., description="What the application and the records show, in one line.")
     source: str = Field("-", description="The record the fact comes from, by id. A hyphen when there is none.")
     mark: MARK = Field(..., description="recorded for the priority band or a vulnerable applicant; otherwise the rule's "
                                         "standing: met, not met, missing, cannot tell, disagree (two records give "
@@ -76,7 +77,7 @@ class HousingApplicationCheck(ForgivingModel):
         "rule is not met; back to the applicant for proof; for the housing officer, the rules are met. Send the words "
         "without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the housing officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -283,7 +284,7 @@ def build(ctx: Ctx):
                  f"the words given for {q.source.strip().upper()} are not in it"
                  for r in body.rows for q in r.quotes
                  if q.source.strip().upper() not in texts
-                 or " ".join(q.words.split()).strip(" .,;:") not in texts[q.source.strip().upper()]]
+                 or not quoted_in(q.words, texts[q.source.strip().upper()])]
         wrong += [f"{x} is not a record the housing system holds for {a['id']}" for r in body.rows
                   for x in re.findall(r"\b(?:HRA|HRD|RES|PRM)-\d+(?:-\d+)?\b", r.source.upper()) if x not in held]
         if wrong:

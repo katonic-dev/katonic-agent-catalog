@@ -22,6 +22,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_cases_rulings import KINDS, SUBJECTS
 from ..seed_common import days_between, long_date, whole_months_between, working_days_after
 from .cases_information import read_date
+from .given_text import says_something
 from .licensing_shared import holidays_between, join, words
 
 QUOTE_ENDS = " .,;:!?\"'"
@@ -52,7 +53,7 @@ def fields_of(source: dict) -> list[tuple[str, str]]:
 def where_words_are(source: dict, quote: str) -> str | None:
     """The field that holds the words letter for letter, end marks stripped. None when no one field holds them."""
     bare = plain(quote).strip(QUOTE_ENDS)
-    if not bare:
+    if not says_something(bare):
         return None
     return next((name for name, text in fields_of(source) if bare in text), None)
 

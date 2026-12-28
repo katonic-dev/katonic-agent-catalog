@@ -20,6 +20,7 @@ from ..seed_common import days_between, long_date
 from ..seed_procurement_papers import papers_of
 from ..seed_procurement_suppliers import REVENUE_OFFICE
 from ..seed_registry import business_of, money_owed_by, owed_measure, resident_of
+from .given_text import DraftedBy, NeededText, quoted_in
 from .licensing_shared import clean_proposal, join, same_date_months_before
 
 MARK = Literal["met", "not met", "recorded", "declared interest", "not a match", "disagree", "rules silent"]
@@ -47,9 +48,9 @@ class Quote(ForgivingModel):
 
 
 class CheckRow(ForgivingModel):
-    check: str = Field(..., min_length=1, description=(
+    check: NeededText = Field(..., description=(
         "The rule or check the row is about, its id and a few words, for example: SD-1 debarment; SD-7 declared interests."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., description=(
         "What the records show for the check, in one line, with the figures and dates as the system gave them. Where "
         "nothing was found, say so in plain words, for example: no contract held."))
     source: str = Field("-", description="The record the fact comes from, by id: a debarment entry, a certificate, a debt, a "
@@ -73,7 +74,7 @@ class DueDiligenceCheck(ForgivingModel):
         "officer, a declared interest to manage (SD-7 not met); for the procurement officer, a finding to weigh (another "
         "rule not met); for the procurement officer, nothing found. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the procurement officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
     questions_for_the_supplier: list[str] = Field(default_factory=list, description=(
         "Optional. The questions the procurement officer may put to the supplier, where a paper is missing or unclear."))
 
@@ -438,7 +439,7 @@ def register(app, ctx: Ctx) -> None:
                  f"the words given for {q.source.strip().upper()} are not in it"
                  for r in body.rows for q in r.quotes
                  if q.source.strip().upper() not in texts
-                 or " ".join(q.words.split()).strip(" .,;:") not in texts[q.source.strip().upper()]]
+                 or not quoted_in(q.words, texts[q.source.strip().upper()])]
         if wrong:
             raise HTTPException(422, "The check was not saved: " + "; ".join(dict.fromkeys(wrong)) + ". Nothing was saved.")
         checks = d().setdefault("pr_due_diligence_checks", {})

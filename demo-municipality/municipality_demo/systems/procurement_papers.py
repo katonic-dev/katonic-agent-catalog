@@ -24,6 +24,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import days_between, long_date, whole_months_between
 from ..seed_procurement_papers import paper_of, papers_of, registered
 from ..seed_registry import business_of, money_owed_by, name_of, owed_measure, premises_of, resident_of
+from .given_text import Figure, SignedFigure
 from .licensing_inspections import read_date
 from .licensing_shared import join, same_date_months_before
 
@@ -82,7 +83,7 @@ class ExpiryDate(ForgivingModel):
 class CoverAsRead(ForgivingModel):
     paper_id: str = Field(..., min_length=1, description="The certificate of insurance, for example SDP-2108-2.")
     cover: str = Field(..., min_length=1, description="The cover as the schedule names it, for example: Public liability.")
-    sum_usd: float = Field(..., ge=0, description="The sum of the cover, in USD, as the schedule gives it.")
+    sum_usd: Figure = Field(..., ge=0, description="The sum of the cover, in USD, as the schedule gives it.")
 
 
 class OwnerAsWritten(ForgivingModel):
@@ -90,7 +91,7 @@ class OwnerAsWritten(ForgivingModel):
     name: str = Field(..., min_length=1, description="The owner's name as the declaration writes it.")
     identifier: str = Field("", description="The identifier as the declaration writes it, scheme and id, for example "
                                             "MPR 5520-1987. Empty where it gives none.")
-    share_percent: float | None = Field(None, description="The share as the declaration gives it, in per cent.")
+    share_percent: SignedFigure | None = Field(None, description="The share as the declaration gives it, in per cent.")
 
 
 class NameAsWritten(ForgivingModel):

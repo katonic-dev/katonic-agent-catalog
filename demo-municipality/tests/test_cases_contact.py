@@ -295,3 +295,20 @@ def test_no_operation_serves_a_right_answer(client):
     assert OPERATIONS <= ops
     blob = json.dumps(doc).lower()
     assert "right answer" not in blob and "caa-0" not in blob
+
+
+def test_the_find_needs_a_word_of_a_name_and_a_date_it_can_read(client):
+    for name in (".", "\u200b", " , ", "-", "\u3164", "\u2800", "\uffa0 \u115f", "\u3164."):
+        assert "Give the resident's name" in get(client, "/contact/residents", 422, name=name)["detail"]
+    for day in ("yesterday", "2026-99-99"):
+        said = get(client, "/contact/residents", 422, name="Mira Castell", date_of_birth=day)["detail"]
+        assert f"{day} is not a date the system can read" in said and "Nothing was looked up" in said
+    born = client.app.state.ctx.store.data["rg_residents"]
+    born = next(r["date_of_birth"] for r in born.values() if r["name"] == "Mira Castell")
+    assert get(client, "/contact/residents", name="Mira Castell", date_of_birth=born)["count"] == 1
+
+
+def test_a_filler_character_is_no_word_of_a_name_a_reference_or_an_address(client):
+    assert "Give the resident's name" in get(client, "/contact/residents", 422, reference="\u3164")["detail"]
+    for name in ("Mira\u3164Castell", "Mira - Castell", "\u3164 Mira Castell"):
+        assert get(client, "/contact/residents", name=name, address="\u3164")["count"] == 1

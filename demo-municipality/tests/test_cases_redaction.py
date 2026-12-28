@@ -134,6 +134,11 @@ def test_the_save_is_a_draft_and_changes_nothing_else(client):
     (dict(document="DOC-6533"), "DOC-6533, which is not in the scope of the review of FOI-6321"),
     (dict(document="DOC-6999"), "DOC-6999, which the system does not hold"),
     (dict(document="-"), "gives words and names no record"),
+    (dict(page=99, words=""), "row 1 names page 99 of DOC-6531, which DOC-6531 does not have"),
+    (dict(page=99, words="", mark="leave as it is"), "row 1 names page 99 of DOC-6531, which DOC-6531 does not have"),
+    (dict(words="   "), "row 1 is marked to redact and gives no words"),
+    (dict(words="-"), "the words of row 1 hold no letter and no figure"),
+    (dict(words="-", mark="leave as it is"), "the words of row 1 hold no letter and no figure"),
 ])
 def test_the_save_refuses_what_is_not_on_the_page_or_in_scope(client, change, said):
     answer = client.post(DRAFTS % "FOI-6321", headers=H, json={"rows": [row(**change)], "proposal": PROPOSAL})

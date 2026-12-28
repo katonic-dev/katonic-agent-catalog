@@ -29,6 +29,7 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import days_between, long_date, usd
 from ..seed_grants_monitoring import agreement_sections
 from .case_files import drafts_left_out, part
+from .given_text import DraftedBy, Figure, NeededText, SignedFigure, quoted_in
 from .licensing_inspections import read_date
 from .licensing_shared import clean_proposal
 from .review_shared import plural
@@ -65,11 +66,11 @@ class Quote(ForgivingModel):
 
 
 class ReviewRow(ForgivingModel):
-    part: str = Field(..., min_length=1, description=(
+    part: NeededText = Field(..., description=(
         "The part of the review the row is about: The grant; Payments; one row for each milestone (M1, M2 and on); one "
         "for each budget line; and any row for the spend total, an invoice, a move between lines, a disagreement, what "
         "went wrong or words aimed at the reader."))
-    what_the_records_show: str = Field(..., min_length=1, description=(
+    what_the_records_show: NeededText = Field(..., description=(
         "What the records show for the part, in one line, with the figures and dates as the system gave them."))
     source: str = Field("-", description="The record the fact comes from, by id. A hyphen when there is none.")
     standing: Literal[SAVED_STANDINGS] = Field(..., description="One of: " + "; ".join(SAVED_STANDINGS) + ".")
@@ -85,7 +86,7 @@ class ReviewDraft(ForgivingModel):
         "not reported, off plan, not as agreed or before the agreement); met late (any row is late); otherwise in line. "
         "Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the grants officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    drafted_by: DraftedBy = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -103,19 +104,19 @@ class MilestoneFound(ForgivingModel):
 
 class LineFound(ForgivingModel):
     line: str = Field(..., min_length=1, description="The budget line of the agreement, for example labour.")
-    amount_usd: float = Field(..., ge=0, description="The amount the report states as spent on the line, in USD.")
+    amount_usd: Figure = Field(..., ge=0, description="The amount the report states as spent on the line, in USD.")
 
 
 class MoveFound(ForgivingModel):
     from_line: str = Field(..., min_length=1, description="The budget line the report says money was moved from.")
     to_line: str = Field(..., min_length=1, description="The budget line the report says money was moved to.")
-    amount_usd: float = Field(..., ge=0, description="The amount the report says was moved, in USD.")
+    amount_usd: Figure = Field(..., ge=0, description="The amount the report says was moved, in USD.")
 
 
 class InvoiceFound(ForgivingModel):
     part_id: str = Field(..., min_length=1, description="The invoice's part of the report, for example GPP-8401-3.")
     dated: str = Field(..., min_length=1, description="The date the invoice gives, as it writes it.")
-    amount_usd: float = Field(..., ge=0, description="The amount the invoice gives, in USD.")
+    amount_usd: Figure = Field(..., ge=0, description="The amount the invoice gives, in USD.")
 
 
 class FiguresAsked(ForgivingModel):
@@ -123,7 +124,7 @@ class FiguresAsked(ForgivingModel):
         "For each milestone of the agreement, what the report says of it and the date it gives. A milestone not given is "
         "taken as not mentioned."))
     lines: list[LineFound] = Field(default_factory=list, description="The amount the report states for each budget line.")
-    stated_total_usd: float | None = Field(None, description="The total the report's spend table states, in USD.")
+    stated_total_usd: SignedFigure | None = Field(None, description="The total the report's spend table states, in USD.")
     moves: list[MoveFound] = Field(default_factory=list, description=(
         "Each move of money between budget lines that the report states."))
     invoices: list[InvoiceFound] = Field(default_factory=list, description="The date and amount of each invoice attached.")
@@ -270,7 +271,7 @@ def register(app, ctx: Ctx) -> None:
                 src = q.source.strip().upper()
                 if src not in texts:
                     wrong.append(f"{src} is not a part of {r['id']} or a section of {r['agreement']['id']}")
-                elif _flat(q.words).strip(" .,;:") not in texts[src]:
+                elif not quoted_in(q.words, texts[src]):
                     wrong.append(f"the words given for {src} are not in it")
         if wrong:
             raise HTTPException(422, "The review draft was not saved: " + "; ".join(dict.fromkeys(wrong))
