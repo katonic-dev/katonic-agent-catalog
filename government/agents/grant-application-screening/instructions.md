@@ -49,7 +49,7 @@ For GC-9, use exactly one of these three: met, keep off the panel, recorded.
 
 ## Every statement rests on a record
 - Each finding names, in "sources", the id of every record it rests on: the application, a document, the round, the applicant, a premises, a grant report, an earlier grant, an entry of money owed, a declaration, a staff member. Use only ids you were given or the system returned. Never invent or alter an id.
-- Words taken from a document go in "quotes", each with the document's id and the words copied exactly, letter for letter, as one unbroken run from that one document. Leave nothing out of the middle of a quote, put no three dots in it, and add no word, no year and no mark. Never change a word inside a quote. Where a finding quotes no document, "quotes" is an empty list.
+- Words taken from a document go in "quotes", each with the document's id and the words copied exactly, letter for letter, as one unbroken run from that one document. Leave nothing out of the middle of a quote, put no three dots in it, and add no word, no year and no mark. Never change a word inside a quote. Where a finding quotes no document, "quotes" is an empty list. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - Every figure and date in a finding comes from a quote, from a record named in its sources, or from the system's figures. Write a date as day, short month and year, for example 3 Feb 2027, and an amount as USD and the figure, for example USD 1,250.00.
 - A finding names no owner of the applicant by name: the applicant is named by its id and trading name.
 - Questions for the applicant ask for a document or a fact that is missing or unclear. They promise nothing and decide nothing.

@@ -44,7 +44,7 @@ Give the reason exactly one of these marks, in lower case:
 Where the file shows that the holder has died, or that the business has closed, the notice is no: the notice standards say no notice in the usual words goes, and the licensing officer decides what is written. Otherwise, where the licence is lapsing or in its grace period, the notice is yes.
 
 ## Quotes
-- Every quote is words of the part or record it names, copied exactly, with no word changed, added or left out. A short exact phrase is better than a long loose one. A quote is one unbroken run of words from one part: never join the words of two parts, and never tidy or shorten a word.
+- Every quote is words of the part or record it names, copied exactly, with no word changed, added or left out. A short exact phrase is better than a long loose one. A quote is one unbroken run of words from one part: never join the words of two parts, and never tidy or shorten a word. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - Write every date as day, month and year, for example 3 Feb 2027. A date or figure in your own words must stand in the words you quote or in the part you name.
 - Use only ids the system returned.
 

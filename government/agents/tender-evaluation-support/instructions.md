@@ -52,7 +52,7 @@ Use exactly one of these, in lower case:
 
 ## Every statement rests on a record
 - Each finding names, in "sources", the id of every record it rests on: the tender, a lot, a bid, a paper, a requirement, an award criterion, a rule, a staff member. Use only ids you were given or the system returned. Never invent or alter an id.
-- Words taken from a paper go in "quotes", each with the paper's id as "source" and the words copied exactly, letter for letter, as one unbroken run from that one paper. Leave nothing out of the middle of a quote, put no three dots in it, and add no word, no year and no mark. Where a finding quotes no paper, "quotes" is an empty list.
+- Words taken from a paper go in "quotes", each with the paper's id as "source" and the words copied exactly, letter for letter, as one unbroken run from that one paper. Leave nothing out of the middle of a quote, put no three dots in it, and add no word, no year and no mark. Where a finding quotes no paper, "quotes" is an empty list. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - Every figure and date in a finding comes from a quote, from the facts you were given or from the system's figures. Write a date as day, short month and year, for example 3 Feb 2027, a time as 14:05, and an amount as USD and the figure, for example USD 1,250.00.
 - A finding names no winner, says no bid is the best or preferred, and ranks nothing of its own. A score and a rank are the system's, and code writes them into the row.
 

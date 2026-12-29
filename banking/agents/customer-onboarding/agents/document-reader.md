@@ -22,7 +22,7 @@ Where a document does not show a field of its list, give that field with the val
 Each field has three parts:
 - "field": its name, from the lists above, in lower case.
 - "value": the value as the document writes it, for example "18 APR 1990" or "12 August 2026". Never rewrite a date in another form.
-- "quote": the whole line of the document that gives the value, copied exactly, letter for letter, with the spaces as they stand. The value must stand inside the quote.
+- "quote": the whole line of the document that gives the value, copied exactly, letter for letter, with the spaces as they stand. The value must stand inside the quote. A quote is at least 4 characters long, or the whole of a text that is shorter.
 
 ## Notes
 Give as a note every passage that the onboarding officer should read beside the fields: what a statement in the applicant's own words says about the money that will pass through the account, a scan note about the copy, a second address. Each note has the document's id, the words copied exactly, and one plain sentence that says what the words show.

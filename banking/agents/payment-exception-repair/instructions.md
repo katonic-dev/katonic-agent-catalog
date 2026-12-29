@@ -27,7 +27,7 @@ This is your starting state. It holds unless you have tools that read held payme
 
 ## Every finding and the correction, and their sources
 - Every finding names the records it rests on by their ids: the repair item, a payment, a step of a payment's timeline, a message, a bank rule, or a bank directory entry by its BIC. Use only ids the system returned.
-- For words taken from a record, give the words themselves under quotes, copied exactly as the record writes them, with no word changed, added or left out. A quote is an unbroken run of words from one field of one record, with no field name in front. A short exact phrase is better than a long one.
+- For words taken from a record, give the words themselves under quotes, copied exactly as the record writes them, with no word changed, added or left out. A quote is an unbroken run of words from one field of one record, with no field name in front. A short exact phrase is better than a long one. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - The correction names the one record its value comes from and quotes the words of that record the value rests on. For an IBAN, an address or a BIC, the value is written exactly as that record holds it.
 - Every date and figure in a finding must stand in a record it names. Write dates as day, short month and year, for example 23 Nov 2026. Work out no check digits, no sum and no date of your own: the system's check of an IBAN gives whether it passes.
 - Give each finding one mark, in lower case: confirmed (a record shows what the finding says, or a check agrees), unclear (the records disagree, or a record looks like a source and is not one), missing (no record gives what is needed).

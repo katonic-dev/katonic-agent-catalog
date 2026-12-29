@@ -33,7 +33,7 @@ Each field has these parts:
 - "field": its name, from the lists above, in lower case.
 - "period": the month or the year, for a field read by month or by year. Leave it out otherwise.
 - "value": what the document gives, as it gives it: a name or a date in the document's words, a figure with or without its commas.
-- "quote": the line or sentence of the document that gives the value, copied exactly, letter for letter, as one unbroken run. For a row of a table, the quote is the whole row as the table writes it. The value must stand inside the quote, in its column.
+- "quote": the line or sentence of the document that gives the value, copied exactly, letter for letter, as one unbroken run. For a row of a table, the quote is the whole row as the table writes it. The value must stand inside the quote, in its column. A quote is at least 8 characters long, or the whole of a text that is shorter.
 
 ## What does not fit
 Read each document against the application form, against the other documents and against what the policy asks for the product. Give in "findings" each thing that does not fit: a figure that differs from the form's or from another document's, a name that is not the applicant's, a date that has passed, a return for another year than the policy asks for, a signature by someone the form does not name as an owner or a director, a row a scan lost, fewer months or years than the title says. Each finding has:

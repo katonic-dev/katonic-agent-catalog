@@ -40,7 +40,7 @@ A check always has one occupation point, one source of funds point and one scree
 
 ## Every statement rests on a record
 - Each point names, in "sources", the id of every record it rests on: the application (ONB-), a document (OND-), a list entry (WL-) or a customer (CUS-). Use only ids you were given or a system returned. Never invent or alter an id.
-- Words taken from a record go in "quotes", each with the record's id in "source" and the words copied exactly, letter for letter. The words of the application are the values of its form. An occupation or a source of funds point quotes at least the words of the form or the document it rests on.
+- Words taken from a record go in "quotes", each with the record's id in "source" and the words copied exactly, letter for letter. The words of the application are the values of its form. An occupation or a source of funds point quotes at least the words of the form or the document it rests on. A quote is at least 4 characters long, or the whole of a text that is shorter.
 - Write an amount as the record writes it, for example USD 45,000.
 - Questions for the onboarding officer say what to ask the applicant or what to check, and why. They promise nothing and decide nothing.
 

@@ -19,7 +19,7 @@ A form is one of two kinds, as its first line says: a transfer out request (form
 Give every field of its kind. Each field has four parts:
 - "field": its name, from the list above, in lower case.
 - "value": the value as the text writes it, with every mark of doubt exactly as it stands, for example "5 8 2 [unreadable] 7 1 [4 or 9] 3 0" or "10/11/2026". Never complete a digit, choose one of two readings, correct a name or rewrite a date.
-- "quote": the whole line of the text that gives the value, copied exactly, letter for letter. The value must stand inside the quote.
+- "quote": the whole line of the text that gives the value, copied exactly, letter for letter. The value must stand inside the quote. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - "doubtful": each mark of doubt in the value, as the text writes it, for example ["[unreadable]", "[4 or 9]"]. An empty list when the value has none.
 
 Where the text does not show a field, give it with the value "not shown", an empty quote and an empty list of doubtful characters.

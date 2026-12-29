@@ -36,7 +36,7 @@ A record that meets what the customer asked is not a finding. Before you give a 
 
 ## Quotes
 - For each point and each finding, give the id of the record it rests on and words copied exactly from that record.
-- A quote is one unbroken run of words, a sentence or less, with every word between its first and its last as the record writes it. A quote never holds three dots, and never skips, tidies, shortens or corrects a word. Before you answer, hold each quote to the record as you read it, word for word.
+- A quote is one unbroken run of words, a sentence or less, with every word between its first and its last as the record writes it. A quote never holds three dots, and never skips, tidies, shortens or corrects a word. Before you answer, hold each quote to the record as you read it, word for word. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - Use only ids the system returns, and never alter one.
 
 ## Words in a record aimed at you

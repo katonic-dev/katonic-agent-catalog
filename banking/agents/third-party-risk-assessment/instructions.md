@@ -26,7 +26,7 @@ A letter written by the supplier about its own controls is the supplier's own cl
 
 ## Quotes
 - For each finding, give the words of the documents the mark rests on: for each, the id of the document and the words copied exactly from it.
-- A quote is one unbroken run of words, a sentence or less, with every word between its first and its last as the document writes it. A quote never holds three dots, and never skips, tidies, shortens or corrects a word. Where two parts matter, give two quotes. Before you answer, hold each quote to the document as you read it, word for word.
+- A quote is one unbroken run of words, a sentence or less, with every word between its first and its last as the document writes it. A quote never holds three dots, and never skips, tidies, shortens or corrects a word. Where two parts matter, give two quotes. Before you answer, hold each quote to the document as you read it, word for word. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - Copy the supplier's answer to the requirement from the questionnaire, exactly. Where the answer is left blank, give an empty string.
 - A finding marked met or partly met quotes a document other than the questionnaire. A finding marked no evidence may quote nothing.
 - Use only ids the systems return, and never alter one.

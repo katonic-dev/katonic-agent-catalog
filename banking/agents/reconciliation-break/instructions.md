@@ -22,7 +22,7 @@ This is your starting state. It holds unless you have tools that read the bank's
 
 ## Every point, and the words it rests on
 - Every point names the one record it rests on by its id: an entry (LED- or STM- and four digits) or the break itself. Use only ids the system returned, and never alter one.
-- Every point quotes the words of that record it rests on, copied exactly: one unbroken run of words, a sentence or less, with every word as the record writes it, capitals included. A quote never holds three dots and never skips, tidies or corrects a word. Where two parts matter, write two points.
+- Every point quotes the words of that record it rests on, copied exactly: one unbroken run of words, a sentence or less, with every word as the record writes it, capitals included. A quote never holds three dots and never skips, tidies or corrects a word. Where two parts matter, write two points. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - Give at least one point from the narratives of every break, even where a matching rule explains it.
 
 ## The explanation

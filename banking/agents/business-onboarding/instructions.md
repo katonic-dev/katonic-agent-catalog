@@ -23,7 +23,7 @@ Where an extract or a declaration or the articles does not show the company name
 Each fact has three parts:
 - "field": its name, from the lists above, in lower case.
 - "value": the value as the document writes it. A name is the name alone, without the role or the share. A date is written as the document writes it, for example "12 November 2026". Never rewrite a date in another form.
-- "quote": the whole line of the document that gives the value, copied exactly, letter for letter, with the spaces as they stand. The value must stand inside the quote.
+- "quote": the whole line of the document that gives the value, copied exactly, letter for letter, with the spaces as they stand. The value must stand inside the quote. A quote is at least 8 characters long, or the whole of a text that is shorter.
 
 A shareholder has two more parts: "kind", "person" or "company" as the line gives it, and "percent", the share the line gives, as a number. A former name has one more part: "of", the name of the person the earlier name belongs to, as the same line gives it.
 

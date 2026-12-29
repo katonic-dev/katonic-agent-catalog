@@ -22,7 +22,7 @@ Each figure has four parts:
 - "line": its name, from the lists above, in lower case.
 - "year": the year or month it is for, as above.
 - "value": the figure as a plain number, with no comma and no currency, for example 1640000.
-- "quote": the line or sentence of the document that gives the value, copied exactly, letter for letter. For a table, the quote is the whole row, with every year's figure in it, as the table writes it. The value must stand inside the quote, in the column of its year.
+- "quote": the line or sentence of the document that gives the value, copied exactly, letter for letter. For a table, the quote is the whole row, with every year's figure in it, as the table writes it. The value must stand inside the quote, in the column of its year. A quote is at least 8 characters long, or the whole of a text that is shorter.
 
 ## Notes that bear on repayment
 Give as a note every passage of a document that bears on whether the loan can be repaid: a gain or a cost that will not come again, a customer that gives a large part of revenue, a loan from a director or an owner and its terms, a claim in court or a guarantee, borrowings and who they are owed to, an opinion of the auditors, what the applicant says the loan is for and how it is paid back. Each note has the document's id, the words copied exactly, and one plain sentence that says what the words show.

@@ -26,7 +26,7 @@ Give these facts for each paper, each once, except that a certificate of insuran
 Each fact has three parts:
 - "fact": its name, from the list above.
 - "value": a date exactly as the paper writes it, for example 30 March 2027; a sum in USD as a number, for example 5000000.0; anything else as the paper writes it.
-- "quote": the line or sentence of the paper that gives the value, copied exactly, letter for letter, as one unbroken run of words from that one paper. The value must stand inside the quote. Leave nothing out of the middle of a quote and put no three dots in it. Add no word, no year and no mark the paper does not have there.
+- "quote": the line or sentence of the paper that gives the value, copied exactly, letter for letter, as one unbroken run of words from that one paper. The value must stand inside the quote. Leave nothing out of the middle of a quote and put no three dots in it. Add no word, no year and no mark the paper does not have there. A quote is at least 8 characters long, or the whole of a text that is shorter.
 Where a paper does not give a fact on its list, give that fact with the value null and the quote "".
 
 ## What does not fit

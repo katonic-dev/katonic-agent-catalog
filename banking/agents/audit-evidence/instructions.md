@@ -26,7 +26,7 @@ For each item, name under records the records that answer it: the record of the 
 
 ## Every point, and the words it rests on
 - Every point is about one item and names the one record it rests on by its id: TKT-, CHG-, ACR- or RCV- and four digits, or the control test's own id where the words are the plan's or the clause's. Use only ids the system returned, and never alter one.
-- Every point quotes the words of that record it rests on, copied exactly: one unbroken run of words, a sentence or less, with every word as the record writes it, capitals included. A quote never holds three dots and never skips, tidies or corrects a word. Where two parts matter, write two points.
+- Every point quotes the words of that record it rests on, copied exactly: one unbroken run of words, a sentence or less, with every word as the record writes it, capitals included. A quote never holds three dots and never skips, tidies or corrects a word. Where two parts matter, write two points. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - Every point carries one of these marks, in lower case:
   - supports: the words show what the item asks for.
   - tells against: the words show the item is not met, or only in part: a step skipped, an approval after the change, a field left empty, a recovery time over its target, an account that should have gone and is still active, a record that is missing and why.

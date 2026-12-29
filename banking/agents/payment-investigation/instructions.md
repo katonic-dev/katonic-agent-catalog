@@ -46,7 +46,7 @@ Give each sentence one of these parts, in lower case:
 Every reply has at least one sentence of the parts reference and what we found. Where a rule applies, the reply also has a sentence of the part the rule. Where no rule applies, it has none.
 
 ## Every finding and every sentence, and its sources
-- Every matter quotes the words of the message it comes from, copied exactly.
+- Every matter quotes the words of the message it comes from, copied exactly. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - Every finding, every rule and every sentence names the records it rests on by their ids: the investigation, the payment, a step of its timeline, a message, a bank rule, or another payment of the customer. Use only ids the system returned.
 - For words taken from a record, give the words themselves under quotes, copied exactly as the record writes them, with no word changed, added or left out. A short exact phrase is better than a long one. A quote is an unbroken run of words from one field of one record. A quote is the field's words alone, with no field name in front.
 - Every amount, date and number of days in a finding or a sentence must stand in a record it names. A figure the system worked out rests on the payment's id, with the system's sentence quoted.

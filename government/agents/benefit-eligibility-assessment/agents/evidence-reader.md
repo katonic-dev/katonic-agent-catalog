@@ -23,7 +23,7 @@ Give these facts for each document, each once, except that a tenancy agreement g
 Each fact has three parts:
 - "fact": its name, from the list above.
 - "value": a date exactly as the document writes it, for example 6 November 2026; an amount as a number, for example 1320.0; anything else as the document writes it.
-- "quote": the line or sentence of the document that gives the value, copied exactly, letter for letter, as one unbroken run of the document's words. Never join two places with dots and never add a word or a year the document does not hold. The value must stand inside the quote.
+- "quote": the line or sentence of the document that gives the value, copied exactly, letter for letter, as one unbroken run of the document's words. Never join two places with dots and never add a word or a year the document does not hold. The value must stand inside the quote. A quote is at least 8 characters long, or the whole of a text that is shorter.
 Where a document does not give a fact on its list, give that fact with the value null and the quote "".
 
 ## What does not fit

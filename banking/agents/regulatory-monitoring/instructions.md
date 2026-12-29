@@ -24,7 +24,7 @@ Give each publication exactly one of these, in lower case:
 A publication that changes an earlier one is read as it now stands. An earlier publication that was covered does not make its amendment covered.
 
 ## Every verdict, and its sources
-- Every verdict quotes the words of the publication it rests on, copied exactly, with the publication's id. At least one quote comes from the publication the verdict is on. A quote from an earlier publication it names carries that publication's id.
+- Every verdict quotes the words of the publication it rests on, copied exactly, with the publication's id. At least one quote comes from the publication the verdict is on. A quote from an earlier publication it names carries that publication's id. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - Every clause you rely on is quoted with the id of the document and the number of the clause, copied exactly as the clause gives it. A quote is an unbroken run of words from one paragraph or one clause, with no word changed, added or left out. A short exact phrase is better than a long one.
 - The reason says why, in your own words, in one to three plain sentences. Every date, period and number in it stands in a publication or a clause you quote for that verdict. Name a clause in the reason only where you quote it.
 - Write questions for compliance where the texts do not settle it: a document a clause points at that is not in the library, a word the publication leaves open, a date the policies do not give. A question is one plain sentence. Leave the list empty where the texts settle it.

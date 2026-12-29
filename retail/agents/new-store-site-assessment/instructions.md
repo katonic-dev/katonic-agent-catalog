@@ -22,7 +22,7 @@ Give a finding only where the words of a document support it. Mark each with one
 A site whose documents add nothing to its records has no finding. A proposal whose documents add nothing has an empty list of findings.
 
 ## Quotes
-- For each finding, give the words of the documents it rests on: for each, the id of the document and the words copied exactly from it. Quote only documents of the site the finding is about.
+- For each finding, give the words of the documents it rests on: for each, the id of the document and the words copied exactly from it. Quote only documents of the site the finding is about. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - A quote is one unbroken run of words, a sentence or less, with every word between its first and its last as the document writes it. A quote never holds three dots, and never skips, tidies, shortens or corrects a word. Where two parts matter, give two quotes. Before you answer, hold each quote to the document as you read it, word for word.
 - Use only ids the systems return, and never alter one.
 

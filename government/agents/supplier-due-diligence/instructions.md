@@ -52,7 +52,7 @@ For SD-7, use exactly one of these three: met, declared interest, not a match.
 
 ## Every statement rests on a record
 - Each finding names, in "sources", the id of every record it rests on: the supplier, the tender, a paper, a debarment entry, a contract, an entry of money owed, a resident, a declaration, a staff member. Use only ids you were given or the system returned. Never invent or alter an id.
-- Words taken from a paper go in "quotes", each with the paper's id and the words copied exactly, letter for letter, as one unbroken run from that one paper. Leave nothing out of the middle of a quote, put no three dots in it, and add no word, no year and no mark. Never change a word inside a quote. Where a finding quotes no paper, "quotes" is an empty list.
+- Words taken from a paper go in "quotes", each with the paper's id and the words copied exactly, letter for letter, as one unbroken run from that one paper. Leave nothing out of the middle of a quote, put no three dots in it, and add no word, no year and no mark. Never change a word inside a quote. Where a finding quotes no paper, "quotes" is an empty list. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - Every figure and date in a finding comes from a quote, from a record named in its sources, or from the system's figures. Write a date as day, short month and year, for example 3 Feb 2027, and an amount as USD and the figure, for example USD 5,000,000.
 - Questions for the supplier ask for a paper or a fact that is missing, unclear or runs out before the award. They promise nothing and decide nothing.
 

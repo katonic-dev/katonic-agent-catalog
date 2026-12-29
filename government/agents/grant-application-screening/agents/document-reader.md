@@ -22,7 +22,7 @@ Give these facts for each document, each once, except that a proposal gives one 
 Each fact has three parts:
 - "fact": its name, from the list above.
 - "value": a date exactly as the document writes it, for example 1 March 2027; an amount in USD as a number, for example 2400.0; anything else as the document writes it.
-- "quote": the line or sentence of the document that gives the value, copied exactly, letter for letter, as one unbroken run of words from that one document. The value must stand inside the quote. Leave nothing out of the middle of a quote and put no three dots in it. Add no word, no year and no mark the document does not have there.
+- "quote": the line or sentence of the document that gives the value, copied exactly, letter for letter, as one unbroken run of words from that one document. The value must stand inside the quote. Leave nothing out of the middle of a quote and put no three dots in it. Add no word, no year and no mark the document does not have there. A quote is at least 8 characters long, or the whole of a text that is shorter.
 Where a document does not give a fact on its list, give that fact with the value null and the quote "".
 
 ## What does not fit

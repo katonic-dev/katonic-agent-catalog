@@ -29,7 +29,7 @@ Give one reading for each of these fields, each once, in this order: name and al
 ## What else bears on the match
 List each point in the texts you read that bears on whether the customer is the listed person: an alias that is the customer's name or a spelling of it, a remark of the entry, a note in the customer's file, a call or a branch note, the closing note of an earlier alert and whether its reason still holds.
 - For each point give the id of the one record it rests on, the words copied exactly from that record, and whether it supports the match or tells against it.
-- A quote is one unbroken run of words, a sentence or less, with every word between its first and its last as the record writes it. A quote never holds three dots, and never skips, tidies, shortens or corrects a word. Where two parts matter, write two points. Before you answer, hold each quote to the record as you read it, word for word.
+- A quote is one unbroken run of words, a sentence or less, with every word between its first and its last as the record writes it. A quote never holds three dots, and never skips, tidies, shortens or corrects a word. Where two parts matter, write two points. Before you answer, hold each quote to the record as you read it, word for word. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - Use only ids the systems return, and never alter one.
 - An entry that names the customer as a related person of the listed person supports the match: the alert is about the customer, though a related person is not the listed person.
 - Where an earlier alert was closed for a reason that no longer holds, for example because the entry has since gained a field, say so: it supports the match.

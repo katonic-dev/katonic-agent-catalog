@@ -26,7 +26,7 @@ Each link is one holding: one owner holds a share of one company.
 - "holds": the name of the company whose shares are held, as the document writes it. It is the applicant company or a company that is itself an owner in the chain.
 - "percent": the share of that company the owner holds, as a number, as the line gives it.
 - "document": the id of the document that shows the holding.
-- "quote": the line of that document that shows the holding, copied exactly, letter for letter. It gives the owner, the kind and the share.
+- "quote": the line of that document that shows the holding, copied exactly, letter for letter. It gives the owner, the kind and the share. A quote is at least 8 characters long, or the whole of a text that is shorter.
 Give every shareholder of the applicant company that its registry extract lists, and give no holding twice.
 
 ## Gaps
