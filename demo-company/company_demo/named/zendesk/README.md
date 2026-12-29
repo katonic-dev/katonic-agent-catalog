@@ -4,9 +4,6 @@ This door gives the company's support records the tool list of Zendesk's own plu
 product's public API. An agent or a program built for that product can be pointed at it and tested on the simulated
 company.
 
-**Everything that reads is built. What changes records is not, and the door is not published until it is.** See
-"Changes" at the end.
-
 ## What it plays
 
 The 34 tool names are those of Zendesk's plugin, as its public listing showed them on 28 December 2026. Nobody
@@ -160,9 +157,9 @@ that a caller can follow an id that an answer gave, learn the language of the he
   header `X-Demo-User: EMP-3384` on the API side, or the user part of Basic. A contact of a customer is not accepted,
   and neither is an employee of another department. The Intercom door acts as `EMP-3384` when nobody is named: another
   default, on the same records.
-- **What depends on who acts.** Every employee sees the same records. Three things differ: what is for the
-  administrator, the word `me` in a search, and `GET users/me`. `EMP-3043` is the one administrator. The other 18 are
-  agents.
+- **What depends on who acts.** Every employee sees the same records. Four things differ: what is for the
+  administrator, the word `me` in a search, `GET users/me`, and whose name a change carries. `EMP-3043` is the one
+  administrator. The other 18 are agents.
 - **For the administrator only** are eight routes: `ListTicketAudits`, `ListSLAPolicies`, `ShowSLAPolicy`,
   `ListQueues`, `ListSatisfactionRatings`, `ListChats`, `ShowChat` and `ListPermissionGroups`, and the value
   `access=agents` of `ListMacros`. An agent gets 403 there, also for a record that does not exist.
@@ -182,11 +179,11 @@ that a caller can follow an id that an answer gave, learn the language of the he
 - **The help centre has one language, `en-gb`**: the company writes British English. Another language is not found,
   `EN-GB` in capitals too. A `locale` in the query of a path that names the language already is passed over.
 - **A card number is cut to its last digits** in every text by or about a customer. A mark that a customer is
-  vulnerable never travels, in no field and in no search.
-- **Nothing is dropped without a word.** An argument a tool does not have is refused. A parameter of the reference
-  that the door does not serve is refused by name. A name the reference does not print is passed over, as in the
-  product, and stands under `ignored` in `GET /admin/calls`. Inside `page[...]` an unknown name is refused on a list
-  that pages by cursor.
+  vulnerable never travels, in no field and in no search. A text with a card number in it is not taken.
+- **Nothing is dropped without a word.** An argument a tool does not have is refused, and so is a field that a body does
+  not have. A parameter of the reference that the door does not serve is refused by name. A name the reference does not
+  print is passed over, as in the product, and stands under `ignored` in `GET /admin/calls`. Inside `page[...]` an
+  unknown name is refused on a list that pages by cursor.
 
 ### Pages
 
@@ -238,7 +235,12 @@ reads.
 | `bad_page` | 400 | bad paging or order | `{"errors":[{"code":"InvalidPaginationParameter","title":"<sentence>"}]}` |
 | `bad_cursor` | 400 | a cursor that is not of this list | as `bad_page`, with the title `page[after] is not valid` |
 | `not_served` | 400 | a parameter the door does not serve | as `bad_value` |
-| `missing` | 422 | a needed part that is missing | as `bad_value` in the query, where the status is 400 |
+| `missing` | 422 | a needed part that is missing | as `invalid`; in the query as `bad_value`, with 400 |
+| `unknown_field` | 422 | a field the body does not have | as `invalid` |
+| `invalid` | 422 | a ticket that is not valid | see below |
+| `closed_ticket` | 422 | an update of a closed ticket | as `invalid`, under `status`, with the product's short text |
+| `conflict` | 409 | a safe update that comes too late | `{"error":"UpdateConflict","description":"<sentence>"}` |
+| `repeated_key` | 400 | a key sent again with another body | see below |
 | `not_json` | 400 | a body that is no JSON | `{"error":{"title":"Invalid JSON","message":"<sentence>"}}` |
 | `too_large` | 413 | a body that is too long | `{"error":{"title":"Request too large","message":"<sentence>"}}` |
 | `bad_search` | 422 | a search the door cannot serve | `{"error":"invalid","description":"<sentence>"}` |
@@ -246,18 +248,28 @@ reads.
 | `help_centre` | 400 | a bad value at the help centre | `{"errors":{"<name>":["<sentence>"]}}` |
 | `fault` | 500 | a fault of the door | `{"error":{"title":"Internal error","message":"<sentence>"}}` |
 
-`help_centre` is the layout of the help centre routes for a value that does not fit, a parameter that is not served,
-and one that is missing. `check_execution` and `resolve_tool_schema` refuse in the layout of `not_found`, with our
-sentence as the description.
+`bad_value` in the body of a ticket has the layout and the status of `invalid`. That layout names each field with its
+faults:
+
+    {"error": "RecordInvalid", "description": "Record validation errors",
+     "details": {"priority": [{"type": "blank", "description": "<sentence>"}]}}
+
+`type` is `blank` for what is needed and missing, and `invalid` for what does not fit. The body of `repeated_key` is
+
+    {"error": "IdempotentRequestError", "description": "Request parameters don't match the given idempotency key"}
+
+`help_centre` is the layout of the help centre routes, with 400, for a value that does not fit, a parameter that is not
+served, a field the body does not have, and what is missing. `check_execution` and `resolve_tool_schema` refuse in the
+layout of `not_found`, with our sentence as the description.
 
 ## What stands as what
 
-There are 23 types of record: 17 with something to show and 6 that are empty.
+There are 23 types of record: 17 with something to show and 6 that are empty. The counts are those of the starting data.
 
 | Type of the product | What it stands on here | Count |
 |---|---|---|
 | ticket | the support tickets | 44 |
-| comment | the description and the messages of a ticket, and notes in its history | 75 (44 and 31, no note yet) |
+| comment | the description and the messages of a ticket, and notes in its history | 75 (44 and 31, no note) |
 | ticket audit | the history and the messages of a ticket | 81, with 83 events |
 | ticket metric | worked out from a ticket | 44 |
 | ticket field | three of the product, fifteen of the company | 18 |
@@ -282,7 +294,7 @@ There are 23 types of record: 17 with something to show and 6 that are empty.
 
 Only support tickets are tickets. In this company a mail is sorted before it becomes a ticket, so the 27 emails, the
 13 calls, the 22 chats and the 6 service conversations are not tickets here. Both this door and the Intercom door
-count 44.
+count 44 at the start.
 
 ### Ids
 
@@ -313,7 +325,7 @@ so it survives a restart and a reset. The first message of a ticket has place 1,
 
 ### The words of a ticket
 
-| In the company | `status` | Tickets |
+| In the company | `status` | Tickets at the start |
 |---|---|---|
 | new | `new` | 6 |
 | open | `open` | 27 |
@@ -397,6 +409,10 @@ the API side, as the reference prints them.
 - That a wrong path gets the body of a wrong method, and that the help centre, the chats and the voice figures refuse
   as the ticketing API does where nothing is printed for them.
 - That durations of chats and calls are in seconds.
+- The layout of a refused change at the help centre: that of the sections page.
+- That a person without a seat in the group is not kept and nothing is refused. A public record points to it for
+  a new ticket.
+- That the time of an article moves only when something in it changes.
 
 **Traps of the product that the door keeps.**
 
@@ -415,6 +431,7 @@ the API side, as the reference prints them.
 - A value that does not fit is refused before the door looks who may ask. So an agent who sends a bad value to a route
   of the administrator gets 400 and not 403.
 - Two styles of paging in one call, or a `sort` with the wrong one, are refused.
+- What is stricter than the product when something is changed, and the times that are written: see "Changes".
 - The arguments and the answers of the two utilities. `resolve_tool_schema` takes `tool_name` and gives the schema of
   that tool, also of one that changes. `check_execution` takes `execution_id` and always refuses, because every call
   answers at once and nothing is left running.
@@ -443,6 +460,8 @@ else than a queue of the product.
 
 ## What the numbers mean
 
+The counts in this section are those of the starting data.
+
 - **The service times.** The one SLA policy holds the company's two targets, read from the company's own code. Both
   run from the opening of the ticket, day and night.
 
@@ -468,7 +487,7 @@ else than a queue of the product.
 - **The two halves of a time.** `calendar` is measured. `business` is null: the company holds no business hours.
 - **`status_updated_at` is null on 31 tickets.** They are open, and nothing says when they stopped being new.
   `assignee_stations`, `group_stations` and the waiting times are null for the same reason: the trail does not hold
-  them.
+  them. Once the state of such a ticket changes, `status_updated_at` is the time of that change.
 - **Audits.** An audit is what one person did to one ticket at one minute. There are 81 with 83 events. No first
   values are shown, because the trail does not hold them. For the 5 tickets that are solved or closed without an entry
   in the trail nothing is added.
@@ -492,8 +511,8 @@ else than a queue of the product.
   contact. Who recorded a promised update, when, and from which call or line.
 - **Files.** Three tickets name files. The names stand in the field Files named, and the files are not held.
 - **Of an organization**: `discount_percent`, `discount_days` and `net_days`.
-- **Of an article**: `written_in_full`, `restates` and `figures`, and what only the Intercom door writes:
-  `description` and the marks for its assistants.
+- **Of an article**: every topic after the first, `written_in_full`, `restates` and `figures`, and what only the
+  Intercom door writes: `description` and the marks for its assistants.
 - **Of a chat**: `wrap_up`, `topic_id`, `events`, `articles_sent` and `customer_id`. A note that the Intercom door
   adds to a chat is not shown.
 
@@ -502,8 +521,8 @@ An agent that reviews the quality of answers can see here who the adviser was, w
 ## The search
 
 `GET search`, and the tool `C_zendesk-public-api_list_search_results`, look through 124 records: 44 tickets, 50 users,
-25 organizations and 5 groups. Help centre articles are not among them. A term that is not served is refused, never
-skipped: the whole search is refused and the term is named.
+25 organizations and 5 groups at the start. Help centre articles are not among them. A term that is not served is
+refused, never skipped: the whole search is refused and the term is named.
 
 **A query** is a row of terms with spaces between them. Capitals and small letters are alike.
 
@@ -640,9 +659,8 @@ Parameters of a served route that are refused by name, with the one value that p
 
 ## Changes
 
-**This is part two, and it is not built yet.** Five tools and six routes change records. They stand in the tool list
-and among the routes, and each answers 501 with the sentence "This route is part two and is not built yet." Nothing is
-written. At an address that only reads they are refused as every change is.
+Six routes change something, and five tools are these routes. Nothing is deleted or merged, and no job is left running.
+At an address that only reads, all six are refused.
 
 | Tool | Route |
 |---|---|
@@ -652,9 +670,213 @@ written. At an address that only reads they are refused as every change is.
 | `C_tickets_createTicket` | `CreateTicket` |
 | `C_tickets_updateTicket` | `UpdateTicket` |
 
-Two keys of the company's records are the door's own, beside the keys the other doors keep. The answers and the search
-read both already.
+### What holds for every change
+
+- **Who.** Each of the 19 employees may make every change, the administrator and the agents alike. A change carries the
+  name of the one the door acts as.
+- **Whole or nothing.** The whole body is checked before the first write. A refused call changes no record and uses no
+  number. The door's own checks of the fields name every fault in one answer. A field that the route does not know, or
+  a value of another kind, is refused before them and alone.
+- **Only what differs is written.** An update that holds what the record already has answers 200 and writes nothing. The
+  time of the last change stays, and the `audit` of a ticket is null.
+- **Times.** A change is written at the minute after the latest moment on its record, or at the start of the company's
+  date where that is later. A new ticket takes the minute after the latest moment on any ticket. A new article takes the
+  start of the company's date.
+- **HTML.** The text is kept and the tags are not. A text comes back as paragraphs. The title of an article is kept as
+  it is sent, without the spaces around it.
+- **No rule of the company stops a change**, but for one. A card number in a text is refused, by the rule EM-6. Every
+  other change is made, and the company's own reads show what it breaks.
+- **Nothing goes out.** No mail is sent, and solving a ticket sends no survey.
+
+### A new ticket
+
+`CreateTicket` takes the fields under `ticket` and answers 201 with `ticket` and `audit`. `include` puts side data
+beside them. This is the least it needs:
+
+    {"ticket": {"comment": {"body": "Where is my order?"}, "requester_id": 1002603, "priority": "normal",
+     "custom_fields": [{"id": 5000101, "value": "delivery"}, {"id": 5000102, "value": "one_order"}]}}
+
+The first ticket made on the starting data is `TKT-4170`. The number comes from the company's own counter.
+
+- **A retry.** With the header `Idempotency-Key` the same call again gives the first answer and writes nothing. The
+  answer header `x-idempotency-lookup` says `miss` or `hit`. The same key with another body is refused. A refused call
+  keeps no key. The product keeps a key for two hours. Here it lasts until a reset or a restart, and the last 1,000 are
+  held.
+
+### An update of a ticket
+
+`UpdateTicket` takes the fields under `ticket` and answers 200 with `ticket` and `audit`, the one audit of this call.
+
+- **`Idempotency-Key` is not read here**, as in the product, which has it for a new ticket only. The same update sent
+  twice writes twice: its comment then stands there two times. A value that the ticket has already is not written again.
+- **The safe update** guards against that, and against a change by somebody else. Send `safe_update` with
+  `updated_stamp`, the `updated_at` you last read. When the ticket has changed since, the call is refused with 409.
+  `safe_update` as `false` does the same as `true`. `updated_stamp` alone is not looked at.
+- **A closed ticket** refuses every update, also an empty one. The Intercom door can open it again as resolved.
+- **A whole ticket cannot be sent back as it was read.** What only the product writes, such as `url` and `created_at`,
+  is no field of the body.
+
+### The fields of a ticket
+
+| Field | A new ticket | An update |
+|---|---|---|
+| `comment` | needed; public and the submitter's | a public reply, or an internal note with `public` false |
+| `description` | stands for `comment` where that is left out | refused: the first comment stays |
+| `subject`, `raw_subject` | one line; `raw_subject` wins | the same |
+| `requester_id`, `requester` | needed: a contact, by id or by address | another contact |
+| `organization_id` | needed only for a contact of two customers | a customer of the requester |
+| `priority` | needed | one of the four words |
+| `custom_fields` | Category and Impact are needed | the named fields change; null clears a text field |
+| `status` | `new`, or `open` with an assignee | see "The status" |
+| `assignee_id`, `group_id` | see "The person and the group" | the same |
+| `tags` | the list | the list replaces the old one; null changes nothing |
+| `submitter_id` | an employee, or the requester on a web form | only the present one |
+| `via_id` | 0 web form, 4 email, 29 chat, 34 phone; 0 when left out | only the present one |
+| `external_id` | refused: the company gives the key | only the present one |
+| `support_type` | only `agent` | only `agent` |
+| `safe_update`, `updated_stamp` | no field | the safe update |
+| `assignee_email` | only null | only null |
+
+These fields have no place in the company's records. They pass with null, `[]` or `{}`, and a value is refused: `type`,
+`problem_id`, `due_at`, `brand_id`, `ticket_form_id`, `custom_status_id`, `forum_topic_id`, `recipient`, `followers`,
+`email_ccs`, `collaborators`, `collaborator_ids`, `additional_collaborators`, `sharing_agreement_ids`, `macro_ids`,
+`attribute_value_ids`, `via_followup_source_id`, `voice_comment`, `metadata` and `system_metadata`.
+
+- **A comment** takes `body` or `html_body`, not both, and at most 65,536 bytes. It is public when `public` is left out.
+  `author_id` on an update names another employee, or a contact of the ticket's customer for a public comment. `uploads`
+  passes when it is empty. A ticket takes 5,000 comments.
+- **A drop-down** takes the value of an option, such as `returns_and_refunds`. The refusal lists the values. An order,
+  an invoice, a site address, a job number and an asset tag are kept unchecked. Help topic takes a key such as `TP-3`.
+- **A tag** holds letters and digits of any script, and `-`, `_`, `:` and `/`. Capitals are kept. The same tag twice is
+  kept once.
+
+### The status
+
+What each status does to the state in the company:
+
+| State in the company | `open` | `pending` | `solved` | `closed` |
+|---|---|---|---|---|
+| new | open | pending customer | resolved | closed |
+| open | no change | pending customer | resolved | closed |
+| waiting on us | no change | pending customer | resolved | closed |
+| pending customer | open | no change | resolved | closed |
+| resolved | open | pending customer | no change | closed |
+| closed | refused | refused | refused | refused |
+
+`hold` is refused, and so is `new` on a ticket that is no longer new. Two steps the product takes by itself, and so does
+the door, unless `status` is sent in the same call:
+
+- An assignee who is set on a new ticket makes it `open`.
+- A public comment of the requester makes a pending or solved ticket `open`.
+
+A public comment of another contact and a reply of an employee change no status: no page of the product says what they
+do.
+
+### The person and the group
+
+A ticket goes to one of the 12 employees who have a seat in a group. Another employee is refused.
+
+- `assignee_id` alone leaves the group as it is. Null takes the person away.
+- `group_id` keeps the person only when that person has a seat in the group. This holds for the one who has the ticket
+  and for one who is sent in the same call. Nothing is refused: the ticket goes to the group and to nobody in it.
+- **A group the ticket already has changes nothing.** So `assignee_id` and `group_id` can be sent back as they were
+  read, also on the 6 tickets that somebody from outside the group holds.
+- `group_id` as null takes both away, unless the ticket has no group already.
+
+### Articles and translations
+
+| Field | `CreateArticle` | `UpdateArticle` | `UpdateTranslation` |
+|---|---|---|---|
+| `title` | needed | not here | the new title, not empty |
+| `body` | the text; empty when left out | not here | the new text; it may be empty |
+| `draft` | published unless `true` | not here | `false` publishes, `true` takes back |
+| `locale` | needed, only `en-gb` | not here | only `en-gb` |
+| `section_id` | only that of the address | the section to move to | no field |
+| `author_id` | an employee; the caller when left out | only the present one | no field |
+| `permission_group_id` | only `11000001` | only `11000001` | no field |
+| `user_segment_id` | only null | only null | no field |
+| `position` | only 0 | only 0 | no field |
+| `promoted` | only `false` | only `false` | no field |
+| `comments_disabled` | only `true` | only `true` | no field |
+| `label_names`, `content_tag_ids`, `user_segment_ids` | only `[]` | only `[]` | no field |
+| `translations` | only `[]` | no field | no field |
+| `outdated` | no field | no field | only `false` |
+
+- `CreateArticle` makes an article in the section of the address and answers 201 with `article`. The first one is
+  `KB-9001`. `notify_subscribers`, beside `article`, passes as `false`. In the door's own section the article has no
+  topic.
+- `UpdateArticle`, and `UpdateArticleByLocale` with the language in the address, move an article to another section and
+  do nothing else. `title`, `body`, `draft` and `locale` are refused there, and the refusal names `UpdateTranslation`.
+  The article then stands under the topic of the new section alone.
+- `UpdateTranslation` changes the title, the text and the draft mark, and answers 200 with `translation`. It drops the
+  rules and the figures that the company has noted for the article and that the new text no longer says.
+- **An edit is no review.** The day of the last review stays, so the company still lists an old article as due.
+- **No guard.** The product has no safe update and no `Idempotency-Key` for an article. The same new article sent twice
+  is two articles. The same update sent twice writes once.
+
+### What a change is refused for
+
+The table under "Refusals" gives the layouts. On a ticket each fault stands under its field in `details`, and a fault of
+a ticket field of the company under `base`, with the id of the field. In the help centre each fault stands under its
+field in `errors`. A field that the shared checks refuse there carries its wrapper: `article.title`.
+
+A call is refused at the first of these steps: the key and the user, the address, the form of the body, a record that is
+not there, a closed ticket, the safe update, the fields.
+
+**Stricter than the product:**
+
+- A new ticket needs a requester who is a contact of a customer, a priority, a category and an impact. No contact is
+  made. A contact of two customers needs `organization_id`.
+- There is no `hold`, and no way back to `new`.
+- A field without a place in the records is refused by name, and so are attachments.
+- `description` on an update is refused. The product passes over it without a word.
+- A comment over 64 kB is refused. The product cuts it.
+- A tag with another character, a space included, is refused by name. The product drops it.
+- The first comment is public and the submitter's.
+- The channel `web_service` (5), which the product gives a ticket made by a program, is refused. Left out, it is a web
+  form.
+- `raw_subject` with a placeholder is refused, because none is filled.
+- Title, text and draft mark of an article are changed through the translation only.
+
+**What the product may do by itself and the door does not:** set a group together with an assignee, send mail and
+surveys, run triggers and automations, add the value of a field to the tags.
+
+### Where a change shows
+
+- **At this door** at once, in every answer: the record, the lists, the views, the search, the audits, the metrics and
+  the side data. One call that writes on a ticket makes one audit. Its author is the one the door acted as.
+- **At the Intercom door**, because both write through the same code. A reply, a note, an assignment, a state and an
+  article look there as its own do. Another change of a ticket is an update entry there. The other way round it is the
+  same. The records are equal whichever door made the change, but for the steps each product takes by itself, and an
+  article made without a word on its state: published here, a draft there.
+- **In the company's own reads**: the timeline of a ticket, its triage, the service times and the escalations, and the
+  help centre, which shows what is published.
+- **In the lists of the service.** `GET /admin/changes` names the records, and `GET /admin/calls` every call. An update
+  that wrote nothing is listed as `applied` too. `POST /admin/reset/support` puts everything back, the counters and the
+  keys of repeated calls too.
+
+### Keys and words of the door in the company's records
+
+Two keys are the door's own, beside the keys the other doors keep:
 
 - `zendesk_tags` on a ticket holds its tags. No ticket of the starting data has it, so `tags` is an empty list on all.
 - `entered_by` on an entry of the history or on a message says who entered it for another. Where it stands, that
   person is the author of the audit.
+
+The history of a ticket gets these words:
+
+| Word | Keys beside the time and the person |
+|---|---|
+| `assigned` | `owner_from`, `owner_to`, `team_from`, `team_to` |
+| `state changed` | `from`, `to` |
+| `resolved` | `from`, `to` |
+| `reopened` | `from`, `to`, `was_resolved_at` |
+| `priority changed` | `from`, `to` |
+| `subject changed` | `was`, `now` |
+| `requester changed` | `contact_was`, `contact_now`, `customer_was`, `customer_now` |
+| `field changed` | `field`, `was`, `now` |
+| `tags changed` | `was`, `now` |
+| `note` | `text` |
+
+`snoozed_until` is a value of the Intercom door. A change of the state here leaves it, and `closed` clears it. So a
+snoozed ticket that is solved here is still snoozed there.

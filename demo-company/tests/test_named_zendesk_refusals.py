@@ -1,5 +1,5 @@
 """What the Zendesk door refuses: every case of the design that a call can reach, with the body written out, and the
-cases that only the door's own code raises, through the helpers the later stages use."""
+cases that only the door's own code raises, through the helpers the other files of the door use."""
 
 import json
 import logging
@@ -215,7 +215,7 @@ def test_a_body_that_cannot_be_read(client):
             {"error": {"title": "Request too large", "message": "The body is over 5 MB. Send a smaller one."}})
 
 
-# ------------------------------------------------------------------ the helpers of the later stages
+# ------------------------------------------------------------------ the helpers of the other files
 FIELD = {"type": "invalid", "description": "Category: late is no option.", "error": None, "ticket_field_id": 5000101,
          "ticket_field_type": "FieldTagger"}
 

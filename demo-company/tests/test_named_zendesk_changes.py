@@ -8,7 +8,7 @@ import copy
 import pytest
 from fastapi.testclient import TestClient
 
-from company_demo.named.zendesk import pending, ticket_changes
+from company_demo.named.zendesk import ticket_changes
 from company_demo.named.zendesk.routes import ROUTES
 from conftest import H, create_app, make_env
 from named_zendesk_changes import (ADMIN, API, CARD, FIRST, LEAST, MCP, changed, in_intercom, intercom, made,
@@ -35,9 +35,8 @@ def client(app, store):
     return TestClient(app)
 
 
-def test_the_two_routes_are_built_and_wait_no_more():
-    assert set(ticket_changes.ROUTES) == {"CreateTicket", "UpdateTicket"} and not set(ticket_changes.ROUTES) & set(
-        pending.PART_TWO)
+def test_the_two_routes_are_those_of_the_file():
+    assert set(ticket_changes.ROUTES) == {"CreateTicket", "UpdateTicket"}
     assert all(ROUTES[name] is made_by for name, made_by in ticket_changes.ROUTES.items())
 
 

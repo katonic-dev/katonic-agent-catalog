@@ -6,7 +6,6 @@ from fastapi.testclient import TestClient
 
 import named_zendesk_second as second
 from company_demo.named import load_spec
-from company_demo.named.zendesk import pending
 from company_demo.named.zendesk.routes import ROUTES
 from conftest import H, create_app, make_env
 from named_zendesk_second import AGENT, HOST, READ, REST, ask, basic, get, gid, last, num, oid, people, tool, uid
@@ -54,34 +53,9 @@ def bad_page(sentence):
     return {"errors": [{"code": "InvalidPaginationParameter", "title": sentence}]}
 
 
-# ------------------------------------------------------------------ what is built and what is not
-def test_every_recorded_route_is_built_or_stands_in_one_tuple_of_pending():
-    waiting = [*pending.STAGE_B1, *pending.STAGE_B2, *pending.STAGE_C, *pending.PART_TWO]
-    assert len(set(waiting)) == len(waiting) and set(waiting) == set(pending.ROUTES)
-    assert set(ROUTES) == set(SPEC) and set(HERE) & set(waiting) == set()
-    assert all(ROUTES[name] is pending.ROUTES[name] for name in waiting)  # a route that is built is taken out of its tuple
-    assert not [*pending.STAGE_B1, *pending.STAGE_B2, *pending.STAGE_C, *pending.STAGE_D]  # all that reads is built
-
-
-VALUES = {"ticket_id": 4101, "ticket_audit_id": 4101300001, "ticket_metric_id": 8004101, "view_id": 6000001, "locale": "en-gb",
-          "sla_policy_id": 7000001, "request_id": 4101, "article_id": 12000005, "section_id": 9000003, "category_id": 10000001,
-          "chat_id": "CHT-4401"}
-BODIES = {"CreateTicket": {"ticket": {}}, "UpdateTicket": {"ticket": {}}, "CreateArticle": {"article": {}},
-          "UpdateArticle": {"article": {}}, "UpdateArticleByLocale": {"article": {}}, "UpdateTranslation": {"translation": {}}}
-
-
-@pytest.mark.parametrize("names, says", [
-    ((*pending.STAGE_B1, *pending.STAGE_B2, *pending.STAGE_C), "This route is not built yet."),
-    (pending.PART_TWO, "This route is part two and is not built yet.")])
-def test_a_route_that_is_not_built_says_so_as_a_fault(client, store, names, says):
-    for name in names:
-        path = SPEC[name]["path"]
-        for word, value in VALUES.items():
-            path = path.replace("{" + word + "}", str(value))
-        query = {"query": "valve"} if name == "ListSearchResults" else None
-        reply = client.request(SPEC[name]["method"], f"{REST}/{path}", headers=H, params=query, json=BODIES.get(name))
-        assert body(reply, 501) == {"error": {"title": "Internal error", "message": says}}, name
-        assert (last(store)["operation"], last(store)["outcome"], last(store)["reason"]) == (name, "refused", says)
+def test_the_code_has_every_recorded_route_and_no_other():
+    assert set(ROUTES) == set(SPEC) and len(SPEC) == 58 and set(HERE) < set(ROUTES)
+    # a route that no line of code answers would stop the service at start: the shared code compares the two
 
 
 # ------------------------------------------------------------------ every route answers

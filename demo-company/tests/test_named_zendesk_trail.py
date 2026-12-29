@@ -1,5 +1,5 @@
 """The trail of a ticket at the Zendesk door: audits with their events, and metrics. Every record is compared whole with the
-second mapping, then the entries that only another door or part two writes, the parameters, the order and the side data.
+second mapping, then the entries that only another door or a change writes, the parameters, the order and the side data.
 Both styles of paging on the lists of this file are walked in test_named_zendesk_paging.py, but for the list of all audits."""
 
 from types import SimpleNamespace
@@ -161,7 +161,7 @@ def test_what_the_44_metrics_add_up_to(client):
         2, None, "2026-11-28T10:00:00Z")
 
 
-# ------------------------------------------------------------------ entries that another door or part two writes
+# ------------------------------------------------------------------ entries that another door or a change writes
 def intercom(client, key, **args):
     assert tool(client, "update_conversation", {"conversation_id": f"1{num(key):06d}", **args}, INTERCOM)[0] is False
 
@@ -195,7 +195,7 @@ def test_a_solved_ticket_that_is_closed_and_opened_at_the_intercom_door(client, 
 
 
 def test_every_word_the_writer_of_the_records_knows(client, store):
-    """One change after another through the one writer, each at a minute of its own, as part two will make them."""
+    """One change after another through the one writer, each at a minute of its own, as the routes that change make them."""
     key, by = "TKT-4153", "EMP-3386"
     ticket = store.data["su_tickets"][key]
     store.data["su_tickets"][key]["zendesk_tags"] = ["old"]

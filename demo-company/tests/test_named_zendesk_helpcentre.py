@@ -485,11 +485,8 @@ def test_a_tool_refuses_as_its_route(client):
     assert tool(client, "C_helpcenter_showArticle", {"article_id": 5}) == (True, NOT_FOUND)
 
 
-# ------------------------------------------------------------------ what part two calls
-def test_what_is_ready_for_the_routes_that_change(store):
-    assert set(helpcentre.CHANGEABLE["article"].values()) | set(helpcentre.CHANGEABLE["translation"].values()) <= set(
-        store.data["su_articles"]["KB-5"])
-    assert helpcentre.CHANGEABLE["translation"].keys() < help_.TRANSLATION_KEYS
+# ------------------------------------------------------------------ what the routes that change call
+def test_a_section_and_its_topics_both_ways(store):
     for key in (*store.data["su_topics"], ids.OWN_SECTION):
         assert helpcentre.section_of({"topics": helpcentre.topics_of(key)}) == key
         assert ids.section_key(store, ids.section_id(key)) == key

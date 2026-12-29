@@ -6,7 +6,8 @@ section, every section in a category and a permission group on every article. Th
 topic and holds nothing above its topics, so the door supplies one section, one category and one permission group. Their
 names say that they are the door's. There is one language.
 
-The first half makes the records and part two reads its answers back with them; the second half holds the routes.
+The first half makes the records; the second half holds the routes that read. article_changes.py holds those that change,
+and reads its answers back with the records made here.
 """
 
 from __future__ import annotations
@@ -16,10 +17,7 @@ from .paging import page_of, sorted_as_asked, text_key, whole_list
 from .shared import LOCALE, administrator, as_html, bad_value, not_found, unix, when
 
 ARTICLES, TOPICS = "su_articles", "su_topics"
-# What a caller can change, by the product's field, and the company's key that holds it. An article itself has its
-# section alone: its title, text and draft mark belong to the translation. draft is the opposite of published.
-CHANGEABLE = {"article": {"section_id": "topics"},
-              "translation": {"title": "title", "body": "text", "draft": "published"}}
+ONLY = f"The help centre has {LOCALE} only."
 
 
 # ------------------------------------------------------------------ what belongs to what
@@ -142,7 +140,7 @@ def _language(call) -> None:
     """The language of the path, and of the parameter on the lists that take one, is the only one there is."""
     for held in (call.path.get("locale"), call.query.get("locale")):
         if held not in (None, LOCALE):
-            raise not_found(call, f"The help centre has {LOCALE} only.")
+            raise not_found(call, ONLY)
 
 
 def article_named(call) -> dict:

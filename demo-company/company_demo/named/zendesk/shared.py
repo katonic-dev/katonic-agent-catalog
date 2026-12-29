@@ -23,6 +23,8 @@ _ROUTES = load_spec("zendesk")["api"]["routes"]
 _HELP_CENTRE = {ident for ident, record in _ROUTES.items() if record["path"].startswith(("api/v2/help_center/", "api/v2/guide/"))}
 _CHANGES = {ident for ident, record in _ROUTES.items() if record["effect"] == "change"}
 _TICKET_BODIES = ("CreateTicket", "UpdateTicket")
+_MOVES_ONLY = ("UpdateArticle", "UpdateArticleByLocale")
+_OF_THE_TRANSLATION = ("article.title", "article.body", "article.draft", "article.locale")
 _CHATS = ("ListChats", "ShowChat")
 
 _SEND_FALSE = "send it as false or leave it out"
@@ -179,6 +181,9 @@ def _reason(fault: Fault) -> str:
         return "This is not a cursor of this list with the same parameters and page size."
     if fault.kind == "not_served":
         return f"This door does not serve the parameter {name}: {_WHY_NOT_SERVED.get(name, 'leave it out')}."
+    if fault.kind == "unknown_field" and fault.route in _MOVES_ONLY and name in _OF_THE_TRANSLATION:
+        return ("This route moves an article only. Send title, body and draft to UpdateTranslation "
+                "(C_helpcenter_updateTranslation).")
     if fault.kind == "missing" and fault.place in ("query", "body"):
         return f"{'Parameter' if fault.place == 'query' else 'Field'} {name} is missing."
     if fault.kind == "bad_value" and name == "include":

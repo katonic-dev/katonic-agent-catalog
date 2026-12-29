@@ -271,7 +271,7 @@ def test_every_id_in_an_answer_is_found_on_its_show_route(client):
             assert reply.status_code == 200 and reply.json()[kind[:-1]]["id"] == ident, (kind, ident)
 
 
-# ------------------------------------------------------------------ records that another door, an arrival or part two makes
+# ------------------------------------------------------------------ records that another door, an arrival or a change makes
 @pytest.mark.parametrize("key", ["TKT-4101", "TKT-4153", "TKT-4157"])
 def test_a_ticket_after_the_changes_of_the_intercom_door(client, store, key):
     ident = f"1{num(key):06d}"
@@ -340,7 +340,7 @@ def test_a_state_or_a_channel_the_door_does_not_know_is_a_fault_and_no_missing_t
     assert get(client, "/tickets/4101").status_code == 500
 
 
-# ------------------------------------------------------------------ what part two and the later stages call
+# ------------------------------------------------------------------ what the routes that change and the trail call
 def test_the_minute_after_the_latest_moment_is_now(app, store):
     class Call:
         ctx, store, today = app.state.ctx, app.state.ctx.store, app.state.ctx.settings.company_today

@@ -14,11 +14,12 @@ from __future__ import annotations
 from ..support_records import (assign, close, customer_message, make_ticket, note, reply, set_field, set_open, set_pending,
                                set_priority, set_requester, set_subject, set_tags, solve, write)
 from . import ids, people
+from .bodies import told
 from .shared import (TICKETS, acting, as_text, closed_ticket, conflict, invalid, latest_moment, not_found, now, stamp, unix,
                      when)
 from .ticket_bodies import (BLANK, CHANNEL_OF_VIA, INVALID, NO_REQUESTER, Faults, comment_text, customer, entry, fields,
                             is_employee, no_hold, no_uploads, not_a_machine, organization_there, requester, seconds_of_stamp,
-                            subject, tags, told, with_whom, without_a_place)
+                            subject, tags, with_whom, without_a_place)
 from .tickets import WEB_FORM, comments, side_data, submitter, ticket, updated_at
 from .trail import audit_at
 

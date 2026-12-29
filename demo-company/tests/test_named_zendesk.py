@@ -15,7 +15,6 @@ from mcp.client.sse import sse_client
 from mcp.client.streamable_http import streamable_http_client
 
 from company_demo.named import load_spec
-from company_demo.named.zendesk import pending
 from company_demo.named.zendesk.tools import HANDLERS
 from conftest import H, KEY, create_app, free_port, make_env
 from named_zendesk_second import AGENT, API, MCP, last, tool
@@ -376,19 +375,7 @@ def test_the_company_s_key_is_no_id(client):
         assert tool(client, name, {argument: key}) == (True, {"error": "RecordNotFound", "description": "Not found"}), name
 
 
-# ------------------------------------------------------------------ the tools that change: part two
-def waiting():
-    """The tools whose routes all stand in PART_TWO. When part two is built the tuple is empty, and so is this."""
-    return [name for name in SERVER["tools"] if routes_of(name) and set(routes_of(name)) <= set(pending.PART_TWO)]
-
-
-def test_a_tool_of_part_two_says_that_it_is_not_built(client, store):
-    assert set(waiting()) <= set(CHANGING)
-    for name in waiting():
-        assert tool(client, name, FOR_CHANGES[name]) == (True, {"error": {
-            "title": "Internal error", "message": "This route is part two and is not built yet."}}), name
-
-
+# ------------------------------------------------------------------ the tools that change
 def test_a_tool_that_changes_is_refused_where_only_reading_is_open(client, store):
     for name in CHANGING:
         refused, says = tool(client, name, FOR_CHANGES[name], f"{MCP}?effects=read")

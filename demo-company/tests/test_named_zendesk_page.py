@@ -1,6 +1,7 @@
 """The page of the Zendesk door (company_demo/named/zendesk/README.md): its sections, and every number, tool, route and
 parameter on it, counted from the spec, from the starting records and from the answers of the door."""
 
+import json
 import re
 from collections import Counter
 from pathlib import Path
@@ -9,10 +10,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from company_demo.named import load_spec
-from company_demo.named.zendesk import pending
+from company_demo.named.routes import KEYS_KEPT
+from company_demo.named.zendesk import ids
+from company_demo.named.zendesk.article_changes import NOT_KEPT
 from company_demo.named.zendesk.search import KEYWORDS, NOT_SERVED
-from conftest import KEY, create_app, make_env
-from named_zendesk_second import AGENT, FIELD_ROWS, STATUS, ask, get, num, staff
+from company_demo.named.zendesk.ticket_bodies import CHANNEL_OF_VIA, LONGEST_TEXT, WITHOUT_A_PLACE
+from company_demo.named.zendesk.ticket_changes import MOST_COMMENTS
+from conftest import H, KEY, create_app, make_env
+from named_zendesk_second import AGENT, API, FIELD_ROWS, STATUS, ask, get, num, staff
 
 PAGE = Path(__file__).resolve().parents[1] / "company_demo" / "named" / "zendesk" / "README.md"
 TEXT = PAGE.read_text(encoding="utf-8")
@@ -98,7 +103,8 @@ def test_no_key_and_no_name_of_a_person(d):
 def test_every_key_of_the_company_on_the_page_is_there(d):
     keys = {key for table in d.values() if isinstance(table, dict) for key in table}
     found = set(re.findall(r"\b(?:TKT|CNT|EMP|CUS|TEAM|TP|KB|CHT)-[0-9]+\b", TEXT))
-    assert found and found <= keys
+    # the two records that stand on the page and are not there yet: the first new ticket and the first new article
+    assert found and found - keys == {"TKT-4170", "KB-9001"}
 
 
 # ------------------------------------------------------------------ the tools and the routes
@@ -142,9 +148,9 @@ def test_the_addresses(client):
 
 
 def test_the_refusals_have_the_status_and_the_layout_of_the_spec():
-    errors, part_two = SPEC["api"]["errors"], {"unknown_field", "repeated_key", "conflict", "invalid", "closed_ticket"}
+    errors = SPEC["api"]["errors"]
     table = {code(row[0])[0]: row for row in rows(section("Refusals", "###"))}
-    assert set(table) == set(errors) - part_two
+    assert set(table) == set(errors) and len(table) == 24
     for case, row in table.items():
         assert int(row[1]) == errors[case]["status"], case
         for layout in code(row[3]):
@@ -197,7 +203,7 @@ def test_the_table_of_the_types_against_the_answers(client, d):
     assert (own, len(FIELD_ROWS)) == (15, 18)
     messages = sum(len(one["messages"]) for one in d["su_tickets"].values())
     assert table == {
-        "ticket": f"{total(client, '/tickets')}", "comment": f"{len(comments)} ({len(tickets)} and {messages}, no note yet)",
+        "ticket": f"{total(client, '/tickets')}", "comment": f"{len(comments)} ({len(tickets)} and {messages}, no note)",
         "ticket audit": f"{len(audits)}, with {sum(len(one['events']) for one in audits)} events",
         "ticket metric": f"{total(client, '/ticket_metrics')}",
         "ticket field": f"{len(get(client, '/ticket_fields').json()['ticket_fields'])}",
@@ -341,13 +347,169 @@ def test_the_searches_written_out_on_the_page_answer(client):
     assert get(client, "/search", query="created:11/28/2026").status_code == 422
 
 
-# ------------------------------------------------------------------ part two
-def test_the_section_on_changes_while_part_two_is_not_built():
+# ------------------------------------------------------------------ the changes
+CHANGES = ["What holds for every change", "A new ticket", "An update of a ticket", "The fields of a ticket", "The status",
+           "The person and the group", "Articles and translations", "What a change is refused for", "Where a change shows",
+           "Keys and words of the door in the company's records"]
+
+
+@pytest.fixture()
+def fresh(app, client):
+    """The records of a company nobody has changed. It is put back afterwards: the other tests count its records."""
+    store = app.state.ctx.store
+    store.reset()
+    yield store
+    store.reset()
+
+
+def change(client, path, body, **more):
+    return client.request("PUT", f"{API}{path}", headers={**H, **more}, json=body)
+
+
+def names(cell):
+    return set(code(cell))
+
+
+def test_the_section_on_changes():
     text = section("Changes")
+    assert re.findall(r"^### (.*)$", text, re.M) == CHANGES
     changing = {name: routes_of(name) for name, one in TOOLS.items() if one["effect"] == "change"}
-    assert {code(row[0])[0]: code(row[1]) for row in rows(text)} == changing
-    assert {route for some in changing.values() for route in some} == {
-        name for name, one in ROUTES.items() if one["effect"] == "change"}
-    assert "`zendesk_tags`" in text and "`entered_by`" in text
-    # Whoever builds part two empties the tuple and writes this section anew.
-    assert ("This route is part two and is not built yet." in " ".join(text.split())) is bool(pending.PART_TWO)
+    assert {code(row[0])[0]: code(row[1]) for row in rows(text.split("### ")[0])} == changing
+    six = {route for some in changing.values() for route in some}
+    assert (len(six), len(changing)) == (6, 5) and six == {name for name, one in ROUTES.items() if one["effect"] == "change"}
+    says("Six routes change something, and five tools are these routes.")
+    assert not re.search(r"\b501\b|not built|part two", FLAT, re.I)
+
+
+def test_the_least_a_new_ticket_needs_and_its_number(client, fresh):
+    text = section("A new ticket", "###")
+    least = json.loads("".join(re.findall(r"^    (.*)$", text, re.M)))
+    send = {"headers": {**H, "Idempotency-Key": "one"}, "json": least}
+    first, again = (client.post(f"{API}/tickets", **send) for _ in range(2))
+    assert first.status_code == 201 and first.json()["ticket"]["external_id"] == "TKT-4170" and "`TKT-4170`" in text
+    assert again.json() == first.json() and len(fresh.data["su_tickets"]) == 45
+    word = SPEC["api"]["idempotency"]["answer_header"]
+    assert [one.headers[word["name"]] for one in (first, again)] == [word["first"], word["again"]] == ["miss", "hit"]
+    assert f"`{word['name']}` says `miss` or `hit`" in " ".join(text.split())
+    with_key = [name for name, one in ROUTES.items() if "Idempotency-Key" in ((one.get("headers") or {}).get("properties") or {})]
+    assert with_key == ["CreateTicket"]
+    assert f"The product keeps a key for {SPEC['api']['idempotency']['lasts']}." in " ".join(text.split())
+    for name in least["ticket"]:  # it is the least: nothing of it can be left out
+        less = {one: value for one, value in least["ticket"].items() if one != name}
+        assert client.post(f"{API}/tickets", headers=H, json={"ticket": less}).status_code == 422, name
+
+
+def test_the_other_numbers_of_the_section(client, fresh):
+    says(f"Each of the {len(staff(fresh.data))} employees may make every change", f"the last {KEYS_KEPT:,} are held",
+         f"A comment over {LONGEST_TEXT // 1024} kB is refused")
+    assert f"| `permission_group_id` | only `{ids.PERMISSION_GROUP}` | only `{ids.PERMISSION_GROUP}` | no field |" in TEXT
+    # the safe update: 409 when the ticket has changed since, whatever safe_update says; without it the stamp is not read
+    for safe in (True, False):
+        late = change(client, "/tickets/4118", {"ticket": {"safe_update": safe, "updated_stamp": "2026-11-01T00:00:00Z"}})
+        assert late.status_code == SPEC["api"]["errors"]["conflict"]["status"] == 409
+    assert change(client, "/tickets/4118", {"ticket": {"updated_stamp": "2026-11-01T00:00:00Z"}}).status_code == 200
+
+
+def test_an_update_sent_twice(client, fresh):
+    says("**`Idempotency-Key` is not read here**", "The same update sent twice writes twice")
+    for count in (1, 2):
+        assert change(client, "/tickets/4118", {"ticket": {"comment": {"body": "x"}}}, **{"Idempotency-Key": "a"}).status_code == 200
+        assert len(fresh.data["su_tickets"]["TKT-4118"]["messages"]) == count
+
+
+def test_the_fields_of_a_ticket_are_those_of_the_spec(client, fresh):
+    text = section("The fields of a ticket", "###")
+    table = rows(text)
+    for route, column in (("CreateTicket", 1), ("UpdateTicket", 2)):
+        named = {name for row in table if row[column] != "no field" for name in names(row[0])}
+        taken = set(ROUTES[route]["body"]["properties"]["ticket"]["properties"])
+        assert named | set(WITHOUT_A_PLACE) == taken and not named & set(WITHOUT_A_PLACE), route
+    listed = text.split("These fields have no place")[1].split("- **A comment**")[0].split("is refused:")[1]
+    assert code(listed) == list(WITHOUT_A_PLACE)
+    ways = ", ".join(f"{number} {word}" for number, word in CHANNEL_OF_VIA.items())
+    assert ways in next(row for row in table if row[0] == "`via_id`")[1]
+    assert f"at most {LONGEST_TEXT:,} bytes" in " ".join(text.split()) and f"takes {MOST_COMMENTS:,} comments" in text
+
+
+def test_the_table_of_the_status(client, fresh):
+    text = section("The status", "###")
+    [head] = [line for line in text.splitlines() if line.startswith("| State")]
+    table = rows(text)
+    assert [row[0] for row in table] == list(STATUS) and code(head) == ["open", "pending", "solved", "closed"]
+    for state, *cells in table:
+        for status, after in zip(code(head), cells):
+            fresh.reset()
+            held = fresh.data["su_tickets"]["TKT-4118"]
+            held["state"] = state
+            reply = change(client, "/tickets/4118", {"ticket": {"status": status}})
+            assert (reply.status_code == 422) is (after == "refused"), (state, status)
+            assert held["state"] == (state if after in ("refused", "no change") else after), (state, status)
+
+
+def test_the_people_and_the_group(client, fresh):
+    seats = {key for team in fresh.data["su_teams"].values() for key in [team["team_leader_id"], *team["advisers"]]}
+    teams = {one["name"]: {one["team_leader_id"], *one["advisers"]} for one in fresh.data["su_teams"].values()}
+    outside = [one for one in fresh.data["su_tickets"].values() if one["owner_id"] and one["owner_id"] not in teams[one["team"]]]
+    says(f"one of the {len(seats)} employees who have a seat in a group",
+         f"also on the {len(outside)} tickets that somebody from outside the group holds")
+    for held in outside:
+        path = f"/tickets/{num(held['id'])}"
+        read = get(client, path).json()["ticket"]
+        reply = change(client, path, {"ticket": {name: read[name] for name in ("assignee_id", "group_id")}}).json()
+        assert reply == {"ticket": read, "audit": None}
+
+
+def test_the_fields_of_an_article_are_those_of_the_spec():
+    table = rows(section("Articles and translations", "###"))
+    for column, (route, wrapper) in enumerate((("CreateArticle", "article"), ("UpdateArticle", "article"),
+                                               ("UpdateTranslation", "translation")), 1):
+        named = {name for row in table if row[column] not in ("no field", "not here") for name in names(row[0])}
+        assert named == set(ROUTES[route]["body"]["properties"][wrapper]["properties"]), route
+    assert {name for row in table if row[2] == "not here" for name in names(row[0])} == {"title", "body", "draft", "locale"}
+    # the one value that passes, as the code has it
+    only = {name: row for row in table for name in names(row[0])}
+    for name, passes in NOT_KEPT.items():
+        cells = {cell for cell in only[name][1:] if cell != "no field"}
+        assert cells == {"only 0" if name == "position" else f"only `{json.dumps(passes)}`"}, name
+
+
+def test_the_first_article_and_what_is_said_of_the_routes(client, fresh):
+    for number in (9001, 9002):  # the same new article sent twice is two
+        reply = client.post(f"{API}/help_center/en-gb/sections/9900000/articles", headers=H,
+                            json={"article": {"title": "x", "locale": "en-gb"}, "notify_subscribers": False})
+        assert reply.status_code == 201 and reply.json()["article"]["id"] == 12000000 + number
+        assert fresh.data["su_articles"][f"KB-{number}"]["topics"] == []
+    assert "`KB-9001`" in TEXT
+    reply = change(client, "/help_center/articles/12000005", {"article": {"title": "x"}})
+    assert "UpdateTranslation" in reply.text and "`article.title`" in TEXT and list(reply.json()["errors"]) == ["article.title"]
+
+
+def test_the_two_layouts_written_out_under_the_table_of_refusals(client, fresh):
+    text = section("Refusals", "###")
+    invalid, repeated = (json.loads(one) for one in re.findall(r"(?:^    .*\n)+", text, re.M))
+    invalid["details"]["priority"][0]["description"] = "A ticket of this company needs a priority: urgent, high, normal or low."
+    ticket = {"comment": {"body": "x"}, "requester_id": 1002603, "custom_fields": [
+        {"id": 5000101, "value": "delivery"}, {"id": 5000102, "value": "one_order"}]}
+    lacks = client.post(f"{API}/tickets", headers=H, json={"ticket": ticket})
+    assert (lacks.status_code, lacks.json()) == (422, invalid)
+    keyed = {**H, "Idempotency-Key": "two"}
+    assert client.post(f"{API}/tickets", headers=keyed, json={"ticket": {**ticket, "priority": "low"}}).status_code == 201
+    other = client.post(f"{API}/tickets", headers=keyed, json={"ticket": {**ticket, "priority": "high"}})
+    assert (other.status_code, other.json()) == (400, repeated)
+
+
+def test_the_words_of_the_history_are_those_the_door_writes(client, fresh):
+    """One update after the other that makes every word, and the keys each entry then has."""
+    for sent in ({"comment": {"body": "x", "public": False}, "subject": "New", "priority": "urgent", "requester_id": 1002603,
+                  "tags": ["a"], "assignee_id": None, "status": "pending", "custom_fields": [{"id": 5000103, "value": "ORD-1"}]},
+                 {"status": "solved"}, {"status": "open"}):
+        before = len(fresh.data["su_tickets"]["TKT-4118"]["history"])
+        assert change(client, "/tickets/4118", {"ticket": sent}).status_code == 200
+        assert len(fresh.data["su_tickets"]["TKT-4118"]["history"]) > before
+    written = {entry["what"]: set(entry) - {"at", "by", "what"} for entry in fresh.data["su_tickets"]["TKT-4118"]["history"][1:]
+               if entry["at"] >= "2026-11-30"}
+    text = section("Keys and words of the door in the company's records", "###")
+    assert {code(row[0])[0]: names(row[1]) for row in rows(text)} == written
+    assert "`zendesk_tags`" in text and "`entered_by`" in text and "zendesk_tags" in fresh.data["su_tickets"]["TKT-4118"]
+    change(client, "/tickets/4118", {"ticket": {"comment": {"body": "x", "author_id": 2003384}}})
+    assert fresh.data["su_tickets"]["TKT-4118"]["messages"][-1]["entered_by"] == "EMP-3043"

@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from conftest import create_app, make_env
 from named_zendesk_changes import audit_of, changed, details, next_time, picture, put, refused, seen_everywhere
-from named_zendesk_second import ADMIN, AGENT, last, num, staff, t, ticket, uid
+from named_zendesk_second import ADMIN, AGENT, get, last, num, staff, t, ticket, uid
 
 NEW, OPEN, WAITING, PENDING, RESOLVED = "TKT-4101", "TKT-4118", "TKT-4121", "TKT-4155", "TKT-4116"
 ORDERS, RETURNS, ACCOUNTS = "Orders and deliveries", "Returns and refunds", "Accounts and invoices"
@@ -198,6 +198,49 @@ def test_the_person_and_the_group(client, store, sent, owner, team):
     changed(client, store, OPEN, sent, {} if same else {"owner_id": owner, "team": team},
             [] if same else given_to(owner, team, (AGENT, ORDERS)))
     seen_everywhere(client, store, OPEN)
+
+
+# held by a person who has a seat, and not in the group the ticket stands in
+OUTSIDE = ["TKT-4143", "TKT-4144", "TKT-4145", "TKT-4146", "TKT-4147", "TKT-4192"]
+
+
+def test_the_group_the_ticket_already_has_changes_nothing(client, store):
+    teams = {one["name"]: [one["team_leader_id"], *one["advisers"]] for one in store.data["su_teams"].values()}
+    assert OUTSIDE == [key for key, one in store.data["su_tickets"].items()
+                       if one["owner_id"] and one["owner_id"] not in teams[one["team"]]]
+    for key, held in store.data["su_tickets"].items():
+        if held["state"] == "closed":
+            continue
+        read = get(client, f"/tickets/{num(key)}").json()["ticket"]
+        both = {name: read[name] for name in ("assignee_id", "group_id")}
+        assert (both["assignee_id"], both["group_id"] is None) == (uid(held["owner_id"]), held["team"] is None)
+        audits = get(client, f"/tickets/{num(key)}/audits").json()
+        for sent in (both, {"group_id": both["group_id"]}):
+            assert changed(client, store, key, sent)["audit"] is None  # the whole store is as it was
+        assert get(client, f"/tickets/{num(key)}/audits").json() == audits
+
+
+def test_the_same_group_with_another_person(client, store):
+    """The rule of the group goes on for a person who is not the one the ticket has."""
+    key, team, was = "TKT-4143", ORDERS, "EMP-3387"
+    changed(client, store, key, {"assignee_id": 2003385, "group_id": 4000001}, {"owner_id": "EMP-3385"},
+            given_to("EMP-3385", team, (was, team)))
+    store.reset()
+    for person in (2003388, None):  # one who has no seat in this group, and nobody
+        changed(client, store, key, {"assignee_id": person, "group_id": 4000001}, {"owner_id": None},
+                given_to(None, team, (was, team)))
+        store.reset()
+    refused(client, store, key, {"assignee_id": 2003105, "group_id": 4000001}, details(assignee_id=(
+        "invalid", "2003105 has no seat in a group and can be given no ticket.")))
+
+
+def test_no_group_sent_back_to_a_ticket_without_one(client, store):
+    changed(client, store, "TKT-4101", {"assignee_id": uid(AGENT)}, {"owner_id": AGENT, "state": "open"}, [
+        *given_to(AGENT, None, (None, None)), moved("new", "open")])
+    changed(client, store, "TKT-4101", {"assignee_id": uid(AGENT), "group_id": None})
+    changed(client, store, "TKT-4101", {"group_id": None})
+    changed(client, store, "TKT-4101", {"assignee_id": 2003385, "group_id": None}, {"owner_id": None},
+            given_to(None, None, (AGENT, None)))
 
 
 def test_each_of_the_19_as_an_assignee(client, store):

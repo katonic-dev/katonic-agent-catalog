@@ -7,15 +7,14 @@ fault. ticket_changes.py stops the call when there are any, and only then writes
 
 from __future__ import annotations
 
-import json
 import re
 import unicodedata
 from datetime import datetime, timezone
 
-from ..routes import without_key
 from . import ids, people
+from .bodies import card_number, no_place, told
 from .fields import OF_THE_COMPANY, Field, field_of, shown, value_of, word_of, words
-from .shared import as_text, card_endings, entry, field_entry, has_inbox_seat, invalid, masked, spaced, teammates
+from .shared import as_text, entry, field_entry, has_inbox_seat, invalid, teammates
 
 BLANK, INVALID = "blank", "invalid"
 LONGEST_TEXT = 65_536        # bytes of a comment: the product cuts there, the door refuses
@@ -57,29 +56,11 @@ class Faults:
 
 
 # ------------------------------------------------------------------ words for a sentence
-def told(call, value) -> str:
-    """A value of the caller as a sentence names it. The company's key goes before the cut, so no part of it is left."""
-    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-    text = masked(without_key(call.ctx, text))
-    return text if len(text) <= 100 else text[:100] + "..."
-
-
 def _organizations(keys: list[str]) -> str:
     return " and ".join(str(ids.organization_id(key)) for key in keys) or "none"
 
 
 # ------------------------------------------------------------------ texts
-def card_number(written: str, sent: str) -> str | None:
-    """The sentence that refuses a card number (the company's rule EM-6), None where there is none. It is looked for in
-    the text as it would be written and in what was sent, with a space for every tag."""
-    endings = list(dict.fromkeys(card_endings(written, spaced(sent))))
-    if not endings:
-        return None
-    return (f"The text holds what the company's rule EM-6 takes for a card number (13 to 19 digits, ending "
-            f"{' and '.join(endings)}). The company keeps no card number in its records: leave it out, or give its last "
-            "four digits only.")
-
-
 def one_line(sent: str) -> str:
     """A text without its tags, every run of white space one space."""
     return " ".join(as_text(sent).split())
@@ -104,7 +85,7 @@ def comment_text(call, faults: Faults, sent: dict, name: str = "comment") -> str
 
 def no_uploads(faults: Faults, sent: dict) -> None:
     if sent.get("uploads"):
-        faults.add("comment", INVALID, "The company's records have no place for uploads.")
+        faults.add("comment", INVALID, no_place("uploads"))
 
 
 def subject(faults: Faults, sent: dict) -> str | None:
@@ -277,10 +258,11 @@ def _value(call, faults: Faults, field: Field, value) -> str | None:
 def with_whom(call, faults: Faults, sent: dict, owner: str | None = None, team: str | None = None) -> tuple:
     """(the key of the employee, the NAME of the team) the ticket goes to, each or None. owner and team are who has it.
 
-    A group keeps only a person who has a seat in it, whoever names the two. Somebody without a seat in any group
-    cannot be given a ticket and is refused.
+    A group keeps only a person who has a seat in it, whoever names the two. The group the ticket already has changes
+    nothing: whoever holds the ticket stays, with a seat there or without. Somebody without a seat in any group cannot
+    be given a ticket and is refused.
     """
-    store = call.store
+    store, holder = call.store, owner
     if sent.get("assignee_email") is not None:
         faults.add("assignee_email", INVALID, "No employee's address is held. Use assignee_id.")
     if sent.get("assignee_id") is not None:
@@ -296,19 +278,21 @@ def with_whom(call, faults: Faults, sent: dict, owner: str | None = None, team: 
     if "group_id" not in sent:
         return owner, team
     if sent["group_id"] is None:
-        return None, None
+        return holder if team is None and owner == holder else None, None
     group = ids.group_key(store, sent["group_id"])
     if group is None:
         faults.add("group_id", INVALID, f"There is no group {told(call, sent['group_id'])}.")
         return owner, team
-    return owner if owner in people.members(store, group) else None, store.data["su_teams"][group]["name"]
+    name = store.data["su_teams"][group]["name"]
+    kept = owner in people.members(store, group) or (name == team and owner == holder)
+    return owner if kept else None, name
 
 
 # ------------------------------------------------------------------ what cannot be written
 def without_a_place(faults: Faults, sent: dict) -> None:
     for name in WITHOUT_A_PLACE:
         if name in sent and sent[name] is not None and sent[name] != [] and sent[name] != {}:
-            faults.add(name, INVALID, f"The company's records have no place for {name}.")
+            faults.add(name, INVALID, no_place(name))
 
 
 def not_a_machine(faults: Faults, sent: dict) -> None:
