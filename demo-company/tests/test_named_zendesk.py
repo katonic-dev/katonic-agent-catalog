@@ -17,6 +17,7 @@ from mcp.client.streamable_http import streamable_http_client
 from company_demo.named import load_spec
 from company_demo.named.zendesk.tools import HANDLERS
 from conftest import H, KEY, create_app, free_port, make_env
+from named_key_outside import SHORT, with_a_short_key
 from named_zendesk_second import AGENT, API, MCP, last, tool
 
 DOOR = "/support/zendesk"
@@ -315,7 +316,7 @@ def test_the_schema_of_every_tool_as_the_list_has_it(client):
 
 
 def test_the_schema_of_a_tool_that_is_not_there(client, store):
-    def refused(given, shown):
+    def refused(given, shown, client=client, store=store):
         says = f"This door has no tool {shown}. tools/list gives the names."
         assert tool(client, "resolve_tool_schema", {"tool_name": given}) == (
             True, {"error": "RecordNotFound", "description": says})
@@ -324,8 +325,9 @@ def test_the_schema_of_a_tool_that_is_not_there(client, store):
     refused("createTicket", "createTicket")
     refused("ListTickets", "ListTickets")          # a route is no tool
     refused("x" * 101, "x" * 100 + "...")
-    refused(f"a{KEY}b", "a***b")
-    refused("x" * 95 + KEY, "x" * 95 + "***")      # the key goes before the cut, so no part of it is left
+    short = with_a_short_key()  # a longer key is refused at the front
+    refused(f"a{SHORT}b", "a***b", *short)
+    refused("x" * 97 + SHORT, "x" * 97 + "***", *short)  # the key goes before the cut, so no part of it is left
 
 
 # ------------------------------------------------------------------ who may ask, and what is refused in a plain sentence

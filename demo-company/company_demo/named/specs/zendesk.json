@@ -4883,7 +4883,7 @@
           "properties": {
             "query": {
               "type": "string",
-              "description": "What to look for: words, and terms such as type:ticket status<solved. 64 words at most.",
+              "description": "What to look for: words, and terms such as type:ticket status<solved. 64 terms and 10,000 characters at most.",
               "minLength": 1
             },
             "include": {

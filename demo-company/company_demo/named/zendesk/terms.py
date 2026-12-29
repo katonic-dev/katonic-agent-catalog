@@ -15,6 +15,7 @@ from ..routes import without_key
 from .shared import bad_search, now, unix
 
 MOST_TERMS = 64
+LONGEST_QUERY = 10_000  # characters
 LONGEST_SHOWN = 100  # characters of a term in a sentence
 _KEYWORD = re.compile(r'([^:<>"]*)(<=|>=|[:<>])(.*)', re.S)
 _DAY = r"([0-9]{4})-([0-9]{2})-([0-9]{2})"
@@ -43,6 +44,8 @@ class Term:
 # ------------------------------------------------------------------ cutting
 def terms(call, query: str) -> list[Term]:
     """The terms of a query, each read. They are parted by white space outside double quotes."""
+    if len(query) > LONGEST_QUERY:
+        raise bad_search(call, f"Parameter query holds {len(query):,} characters. It takes {LONGEST_QUERY:,} at most.")
     if query.count('"') % 2:
         raise bad_search(call, "The query has an open quote. Close it with a second one.")
     pieces = re.findall(r'(?:[^\s"]|"[^"]*")+', query)
@@ -79,9 +82,7 @@ def _with_keyword(call, term: Term, keyword: str, sign: str, text: str) -> Term:
     if not keyword:
         raise bad_search(call, f"{term.shown} has no keyword. Write the keyword right before {sign}, without a space.")
     if not re.fullmatch(r"[A-Za-z0-9_]+", keyword):
-        raise bad_search(call, f"{term.shown}: {without_key(call.ctx, keyword)[:LONGEST_SHOWN]} is no keyword. "
-                               "Put the term in quotes to look for "
-                               "the text.")
+        raise bad_search(call, f"{term.shown}: this is no keyword. Put the term in quotes to look for the text.")
     value, quoted = _unquoted(call, term, text)
     if not value:
         raise bad_search(call, f"{term.shown} has no value. Write the value right behind {sign}, without a space.")
@@ -138,6 +139,11 @@ def _against(sign: str, low, high):
     """The test of a sign for a stretch of time from low up to high, which is outside it."""
     return {":": lambda at: low <= at < high, "<": lambda at: at < low, "<=": lambda at: at < high,
             ">": lambda at: at >= high, ">=": lambda at: at >= low}[sign]
+
+
+def a_day(term: Term) -> bool:
+    """Whether a value is a whole day, such as 2026-11-28."""
+    return not term.open and re.fullmatch(_DAY, term.value) is not None
 
 
 def _day(term: Term):

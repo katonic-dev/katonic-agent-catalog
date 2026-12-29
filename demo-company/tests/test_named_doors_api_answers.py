@@ -10,8 +10,9 @@ from company_demo.named import doors, fault_of, install_door
 from company_demo.named.routes import RouteCall
 from conftest import H, KEY, create_app, make_env
 from named_doors_made_up import (  # noqa: F401  (app, store and client are fixtures)
-    A, B, BOXES, HOST, SELLER, THINGS, app, cases, client, door_a, door_b, last, refused, sales_of, state, store
+    A, B, BOXES, HOST, SELLER, THINGS, app, cases, client, door_a, door_b, last, refused, sales_of, state, store, with_doors
 )
+from named_key_outside import SHORT, with_a_short_key
 
 # ------------------------------------------------------------ links and cursors
 
@@ -157,32 +158,36 @@ def test_an_entry_of_the_list_of_calls_holds_every_field(client, store):
                      "outcome": "answered", "request_id": "1", "ignored": ["colour"], "version_asked": "v2"}
 
 
-def test_the_key_is_written_as_stars_wherever_it_stands(client, store):
-    client.get(f"{THINGS}/{KEY}", headers=H)
-    client.get(f"{THINGS}?{KEY}=1", headers=H)
-    client.get(f"{A}/api/{KEY}/things", headers=H)
-    shown = client.get(THINGS, headers={**H, "X-Demo-User": KEY})
-    assert KEY not in shown.text and shown.json()["about"] == "***"
+def test_the_key_is_written_as_stars_wherever_it_stands():
+    """A key of 8 characters or more is refused at the front (test_named_doors_key.py), so this one is shorter."""
+    client, store = with_a_short_key(with_doors)
+    client.get(f"{THINGS}/{SHORT}", headers=H)
+    client.get(f"{THINGS}?{SHORT}=1", headers=H)
+    client.get(f"{A}/api/{SHORT}/things", headers=H)
+    shown = client.get(THINGS, headers={**H, "X-Demo-User": SHORT})
+    assert SHORT not in shown.text and shown.json()["about"] == "***"
     text = json.dumps(store.calls)
-    assert KEY not in text
+    assert SHORT not in text
     assert store.calls[0]["path"] == "/rest/api/v3/things/***" and store.calls[0]["reason"] == "There is no thing ***."
     assert store.calls[1]["ignored"] == ["***"] and store.calls[2]["version_asked"] == "***"
 
 
-def test_no_part_of_the_key_is_left_where_a_text_is_cut_nor_where_the_path_hides_it(client, store):
-    client.get(f"{THINGS}/%74est-key-123", headers=H)  # the first letter written with a percent sign
+def test_no_part_of_the_key_is_left_where_a_text_is_cut_nor_where_the_path_hides_it():
+    client, store = with_a_short_key(with_doors)
+    client.get(f"{THINGS}/%6BEy_7", headers=H)  # the first letter written with a percent sign
     assert last(store)["path"] == "/rest/api/v3/things/***"
     client.get(f"{THINGS}/a%2Fb%20c", headers=H)
     assert last(store)["path"] == "/rest/api/v3/things/a%2Fb%20c"  # any other path stays as it was sent
-    long = "x" * 50 + KEY  # cut at 57 or 60 characters, a part of the key would be left
+    stars = "x" * 57 + "***"
+    long = "x" * 57 + SHORT  # cut at 57 or 60 characters, a part of the key would be left
     version = client.get(f"{A}/api/{long}/things", headers=H)
-    assert "The version " + "x" * 50 + "*** is not served." in version.json()["description"]
+    assert f"The version {stars} is not served." in version.json()["description"]
     name = client.get(f"{BOXES}?{long}=1", headers=H)
-    assert name.json()["message"].startswith("Unknown parameter " + "x" * 50 + "***. ")
+    assert name.json()["message"].startswith(f"Unknown parameter {stars}. ")
     field = client.post(THINGS, headers=H, json={"thing": {"name": "x"}, long: 1})
-    assert field.json()["description"].startswith("Unknown field " + "x" * 50 + "***. ")
+    assert field.json()["description"].startswith(f"Unknown field {stars}. ")
     for text in (version.text, name.text, field.text, json.dumps(store.calls)):
-        assert "test-k" not in text and "est-key" not in text
+        assert "xk" not in text.lower() and "key_" not in text.lower() and "ey_7" not in text.lower()
 
 
 def test_a_long_path_and_a_long_reason_are_cut(client, store):

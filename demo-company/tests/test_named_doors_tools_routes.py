@@ -15,6 +15,7 @@ from company_demo.named.door import INSTALLED
 from conftest import H, KEY, create_app, make_env
 from named_doors_made_up import (ADVISER, OTHER_SELLER, ROUTES_A, SELLER, SPEC_A, THINGS, accepts_a, last, refusal_a, sales_of,
                                  state, tool)
+from named_key_outside import SHORT, with_a_short_key
 
 MCP = "/sales/alphadesk/mcp"
 TOOLS = {
@@ -413,10 +414,18 @@ def test_every_tool_that_reads_answers_and_writes_nothing(client, store):
     assert len(reading) == 9 and left == {"boom", "wrongly_writes"}  # their code fails, each for a test of its own
 
 
-def test_no_part_of_the_key_is_left_in_the_sentence_of_a_tool(client, store):
+def test_no_part_of_the_key_is_left_in_the_sentence_of_a_tool():
+    door = made()
+
+    def with_the_door(app):
+        install_door(sales_of(app), app.state.ctx, door)
+        return app
+
+    client, store = with_a_short_key(with_the_door)
     for name in ("show_thing", "overview"):  # a tool that is a route, and one with a schema of its own
-        says = refused(client, name, {"x" * 50 + KEY: 1})
-        assert says.startswith("Unknown argument " + "x" * 50 + "***. ") and last(store)["reason"] == says
+        says = refused(client, name, {"x" * 57 + SHORT: 1})
+        assert says.startswith("Unknown argument " + "x" * 57 + "***. ") and last(store)["reason"] == says
+    INSTALLED.discard(door)
 
 
 # ------------------------------------------------------------ what stops the service

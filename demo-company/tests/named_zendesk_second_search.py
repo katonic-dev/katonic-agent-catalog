@@ -100,6 +100,11 @@ def T(holds):
     return lambda d: tickets(d, holds)
 
 
+def on_the_day(*names, day="2026-11-25"):
+    """The tickets that hold a time of this day under one of the names. No names: none of them."""
+    return T(lambda one: any((one[name] or "").startswith(day) for name in names))
+
+
 def U(holds):
     return lambda d: users(d, lambda key: holds(d, key))
 
@@ -197,8 +202,15 @@ FINDS = {
     "custom_field_5000110:waiting_on_us": T(lambda one: one["state"] == "waiting on us"),
     "custom_field_5000103:ORD-4502": T(lambda one: one["order_id"] == "ORD-4502"), "custom_field_5000103:ORD-1": lambda d: set(),
     "custom_field_5000105:ferry": T(lambda one: whole(one["site_address"], "ferry")),
-    # a time is shown as 2026-11-25T09:00:00Z, and its day runs on into the hour as one word
-    "custom_field_5000112:2026-11-25": lambda d: set(), "custom_field_5000112:2026-11-25*": lambda d: {4191},
+    # a time is shown as 2026-11-25T09:00:00Z, and a whole day finds every time of it
+    "custom_field_5000111:2026-11-25": on_the_day("first_response_at"),
+    'custom_field_5000112:"2026-11-25"': on_the_day("resolved_at"),
+    "custom_field_5000113:2026-11-16": on_the_day("closed_at", day="2026-11-16"), "-custom_field_5000112:2026-11-25": lambda d: tickets(d) - {4191},
+    "custom_field_5000112:2026-11": on_the_day("resolved_at", day="2026-11"),
+    "custom_field_5000112:2026-11-2*": on_the_day("resolved_at", day="2026-11-2"),
+    "custom_field_5000103:2026-11-25": on_the_day(), "fieldvalue:2026-02-30": on_the_day(),
+    "fieldvalue:2026-11-25": on_the_day("first_response_at", "resolved_at", "closed_at"),
+    "custom_field_5000112:2026-11-25": lambda d: {4191}, "custom_field_5000112:2026-11-25*": lambda d: {4191},
     "custom_field_5000115:valve*": T(lambda one: begun(",".join(one["attachments"]), "valve")),
     "fieldvalue:ORD-4502": T(lambda one: any_field(one, "ord 4502", "ord-4502")),
     "fieldvalue:delivery": T(lambda one: any_field(one, "delivery", "delivery")),

@@ -12,12 +12,11 @@ import re
 from dataclasses import dataclass
 from typing import Callable
 
-from ..routes import without_key
 from . import ids, people
 from .fields import CHANNELS, OF_THE_COMPANY, PRIORITIES, STATUSES, field_of, shown, status_of, value_of, words as options
 from .paging import ordered, page_of, sorted_as_asked
 from .shared import TICKETS, acting, bad_search, bad_value, masked, unix, when
-from .terms import LONGEST_SHOWN, Term, date_test, follow, terms, words
+from .terms import Term, a_day, date_test, follow, terms, words
 from .tickets import columns, comments, group_key, side_data, submitter, ticket, tickets, updated_at
 
 TYPES = ("ticket", "user", "organization", "group")
@@ -215,9 +214,17 @@ def _option_test(term: Term):
     return lambda value: value is not None and (value.startswith(asked) if term.open else value == asked)
 
 
+def _on_the_day(term: Term):
+    """Whether the time a ticket field shows, 2026-11-25T09:14:00Z, lies on the day of the value."""
+    return lambda text: (text or "").startswith(f"{term.value}T")
+
+
 def _custom_field(field):
     def read(call, term):
-        if field.type == "tagger":
+        if field.of_a_time and a_day(term):
+            date_test(call, term)  # refuses a day that is not in the calendar, as solved: does
+            test = _on_the_day(term)
+        elif field.type == "tagger":
             test, served = _option_test(term), [value_of(word) for word in options(call.store, field)]
             if not any(test(value) for value in served):
                 raise bad_search(call, f"{term.shown}: {term.keyword} takes {', '.join(served)}.")
@@ -229,10 +236,11 @@ def _custom_field(field):
 
 def _fieldvalue(call, term):
     text, option = _text_test(call, term), _option_test(term)
+    time = _on_the_day(term) if a_day(term) else text
 
     def fits(kind, key):
         held = _ticket(call, key)
-        return any((option if field.type == "tagger" else text)(shown(field, held.get(field.source)))
+        return any((option if field.type == "tagger" else time if field.of_a_time else text)(shown(field, held.get(field.source)))
                    for field in OF_THE_COMPANY)
     return fits
 
@@ -313,8 +321,8 @@ def _keyword(call, term: Term) -> Keyword:
     else:
         own = next((field for field in OF_THE_COMPANY if name in (field.key, field.source)), None)
         hint = f"Use custom_field_{ids.field_id(own.number)}, or put" if own else "Put"
-        raise bad_search(call, f"{term.shown}: {without_key(call.ctx, name)[:LONGEST_SHOWN]} is no keyword of this "
-                               f"search. {hint} the term in quotes to look for the text.")
+        raise bad_search(call, f"{term.shown}: this is no keyword of this search. {hint} the term in quotes to look for "
+                               "the text.")
     if term.sign != ":" and not served.compares:
         raise bad_search(call, f"{term.shown}: {name} takes : only.")
     return served

@@ -5,10 +5,11 @@ import json
 
 import pytest
 
-from conftest import H, KEY
+from conftest import H
 from named_doors_made_up import (  # noqa: F401  (app, store and client are fixtures)
-    A, BOXES, MB, THINGS, app, client, last, one_door, post, refused, route, state, store
+    A, BOXES, MB, THINGS, app, client, last, one_door, post, refused, route, state, store, with_doors
 )
+from named_key_outside import SHORT, with_a_short_key
 
 # ------------------------------------------------------------ the query
 
@@ -169,9 +170,9 @@ def test_a_refusal_is_told_the_limit_and_the_scope(client):
 
 
 def test_a_long_value_is_cut_after_the_key_is_taken_out_of_it(client):
-    sent = "x" * 195 + KEY  # cut first, the value would end with a part of the key
-    body = refused(client.get(f"{THINGS}?limit={sent}", headers=H), 400, "bad_value")
-    assert body["more"] == {"value": "x" * 195 + "***"}
+    sent = "x" * 197 + SHORT  # cut first, the value would end with a part of the key
+    body = refused(with_a_short_key(with_doors)[0].get(f"{THINGS}?limit={sent}", headers=H), 400, "bad_value")
+    assert body["more"] == {"value": "x" * 197 + "***"}
     body = refused(client.post(THINGS, headers=H, json={"thing": {"name": "y" * 500}}), 400, "bad_value")
     assert body["more"] == {"value": "y" * 200}
 

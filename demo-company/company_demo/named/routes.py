@@ -19,8 +19,8 @@ from urllib.parse import quote
 from ..common import Ctx
 from .api_spec import (cursor_names, families, fixed_of, path_names, pattern_misfit, reached, required_headers, routes_of,
                        served_headers, targets_of)
-from .checks import (NOTHING, DoorError, Misfit, arguments_problem, fits, kinds_of, names_of, not_a_value, printable, properties,
-                     too_deep, without_unknown)
+from .checks import (NOTHING, DoorError, Misfit, arguments_problem, fits, key_anywhere, key_out_of, kinds_of, names_of,
+                     not_a_value, printable, properties, too_deep, without_unknown)
 
 if TYPE_CHECKING:
     from .door import NamedDoor
@@ -172,17 +172,19 @@ def call_of_tool(call) -> RouteCall:
 # ---------------------------------------------------------------- refusing
 
 def without_key(ctx: Ctx, value: Any) -> Any:
-    """A text, or the texts of a list or an object, with the company's key written as ***."""
+    """A text, or the texts of a list or an object, with the company's key written as ***, in any case of letters.
+
+    The second line: a call that holds a key of 8 characters or more outside its credential is refused at the front."""
     if isinstance(value, dict):
         return {without_key(ctx, name): without_key(ctx, item) for name, item in value.items()}
     if isinstance(value, (list, tuple)):
         return type(value)(without_key(ctx, item) for item in value)
-    key = ctx.settings.api_key
-    if not isinstance(value, str) or not key:
-        return value
-    for form in {key, quote(key, safe=""), quote(key)}:
-        value = value.replace(form, "***")
-    return value
+    return key_out_of(value, ctx.settings.api_key) if isinstance(value, str) else value
+
+
+def holds_key(ctx: Ctx, value: Any) -> bool:
+    """Whether what a caller sent holds the company's key, in a name or a text at any depth. No for a short key."""
+    return key_anywhere(value, ctx.settings.api_key)
 
 
 def _value_text(value: Any, place: str) -> str:
@@ -357,26 +359,31 @@ def check_body(call: RouteCall) -> None:
         raise refuse(call, problem, "body")
 
 
-def body_from_text(call: RouteCall, raw: bytes, content_type: str) -> Any:
-    """The body as it was sent, read as JSON. None for no body, or for white space alone."""
+def read_json(raw: bytes) -> tuple[Any, bool]:
+    """(the value, True), or (None, False) for what is no JSON."""
+    try:
+        return json.loads(raw), True
+    except (ValueError, RecursionError):
+        return None, False
+
+
+def body_from_text(call: RouteCall, raw: bytes, content_type: str, read: tuple[Any, bool] | None = None) -> Any:
+    """The body as it was sent, read as JSON. None for no body, or for white space alone. read: what read_json gave."""
     if not raw.strip():
         return None
     kind = content_type.split(";")[0].strip().lower()
     if call.record.get("body") is not None and (kind == "application/x-www-form-urlencoded" or kind.startswith("multipart/")):
         raise fault_of(call, "not_json", f"The body is sent as {kind}. Send JSON, with Content-Type: application/json.",
                        place="body")
-    try:
-        value = json.loads(raw)
-        if value is None:  # the word null is a value and not the absence of a body
-            misfit = fits(value, call.record.get("body") or {"type": "object"}, "The body")
-            if misfit:
-                raise refuse(call, misfit, "body")
-            return value
-        if not too_deep(value):
-            return value
-        problem = "The body is nested too deep to read."
-    except (ValueError, RecursionError):
-        problem = "The body cannot be read as JSON."
+    value, good = read or read_json(raw)
+    if good and value is None:  # the word null is a value and not the absence of a body
+        misfit = fits(value, call.record.get("body") or {"type": "object"}, "The body")
+        if misfit:
+            raise refuse(call, misfit, "body")
+        return value
+    if good and not too_deep(value):
+        return value
+    problem = "The body is nested too deep to read." if good else "The body cannot be read as JSON."
     if call.record.get("body") is None:
         raise fault_of(call, "bad_value", "This route takes no body. Send none, or an empty object.", place="body",
                        value=raw.decode("utf-8", "replace"))

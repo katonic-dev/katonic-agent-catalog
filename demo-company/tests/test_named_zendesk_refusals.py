@@ -11,6 +11,7 @@ from company_demo.named import load_spec
 from company_demo.named.routes import Fault, RouteCall
 from company_demo.named.zendesk import DOOR, shared
 from conftest import H, create_app, make_env
+from named_key_outside import SHORT, with_a_short_key
 from named_zendesk_second import ADMIN, AGENT, MCP, READ, REST, basic, get, last, tool
 
 INVALID_TEXT = "Record validation errors"
@@ -163,8 +164,9 @@ def test_a_header_or_an_effect_that_does_not_fit(client):
 
 
 def test_a_value_is_shown_without_the_key_and_cut(client):
-    key = H["X-API-Key"]
-    assert get(client, "/tickets", sort_by=f"a{key}b").json()["error"] == "Invalid sort_by parameter: a***b"
+    short, _ = with_a_short_key()  # a longer key is refused at the front
+    for key in (SHORT, SHORT.lower()):
+        assert get(short, "/tickets", sort_by=f"a{key}b").json()["error"] == "Invalid sort_by parameter: a***b"
     assert get(client, "/tickets", sort_by="x" * 900).json()["error"] == "Invalid sort_by parameter: " + "x" * 200
 
 
@@ -247,7 +249,11 @@ def test_the_place_and_the_route_choose_the_layout_of_a_value(call):
     ticket = shared.bad_value(call("UpdateTicket"), "ticket.custom_fields[0].id", 7, "No.", "body")
     assert ticket.status == 422 and list(ticket.payload["details"]) == ["custom_fields.id"]
     article = shared.bad_value(call("UpdateArticle"), "article.title", "x", "No.", "body")
-    assert (article.status, article.payload) == (400, {"errors": {"article.title": ["No."]}})
+    assert (article.status, article.payload) == (400, {"errors": {"title": ["No."]}})
+    for name, shown in (("translation.body", "body"), ("article.translations[0].title", "translations.title"),
+                        ("article", "article"), ("translation", "translation"), ("", "body")):
+        gave = shared.bad_value(call("UpdateTranslation"), name, "x", "No.", "body")
+        assert (gave.status, gave.payload) == (400, {"errors": {shown: ["No."]}}), name
 
 
 def test_a_repeated_key(call):

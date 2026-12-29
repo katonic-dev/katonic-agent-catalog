@@ -14,6 +14,7 @@ from named_doors_made_up import (  # noqa: F401  (app, store and client are fixt
     A, ADVISER, B, BOXES, MB, OTHER_SELLER, SELLER, SPEC_A, SPEC_B, THINGS, app, basic, boom, client, door_a, last,
     one_door, post, refused, route, rpc, sales_of, state, store, with_doors
 )
+from named_key_outside import SAYS, SHORT, with_a_short_key
 
 # ------------------------------------------------------------ the routes served are the recorded ones
 
@@ -314,9 +315,13 @@ def test_no_key_and_a_wrong_key_get_the_doors_layout_and_are_not_listed(client, 
 def test_a_key_in_the_query_or_the_body_is_never_a_credential_and_is_not_repeated(client, store):
     refused(client.get(f"{THINGS}?api_key={KEY}"), 401, "no_key")
     reply = client.get(f"{THINGS}?api_key={KEY}", headers=H)
+    refused(reply, 400, "bad_value", SAYS)  # with the key in it, it is the refusal of the front
+    assert KEY not in reply.text and KEY not in json.dumps(store.calls)
+    short, calls = with_a_short_key(with_doors)
+    reply = short.get(f"{THINGS}?api_key={SHORT}", headers=H)
     refused(reply, 422, "not_served", "Parameter api_key would carry a key, and a key is read from a header only. Send it "
                                       "in Authorization: Bearer.")
-    assert KEY not in reply.text and KEY not in json.dumps(store.calls)
+    assert SHORT not in reply.text and SHORT not in json.dumps(calls.calls)
 
 
 def test_with_the_key_check_off_any_credential_passes_and_basic_still_names_the_user():

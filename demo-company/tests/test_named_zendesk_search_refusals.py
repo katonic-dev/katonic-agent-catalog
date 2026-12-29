@@ -1,10 +1,13 @@
 """What the search of the Zendesk door refuses. A term is served or the whole search is refused with the term named: each
 sentence is written out here."""
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import KEY as SECRET, create_app, make_env
+from conftest import create_app, make_env
+from named_key_outside import SHORT, with_a_short_key
 from named_zendesk_second import get, last, tool
 
 TOOL = "C_zendesk-public-api_list_search_results"
@@ -52,13 +55,11 @@ UNREADABLE = {
     "created>= 2026-11-28": "created>= has no value. Write the value right behind >=, without a space.",
     'status:""': 'status:"" has no value. Write the value right behind :, without a space.',
     "status :open": ":open has no keyword. Write the keyword right before :, without a space.",
-    "re-do:it": f"re-do:it: re-do is no keyword. {LOOK}", "--status:new": f"--status:new: -status is no keyword. {LOOK}",
-    "a/b<c": f"a/b<c: a/b is no keyword. {LOOK}",
-    "10:30": f"10:30: 10 is no keyword of this search. {LOOK}",
-    "colour:red": f"colour:red: colour is no keyword of this search. {LOOK}",
-    "assignee_id:2003384": f"assignee_id:2003384: assignee_id is no keyword of this search. {LOOK}",
-    "category:delivery": "category:delivery: category is no keyword of this search. Use custom_field_5000101, or put the term "
-                         "in quotes to look for the text.",
+    **{text: f"{text}: this is no keyword. {LOOK}" for text in ("re-do:it", "--status:new", "a/b<c")},
+    **{text: f"{text}: this is no keyword of this search. {LOOK}" for text in ("10:30", "colour:red", "assignee_id:2003384")},
+    "category:delivery": "category:delivery: this is no keyword of this search. Use custom_field_5000101, or put the term in "
+                         "quotes to look for the text.",
+    "valve " * 1666 + "valves": "Parameter query holds 10,002 characters. It takes 10,000 at most.",
     "val*": f"val*: {STAR_IN_A_WORD}", '"late del*"': f'"late del*": {STAR_IN_A_WORD}', "*": f"*: {STAR_IN_A_WORD}",
     "subject:de*y": f"subject:de*y: {STAR_WITHIN}", "subject:*": f"subject:*: {STAR_WITHIN}",
     "email:hester*@brightwell-plumbing.example": f"email:hester*@brightwell-plumbing.example: {STAR_WITHIN}",
@@ -105,7 +106,8 @@ DATES = {
         "created>1234567890123hours")},
     **{text: f"{text}: there is no such date." for text in (
         "created:2026-02-30", "created:2026-13-01", "created>2026-11-30T25:00:00Z", "created>2026-11-30T10:00:00+99:00",
-        "created:0000-01-01", "created>99999years")},
+        "created:0000-01-01", "created>99999years", "custom_field_5000111:2026-02-30", "custom_field_5000112:2026-13-01",
+        "custom_field_5000113:0000-00-00")},
     **{text: f"{text}: {SPAN}" for text in ("created:4hours", "updated>=4hours", "solved<=2days")}}
 
 NOT_HELD = {
@@ -173,14 +175,27 @@ def test_64_terms_are_read(client):
 
 def test_a_long_term_is_cut_in_the_sentence(client, store):
     refused(client, store, "z" * 5000 + "*", f"{'z' * 100}...: {STAR_IN_A_WORD}")
-    refused(client, store, "z" * 5000 + ":x", f"{'z' * 100}...: {'z' * 100} is no keyword of this search. {LOOK}")
+    refused(client, store, "z" * 5000 + ":x", f"{'z' * 100}...: this is no keyword of this search. {LOOK}")
 
 
-def test_no_part_of_the_key_is_left_where_a_long_term_is_cut(client, store):
-    for query in ("x:" + "x" * 93 + SECRET, "x" * 95 + SECRET + ":x", "x" * 95 + SECRET + "*x"):
-        reply = get(client, "/search", query=query)
-        assert reply.status_code == 422 and "***" in last(store)["reason"]
-        assert SECRET[:5] not in reply.text and SECRET[:5] not in str(last(store)), query
+def test_a_query_of_10_000_characters_is_read_and_a_longer_one_is_not(client, store):
+    whole = "valve" + " " * 9995
+    assert get(client, "/search", query=whole).json()["count"] == get(client, "/search", query="valve").json()["count"] > 0
+    sentence = "Parameter query holds 10,001 characters. It takes 10,000 at most."
+    refused(client, store, whole + " ", sentence)
+    assert tool(client, TOOL, {"query": whole})[0] is False
+    assert tool(client, TOOL, {"query": whole + " "}) == (True, {"error": "invalid", "description": sentence})
+
+
+def test_no_part_of_the_key_is_left_where_a_long_term_is_cut_or_a_keyword_is_put_in_small_letters():
+    """A key of 8 characters or more is refused at the front (test_named_zendesk_key.py), so this one is shorter."""
+    client, store = with_a_short_key()
+    for key in (SHORT, SHORT.lower(), SHORT.upper()):
+        for query in ("x:" + "x" * 95 + key, "x" * 97 + key + ":x", "x" * 97 + key + "*x", f"{key}:x", f"{key}<3", f"{key}-a:x"):
+            reply = get(client, "/search", query=query)
+            assert reply.status_code == 422 and "***" in last(store)["reason"]
+            for text in (reply.text, str(last(store))):
+                assert "key_" not in text.lower() and "xk" not in text.lower(), query
 
 
 @pytest.mark.parametrize("name, value", [("sort_by", "status"), ("sort_order", "asc")])
@@ -224,8 +239,19 @@ def test_a_bad_page(client, name, value, sentence):
 
 
 def test_pages_by_cursor_are_not_there(client, store):
-    """The reference prints no page[size] on this route, so the name is passed over and listed, as on every route."""
-    whole = get(client, "/search", query="valve").json()
-    assert get(client, "/search", **{"query": "valve", "page[size]": 5}).json() == whole
-    assert last(store)["ignored"] == ["page[size]"]
-    assert tool(client, TOOL, {"query": "valve", "page": {"size": 5}})[0] is True
+    """The product has numbered pages only here. The route and the tool say so in the same words."""
+    expected = {"errors": [{"code": "InvalidPaginationParameter",
+                            "title": "This list has numbered pages only. Send page and per_page."}]}
+    for name in ("page[size]", "page[after]", "page[number]", "page[]"):
+        reply = get(client, "/search", **{"query": "valve", name: 5})
+        assert (reply.status_code, reply.json()) == (400, expected), name
+        assert (last(store)["reason"], last(store)["outcome"]) == (expected["errors"][0]["title"], "refused")
+        assert "ignored" not in last(store)
+    for page in ({"size": 5}, {"size": 5, "after": "x"}, {"number": 1}, {}):
+        assert tool(client, TOOL, {"query": "valve", "page": page}) == (True, expected), page
+    # numbered pages take, on both, and another value of page has its own sentence
+    assert get(client, "/search", query="valve", page=2, per_page=1).json() == json.loads(json.dumps(
+        tool(client, TOOL, {"query": "valve", "page": 2, "per_page": 1})[1]).replace("/rest-read/", "/rest/"))
+    assert tool(client, TOOL, {"query": "valve", "page": "x"})[1]["errors"][0]["title"] == "Parameter page must be a whole number."
+    # a route without paging passes the name over, as it passes over every name the reference does not print
+    assert get(client, "/slas/policies", **{"page[size]": 5}).status_code == 200 and last(store)["ignored"] == ["page[size]"]

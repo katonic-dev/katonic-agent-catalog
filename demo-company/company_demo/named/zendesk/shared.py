@@ -24,6 +24,7 @@ _HELP_CENTRE = {ident for ident, record in _ROUTES.items() if record["path"].sta
 _CHANGES = {ident for ident, record in _ROUTES.items() if record["effect"] == "change"}
 _TICKET_BODIES = ("CreateTicket", "UpdateTicket")
 _MOVES_ONLY = ("UpdateArticle", "UpdateArticleByLocale")
+_NUMBERED = {ident for ident, record in _ROUTES.items() if (record.get("paging") or {}).get("styles") == ["offset"]}
 _OF_THE_TRANSLATION = ("article.title", "article.body", "article.draft", "article.locale")
 _CHATS = ("ListChats", "ShowChat")
 
@@ -186,9 +187,17 @@ def _reason(fault: Fault) -> str:
                 "(C_helpcenter_updateTranslation).")
     if fault.kind == "missing" and fault.place in ("query", "body"):
         return f"{'Parameter' if fault.place == 'query' else 'Field'} {name} is missing."
+    if fault.route in _NUMBERED and _asks_for_a_cursor(fault):
+        return "This list has numbered pages only. Send page and per_page."
     if fault.kind == "bad_value" and name == "include":
         return re.sub(r"\[[0-9]+\] must be one of: ", " takes ", fault.reason)
     return fault.reason
+
+
+def _asks_for_a_cursor(fault: Fault) -> bool:
+    """Whether a refused parameter is a page by cursor: page[size] in an address, {"size": 5} as the page of a tool."""
+    return fault.kind == "bad_value" and fault.place == "query" and (
+        fault.name.startswith("page[") or (fault.name == "page" and fault.detail.get("value", "").startswith("{")))
 
 
 def _titled(title: str):
@@ -239,13 +248,13 @@ def _bad_cursor(fault: Fault, reason: str):
 def _parameter(fault: Fault, reason: str):
     """A parameter or a field that is bad, lacks, is unknown or is not served: by its name, its place and its route."""
     if fault.kind == "bad_value" and re.fullmatch(r"page|per_page|page\[.*\]|sort", fault.name):
-        if fault.name == "page[size]":
+        if fault.name == "page[size]" and fault.route not in _NUMBERED:
             reason = "page[size] must be a positive integer <= 100"
             reason += f"; got {fault.detail['value']}" if "value" in fault.detail else ""
         return _bad_page(fault, reason)
     name = _plain(fault.name)
     if fault.route in _HELP_CENTRE:
-        return 400, {"errors": {name: [reason]}}, reason
+        return 400, {"errors": {name.removeprefix("article.").removeprefix("translation."): [reason]}}, reason
     if fault.route in _TICKET_BODIES and fault.place == "body":
         kind = "blank" if fault.kind == "missing" else "invalid"
         return 422, _record_invalid({name.removeprefix("ticket."): [entry(kind, reason)]}), reason

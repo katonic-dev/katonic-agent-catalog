@@ -18,7 +18,10 @@ door adds addresses. It changes none.
 2. **Arguments are refused, never dropped.** An argument the tool does not have, a missing required argument or a
    value of the wrong type is refused with a message that names it. Nothing is guessed. A text that holds half of
    a character pair (an emoji cut in two) is not text and is refused the same way, at any depth of the arguments:
-   stored, it could not be written out again.
+   stored, it could not be written out again. A message that holds the company's key (of 8 characters or more, in
+   any case of letters) in a name or a text, or that is sent to an address whose query holds it, is refused
+   before anything of it is read, and nothing that was sent is repeated: a tool as for a bad argument, any other
+   message with the protocol's error for invalid params.
 3. **Answers come from the company's records, in the product's shape.** The same accounts, contacts, deals,
    tickets and people the plain door reads. Field names, ids and the layout of a result follow the product.
    Where the vendor does not publish the result of an MCP tool, the result follows the product's public API and
@@ -89,7 +92,13 @@ change in the company's records.
    where the spec records it, `Authorization: Basic` with the key as the password; the first that is present
    decides. A key in the query or in a body is never a credential: a parameter that would carry one is
    refused by name, without its value. No sign-in is played, and no route hands out a token. A missing key
-   and a wrong key are refused in the product's layout, never in the company's own.
+   and a wrong key are refused in the product's layout, never in the company's own. A call with a good key that
+   holds the key anywhere else as well (the path, the query, a header the door reads, the user part of Basic, the
+   body) is refused as a bad value, with 400 and without the value: the refusal names only the place. The host
+   name of the address is not looked at: it is the service's own name and no secret. This holds for a key of 8
+   characters or more, in any case of letters, so a key should be a random text that no call holds by chance. A
+   shorter key could stand inside an ordinary word. A call that holds it is read, a refusal writes it as `***`,
+   and the links of a list repeat it as it was sent.
 4. **Who is calling.** The spec says whether the API acts as one person or as the account, names the door's
    default employee and says whom the door accepts. Another employee is chosen by `?user=<employee id>`, by
    the header `X-Demo-User`, or by the user part of Basic where the product's form names a user. An id the
@@ -291,9 +300,9 @@ status or the headers are its own. To refuse, it raises `RouteError`. What the s
 runs it hands to the door's `refusal` as a `Fault`: its kind (one of the cases above), status, reason, the name
 it is about, the place of that name (`path`, `query`, `header`, `body` or none), the form the credential came in,
 and the value that was sent, as text of at most 200 characters with the key written as `***`. `refusal` gives the
-product's layout for it. A request is checked in this order, and the first refusal wins: the key, the user, the
-path and the method, the effect of the address, the version, the size of the body and that it is JSON, the
-headers, the query, the fields of the body.
+product's layout for it. A request is checked in this order, and the first refusal wins: the key, the key outside
+its credential, the user, the path and the method, the effect of the address, the version, the size of the body
+and that it is JSON, the headers, the query, the fields of the body.
 
 ## Adding a door
 

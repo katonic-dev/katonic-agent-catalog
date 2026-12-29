@@ -167,7 +167,9 @@ that a caller can follow an id that an answer gave, learn the language of the he
   the user part EMP-3043/token, with an employee's id before the slash, and the key as password. Nothing before
   `/token` is `EMP-3043`. The chat routes take a Bearer token only; `X-API-Key` passes there too. The product tells a
   caller with a wrong Basic key nothing but "Couldn't authenticate you", and so does the door. The sentence that says
-  what was wrong with the form goes to the log of the service.
+  what was wrong with the form goes to the log of the service. A call that holds the key anywhere else as well, in the
+  address, a header, a body or an argument, is refused with 400, and nothing of it is repeated. The host name of the
+  address is not looked at.
 - **An id is a whole number**, and a chat's id is a text. The company's key (`TKT-4101`) is not an id. It stands in
   `external_id` of a ticket, a user and an organization, and first in the `description` of a group and a section. An
   id of one type is never found as another type.
@@ -183,7 +185,7 @@ that a caller can follow an id that an answer gave, learn the language of the he
 - **Nothing is dropped without a word.** An argument a tool does not have is refused, and so is a field that a body does
   not have. A parameter of the reference that the door does not serve is refused by name. A name the reference does not
   print is passed over, as in the product, and stands under `ignored` in `GET /admin/calls`. Inside `page[...]` an
-  unknown name is refused on a list that pages by cursor.
+  unknown name is refused on a list that pages by cursor, and every name on a list with numbered pages only.
 
 ### Pages
 
@@ -201,7 +203,8 @@ that a caller can follow an id that an answer gave, learn the language of the he
   The search takes the number only, and `C_zendesk-public-api_list_ticket_audits` the object only.
 - `ListTicketAudits` pages by cursor only, with four fields at the top of the answer: `after_url`, `after_cursor`,
   `before_url` and `before_cursor`. `page` and `per_page` are passed over there. `ListTicketFields` gives all fields
-  in one answer, or pages by cursor. `ListSearchResults` pages by number only, and `page[size]` is passed over there.
+  in one answer, or pages by cursor. `ListSearchResults` has numbered pages only: `page[size]` is refused there, and so
+  is any other name inside `page[...]`.
 
 ### Order
 
@@ -259,8 +262,9 @@ faults:
     {"error": "IdempotentRequestError", "description": "Request parameters don't match the given idempotency key"}
 
 `help_centre` is the layout of the help centre routes, with 400, for a value that does not fit, a parameter that is not
-served, a field the body does not have, and what is missing. `check_execution` and `resolve_tool_schema` refuse in the
-layout of `not_found`, with our sentence as the description.
+served, a field the body does not have, and what is missing. A field stands there under its own name, without `article.`
+or `translation.` in front. `check_execution` and `resolve_tool_schema` refuse in the layout of `not_found`, with our
+sentence as the description.
 
 ## What stands as what
 
@@ -536,8 +540,8 @@ refused, never skipped: the whole search is refused and the term is named.
 
 **Joining.** Different terms must all hold. The same keyword with `:` more than once is a choice:
 `status:new status:open`. With `<` or `>` more than once it is a range. Brackets and the words `AND`, `OR` and `NOT`
-in capitals are refused. A query takes at most 64 terms. A keyword narrows the search to the types that have it, so
-`status:open` alone looks at tickets only.
+in capitals are refused. A query takes at most 64 terms and at most 10,000 characters: both limits are ours. A keyword
+narrows the search to the types that have it, so `status:open` alone looks at tickets only.
 
 **Free words** are looked for in the subject and every comment of a ticket, internal notes too; in the name, the email
 and the details of a user; in the name and the domain of an organization; in the name of a group. A number alone also
@@ -579,8 +583,10 @@ finds the ticket with that id. `fieldvalue:` looks in the ticket fields.
   (`created>4hours` is less than 4 hours ago). A span counts back from the minute after the latest moment on any
   ticket. Local forms of a date (`11/28/2026`), which the product takes, are refused: which form applies depends on
   the account.
-- **The times in ticket fields** First response, Resolved and Closed are texts. A day alone finds none of them: write
-  `custom_field_5000111:2026-11-25*`. For Resolved there is `solved:` as well.
+- **The times in ticket fields** First response, Resolved and Closed are texts. A whole day finds every time of that
+  day: `custom_field_5000111:2026-11-25`, and `fieldvalue:2026-11-25` in any of the three. With `*` at the end the
+  beginning of a time is enough: `custom_field_5000111:2026-11-2*`. For Resolved there is `solved:` as well, which
+  also takes `<` and `>`.
 - **The order without a sort**: tickets first, the newest first, then users, organizations and groups by id. The
   product orders by relevance and does not say how. `sort_order=desc` alone changes nothing, because it is the
   default, and `sort_order=asc` alone turns this order round.
@@ -818,7 +824,7 @@ A ticket goes to one of the 12 employees who have a seat in a group. Another emp
 
 The table under "Refusals" gives the layouts. On a ticket each fault stands under its field in `details`, and a fault of
 a ticket field of the company under `base`, with the id of the field. In the help centre each fault stands under its
-field in `errors`. A field that the shared checks refuse there carries its wrapper: `article.title`.
+field in `errors`, by its own name: `title`, and not `article.title`.
 
 A call is refused at the first of these steps: the key and the user, the address, the form of the body, a record that is
 not there, a closed ticket, the safe update, the fields.

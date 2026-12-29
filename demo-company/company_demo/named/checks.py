@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 import re
+from functools import lru_cache
 from typing import Any
 
 
@@ -189,6 +190,72 @@ def too_deep(value: Any, most: int = 200) -> bool:
         level = [inner for item in level for inner in (item.values() if isinstance(item, dict) else item)
                  if isinstance(inner, (dict, list))]
     return bool(level)
+
+
+# ---------------------------------------------------------------- the company's key in what a caller sent
+
+KEY_OUTSIDE = ("This call holds the company's key outside its credential. Send the key as the credential and nowhere "
+               "else.")
+SHORTEST_KEY = 8  # a shorter key would fit inside ordinary words: a call that holds one is not refused for it
+
+
+_ALSO = {"k": "\u212a", "s": "\u017f"}  # the two signs outside ASCII that small letters turn into a letter of ASCII
+
+
+@lru_cache(maxsize=16)
+def _key_pattern(key: str) -> re.Pattern:
+    """The key in any case of letters, each of its characters as it is or behind percent signs."""
+    def one(letter: str) -> str:
+        cases = sorted({letter, letter.lower(), letter.upper(), _ALSO.get(letter.lower(), letter)})
+        encoded = ["".join(f"%{byte:02X}" for byte in case.encode("utf-8", "surrogatepass")) for case in cases]
+        return f"(?:{'|'.join(map(re.escape, [*cases, *encoded]))})"
+
+    return re.compile("".join(map(one, key)), re.IGNORECASE)
+
+
+def key_in(text: str, key: str) -> bool:
+    """Whether a text holds the key, in any case of letters, as it is or behind percent signs."""
+    if not key:
+        return False
+    return key.casefold() in text.casefold() or ("%" in text and _key_pattern(key).search(text) is not None)
+
+
+def key_anywhere(value: Any, key: str) -> bool:
+    """Whether a text, or any name or text inside a list or an object, holds a key of SHORTEST_KEY characters or more."""
+    todo = [value] if len(key) >= SHORTEST_KEY else []
+    while todo:
+        item = todo.pop()
+        if isinstance(item, str):
+            if key_in(item, key):
+                return True
+        elif isinstance(item, dict):
+            todo += [*item, *item.values()]
+        elif isinstance(item, (list, tuple)):
+            todo += item
+    return False
+
+
+def key_out_of(text: str, key: str) -> str:
+    """The text with *** wherever key_in finds the key."""
+    if not key_in(text, key):
+        return text
+    clean = _key_pattern(key).sub("***", text)
+    return "***" if key_in(clean, key) else clean  # a spelling of a letter that the pattern does not know
+
+
+def cut_at_commas(text: str, key: str) -> list[tuple[str, str]]:
+    """The items of a list with commas, each with the text a sentence may show of it: *** for an item that holds a part of
+    a key with a comma in it. Once the text is cut, nothing would know that part for what it is."""
+    items = text.split(",")
+    if "," not in key or not key_in(text, key):
+        return [(item, item) for item in items]
+    held, out, start = [found.span() for found in _key_pattern(key).finditer(text)], [], 0
+    for item in items:
+        end = start + len(item)
+        whole = held and not any(first < end and start < last for first, last in held)
+        out.append((item, item if whole else "***"))
+        start = end + 1
+    return out
 
 
 def names_of(names: list) -> str:

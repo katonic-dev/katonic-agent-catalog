@@ -4,7 +4,8 @@ compares the whole store before and after every one."""
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import H, KEY, create_app, make_env
+from conftest import H, create_app, make_env
+from named_key_outside import SHORT, with_a_short_key
 from named_zendesk_changes import (CARD, CATEGORIES, IMPACTS, LEAST, NEEDS, base, card, changed, details, picture, put, refused,
                                    send)
 from named_zendesk_second import API, last, staff, uid
@@ -139,9 +140,11 @@ def test_a_requester_that_is_no_contact(client, store, key):
     for name, value in (("requester_id", 1009999), ("requester", 4101), ("requester", "0"), ("requester_id", 2003032)):
         invalid(client, store, key, {name: value}, **{name: f"There is no contact with the id {value}. This door makes no contact."})
     for value, shown in (("new@example.com", "new@example.com"), ({"email": " New@example.com ", "name": "N"}, "New@example.com"),
-                         ("CNT-2603", "CNT-2603"), ("x" * 101, "x" * 100 + "..."), (f"a{KEY}", "a***"),
-                         ("x" * 95 + KEY, "x" * 95 + "***")):
+                         ("CNT-2603", "CNT-2603"), ("x" * 101, "x" * 100 + "...")):
         invalid(client, store, key, {"requester": value},
+                requester=f"There is no contact with the address {shown}. This door makes no contact.")
+    for value, shown in ((f"a{SHORT}", "a***"), ("x" * 97 + SHORT, "x" * 97 + "***")):  # a longer key is refused at the front
+        invalid(*with_a_short_key(), key, {"requester": value},
                 requester=f"There is no contact with the address {shown}. This door makes no contact.")
     for value in ("", " ", [1002603], 1002603.0, True):
         invalid(client, store, key, {"requester": value}, requester="requester is an id, an address, or an object with email.")
@@ -402,12 +405,17 @@ def test_several_faults_of_an_update_stand_together(client, store):
         "comment": {"uploads": ["x"], "public": False, "author_id": 1002601}}, expected)
 
 
-def test_the_company_s_key_is_in_no_refusal(client, store):
-    for sent in ({"tags": [f"{KEY}#"]}, {"tags": ["x" * 95 + KEY + "#"]}, {"requester": KEY},
-                 {"custom_fields": [{"id": 5000101, "value": "x" * 95 + KEY}]}, {"custom_fields": [{"id": 5000108, "value": KEY}]},
-                 {"safe_update": True, "updated_stamp": KEY}, {"requester": {"email": "a", KEY: 1}}):
-        reply = put(client, OPEN, sent)
-        assert reply.status_code == 422 and KEY[:5] not in reply.text and KEY[:5] not in str(last(store)), reply.text
+def test_the_company_s_key_is_in_no_refusal():
+    """A key of 8 characters or more is refused at the front (test_named_zendesk_key.py), so this one is shorter."""
+    client, store = with_a_short_key()
+    for key in (SHORT, SHORT.lower(), SHORT.upper()):
+        for sent in ({"tags": [f"{key}#"]}, {"tags": ["x" * 97 + key + "#"]}, {"requester": key},
+                     {"custom_fields": [{"id": 5000101, "value": "x" * 97 + key}]},
+                     {"custom_fields": [{"id": 5000108, "value": key}]}, {"safe_update": True, "updated_stamp": key},
+                     {"requester": {"email": "a", key: 1}}):
+            reply = put(client, OPEN, sent)
+            for text in (reply.text, str(last(store))):
+                assert reply.status_code == 422 and key not in text and "key_" not in text.lower() and "xk" not in text.lower(), text
 
 
 def test_a_change_is_not_stopped_by_what_the_ticket_holds_already(client, store):

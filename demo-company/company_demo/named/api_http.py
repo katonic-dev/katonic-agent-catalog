@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 from urllib.parse import quote, unquote, unquote_to_bytes
 
@@ -19,10 +19,10 @@ from starlette.responses import Response
 from ..common import KEY_HEADER, Ctx, basic_parts, public_scheme, same_key
 from ..runs import parse_effects
 from .api_spec import METHODS, OURS, Match, from_text, path_names, served_headers, user_form
-from .checks import ARTICLE, Misfit, kinds_of, printable, properties
+from .checks import ARTICLE, KEY_OUTSIDE, Misfit, cut_at_commas, kinds_of, printable, properties
 from .routes import (KEYS_KEPT, Answer, RouteCall, RouteError, body_from_text, check_body, check_headers, check_path,
-                     check_query, check_user, fault_of, marks_of, no_credential, not_served, outcome_of, outcome_with,
-                     refuse, run_checked, unknown_query, without_key)
+                     check_query, check_user, fault_of, holds_key, marks_of, no_credential, not_served, outcome_of,
+                     outcome_with, read_json, refuse, run_checked, unknown_query, without_key)
 
 log = logging.getLogger("demo-company.named")
 MOST = 5 * 1024 * 1024  # a body over this gets the door's own refusal; one over 16 MB never reaches a door
@@ -121,6 +121,43 @@ def _check_key(call: RouteCall, request: Request) -> str:
     return named or ""
 
 
+def key_in_address(ctx: Ctx, request: Request, headers=()) -> str:
+    """Where a request holds the company's key outside its credential: "query", "header", or "" for neither.
+
+    The query is looked at as a whole once its percent signs are read, with + as itself and as a space, so names and
+    values are both in it. headers: the ones the address reads beside the credential. Host is not among them. It is
+    the service's own name, which is no secret, and a service whose name held its key would refuse every call."""
+    raw = request.scope.get("query_string", b"")
+    if holds_key(ctx, [unquote_to_bytes(text).decode("utf-8", "replace") for text in (raw, raw.replace(b"+", b" "))]):
+        return "query"
+    return "header" if holds_key(ctx, [value for name in headers for value in request.headers.getlist(name)]) else ""
+
+
+def headers_read(api: dict) -> tuple:
+    """The headers that the API face of a door reads on any of its routes, beside the credential."""
+    version = api.get("version") or {}
+    named = ["x-demo-user", "content-type", "accept", *(api.get("headers_not_served") or {})]
+    named += [version["name"]] if version.get("in") == "header" else []
+    named += [name for record in api["routes"].values() for name in served_headers(record)]
+    return tuple(dict.fromkeys(name.lower() for name in named))
+
+
+def _check_misplaced_key(call: RouteCall, noted: Noted, request: Request, body: Any) -> None:
+    """Refuse a call that holds the company's key anywhere but in its credential, and repeat nothing of it.
+
+    Nothing of the call is read before this but its key. The refusal has the status the door records for a bad value,
+    whatever the route records, and names the place instead of the parameter."""
+    ctx = call.ctx
+    place = "path" if holds_key(ctx, unquote(noted.path, errors="replace")) else ""
+    place = place or key_in_address(ctx, request, call.door.headers_read)
+    if not place and holds_key(ctx, (basic_parts(request) or ("",))[0]):  # the password beside it is the credential
+        place = "header"
+    if not place and holds_key(ctx, body):
+        place = "body"
+    if place:
+        raise fault_of(replace(call, record={}), "bad_value", KEY_OUTSIDE, place)
+
+
 def _check_user(call: RouteCall, request: Request, sent: list, basic_user: str) -> None:
     asked = [value.strip() for name, value in sent if name == "user"]
     if len(asked) > 1:
@@ -164,6 +201,7 @@ def _check_address(call: RouteCall, reads_only: bool, sent: list) -> None:
         raise _twice(call, "effects", raw)
     allowed, problem = parse_effects(raw[0] if raw else None)
     if problem:
+        problem = parse_effects(without_key(call.ctx, raw[0]))[1] or problem  # the sentence cuts the text at its commas
         raise fault_of(call, "bad_value", problem, "effects", place="query", value=raw[0])
     if raw and raw[0].strip():
         call.carried["effects"] = raw[0]
@@ -229,13 +267,14 @@ def _read_headers(call: RouteCall, request: Request) -> None:
                            "Accept", place="header", value=accept)
 
 
-def _typed(call: RouteCall, text: str, schema: Any, where: str, name: str, place: str = "query") -> Any:
+def _typed(call: RouteCall, text: str, schema: Any, where: str, name: str, place: str = "query",
+           shown: str | None = None) -> Any:
     try:
         return from_text(text, schema)
     except ValueError:
         takes = " or ".join(dict.fromkeys(ARTICLE.get(kind, kind) for kind in kinds_of(schema) if kind != "null"))
         misfit = Misfit(f"{where} must be {takes}.", where=f"Parameter {name}")
-        raise fault_of(call, misfit.kind, misfit, misfit.name, place=place, value=text) from None
+        raise fault_of(call, misfit.kind, misfit, misfit.name, place=place, value=text if shown is None else shown) from None
 
 
 def _read_query(call: RouteCall, sent: list) -> None:
@@ -243,6 +282,8 @@ def _read_query(call: RouteCall, sent: list) -> None:
     schemas = properties(call.record.get("query"))
     stems = {name.partition("[")[0] for name in [*schemas, *(call.record.get("not_served") or {})] if "[" in name}
     stems |= {name for name, schema in schemas.items() if isinstance(schema, dict) and "brackets" in (schema.get("list") or ())}
+    if (call.record.get("paging") or {}).get("styles") == ["offset"]:
+        stems |= {"page"} & set(schemas)  # numbered pages only: page[size] asks for a page the list does not have
     sent = [(name, value) for name, value in sent if name not in OURS]
     no_credential(call, {name for name, _ in sent}, "Parameter")
     taken: dict[str, list[str]] = {}
@@ -267,15 +308,16 @@ def _read_query(call: RouteCall, sent: list) -> None:
         if not plain and not bracketed:
             continue
         spellings = (name, f"{name}[]") if bracketed else (name,)
-        items = [value for written, value in sent if written in spellings]
+        items = [(value, value) for written, value in sent if written in spellings]
         if "comma" in forms:
-            items = [item for text in items if text for item in text.split(",")]
-        elif schema.get("minItems") and not any(items):
+            items = [item for text, _ in items if text for item in cut_at_commas(text, call.ctx.settings.api_key)]
+        elif schema.get("minItems") and not any(text for text, _ in items):
             items = []  # the name with nothing after it holds no item, and the list must hold one
-        call.texts["query", name] = ",".join(items)
-        call.texts.update({("query", f"{name}[{place}]"): text for place, text in enumerate(items)})
+        call.texts["query", name] = ",".join(text for text, _ in items)
+        call.texts.update({("query", f"{name}[{place}]"): shown for place, (_, shown) in enumerate(items)})
         kind = schema.get("items")
-        call.query[name] = [_typed(call, text, kind, f"Parameter {name}[{place}]", name) for place, text in enumerate(items)]
+        call.query[name] = [_typed(call, text, kind, f"Parameter {name}[{place}]", name, shown=shown)
+                            for place, (text, shown) in enumerate(items)]
     ignores = (call.door.api.get("unknown") or {}).get("query", "ignore") == "ignore"
     for name, texts in taken.items():
         if not_served(call, name, texts[0], "Parameter"):
@@ -366,6 +408,8 @@ def _go(call: RouteCall, noted: Noted, request: Request, found: Match, reads_onl
     sent = request.query_params.multi_items()
     basic_user = _check_key(call, request)
     noted.listed, call.request_id = True, str(call.store.calls_made + 1)
+    read = read_json(raw_body) if 0 < len(raw_body) <= MOST else (None, False)  # what is no JSON is refused in its turn
+    _check_misplaced_key(call, noted, request, read[0])
     _check_user(call, request, sent, basic_user)
     _check_route(call, found)
     _check_address(call, reads_only, sent)
@@ -373,7 +417,7 @@ def _go(call: RouteCall, noted: Noted, request: Request, found: Match, reads_onl
     if len(raw_body) > MOST:
         raise fault_of(call, "too_large", f"The body is over {MOST // (1024 * 1024)} MB. Send a smaller one.",
                        place="body", limit=MOST)
-    call.body = body_from_text(call, raw_body, request.headers.get("content-type", ""))
+    call.body = body_from_text(call, raw_body, request.headers.get("content-type", ""), read)
     _read_headers(call, request)
     check_headers(call)
     _read_query(call, sent)

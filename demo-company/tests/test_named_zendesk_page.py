@@ -14,6 +14,7 @@ from company_demo.named.routes import KEYS_KEPT
 from company_demo.named.zendesk import ids
 from company_demo.named.zendesk.article_changes import NOT_KEPT
 from company_demo.named.zendesk.search import KEYWORDS, NOT_SERVED
+from company_demo.named.zendesk.terms import LONGEST_QUERY, MOST_TERMS
 from company_demo.named.zendesk.ticket_bodies import CHANNEL_OF_VIA, LONGEST_TEXT, WITHOUT_A_PLACE
 from company_demo.named.zendesk.ticket_changes import MOST_COMMENTS
 from conftest import H, KEY, create_app, make_env
@@ -340,11 +341,31 @@ def test_the_keywords_of_the_page_are_those_the_search_has():
 
 def test_the_searches_written_out_on_the_page_answer(client):
     for query in ("valve", "status:new status:open", "status:open", "subject:deliv*", "custom_field_5000102:a_s*",
-                  "created>4hours", "custom_field_5000111:2026-11-25*"):
+                  "created>4hours", "custom_field_5000111:2026-11-25", "custom_field_5000111:2026-11-2*",
+                  "fieldvalue:2026-11-25"):
         assert f"`{query}`" in TEXT, query
         assert total(client, "/search", query=query) > 0, query
-    assert total(client, "/search", query="custom_field_5000111:2026-11-25") == 0
+    says("A whole day finds every time of that day")
+    assert total(client, "/search", query="custom_field_5000111:2026-11-25") == total(
+        client, "/search", query="custom_field_5000111:2026-11-25*")
     assert get(client, "/search", query="created:11/28/2026").status_code == 422
+
+
+def test_the_limits_and_the_pages_of_a_query(client):
+    says(f"A query takes at most {MOST_TERMS} terms and at most {LONGEST_QUERY:,} characters: both limits are ours.",
+         "`ListSearchResults` has numbered pages only: `page[size]` is refused there, and so is any other name inside "
+         "`page[...]`.")
+    for query, status in (("x " * MOST_TERMS, 200), ("x " * (MOST_TERMS + 1), 422), ("x" + " " * (LONGEST_QUERY - 1), 200),
+                          ("x" + " " * LONGEST_QUERY, 422)):
+        assert get(client, "/search", query=query).status_code == status, len(query)
+    assert get(client, "/search", **{"query": "x", "page[size]": 1}).status_code == 400
+
+
+def test_the_key_outside_the_credential(client):
+    says("A call that holds the key anywhere else as well, in the address, a header, a body or an argument, is refused with "
+         "400, and nothing of it is repeated.", "The host name of the address is not looked at.")
+    reply = get(client, "/tickets", external_id=KEY)
+    assert reply.status_code == 400 and KEY not in reply.text
 
 
 # ------------------------------------------------------------------ the changes
@@ -481,7 +502,8 @@ def test_the_first_article_and_what_is_said_of_the_routes(client, fresh):
         assert fresh.data["su_articles"][f"KB-{number}"]["topics"] == []
     assert "`KB-9001`" in TEXT
     reply = change(client, "/help_center/articles/12000005", {"article": {"title": "x"}})
-    assert "UpdateTranslation" in reply.text and "`article.title`" in TEXT and list(reply.json()["errors"]) == ["article.title"]
+    assert "UpdateTranslation" in reply.text and list(reply.json()["errors"]) == ["title"]
+    says("by its own name: `title`, and not `article.title`.")
 
 
 def test_the_two_layouts_written_out_under_the_table_of_refusals(client, fresh):

@@ -195,9 +195,11 @@ def test_what_a_move_is_refused_for(client, store, route, sent, says):
 def test_what_belongs_to_the_translation_is_sent_there(client, store, route):
     for name, value in (("title", "New"), ("body", "New"), ("draft", True), ("locale", "en-gb")):
         for sent in ({name: value}, {"section_id": 9000003, name: value}):
-            refused(client, store, route, path_of(route), sent, errors(**{f"article.{name}": MOVES_ONLY}))
+            refused(client, store, route, path_of(route), sent, errors(**{name: MOVES_ONLY}))
     refused(client, store, route, path_of(route), {"colour": "red"},
-            errors(**{"article.colour": "Unknown field article.colour. This route takes article."}))
+            errors(colour="Unknown field article.colour. This route takes article."))
+    refused(client, store, route, path_of(route), {"position": "x"}, errors(position="Field article.position must be a whole number."))
+    refused(client, store, TRANSLATE, path_of(TRANSLATE), {"title": 5}, errors(title="Field translation.title must be a string."))
 
 
 # ------------------------------------------------------------------ the translation
@@ -291,7 +293,7 @@ def test_a_value_of_another_kind(client, store, route):
     kind = "a string" if name == "title" else "a whole number"
     for value in ([], None, True):
         reply = send(client, route, path_of(route), {name: value})
-        assert reply.status_code == 400 and list(reply.json()["errors"]) == [f"{wrapper}.{name}"], reply.text
+        assert reply.status_code == 400 and list(reply.json()["errors"]) == [name], reply.text
         assert kind in reply.text
     for body, says in (({}, f"Field {wrapper} is missing."), ({wrapper: 5}, f"Field {wrapper} must be an object.")):
         reply = client.request("POST" if route == CREATE else "PUT", f"/support/zendesk/rest/api/v2{path_of(route)}",

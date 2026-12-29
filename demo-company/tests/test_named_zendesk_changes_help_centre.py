@@ -60,6 +60,9 @@ CALLS = [  # the tool, its arguments, the route it is
     (WRITE, {**HERE, "locale": "en-gb", "translation": {"title": "New", "body": A_TEXT, "draft": True}}, TRANSLATE),
     (WRITE, {**HERE, "locale": "en-gb", "translation": {"title": "", "body": CARD}}, TRANSLATE),
     (WRITE, {**HERE, "locale": "en-gb", "translation": {}}, TRANSLATE),
+    # refused by the shared checks: the field stands under its own name, by the tool as by the route
+    (MOVE, {**HERE, "article": {"position": "x"}}, UPDATE), (MAKE, {**PLACE, "article": {**LEAST, "colour": 1}}, CREATE),
+    (WRITE, {**HERE, "locale": "en-gb", "translation": {"title": 5}}, TRANSLATE),
     (WRITE, {**HERE, "locale": "fr", "translation": {"title": "New"}}, TRANSLATE)]
 
 

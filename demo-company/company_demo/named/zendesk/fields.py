@@ -33,6 +33,11 @@ class Field:
     editable: bool = True
     more: str = ""       # what its description says beyond who keeps it
 
+    @property
+    def of_a_time(self) -> bool:
+        """Whether it holds a time: First response, Resolved and Closed."""
+        return self.source.endswith("_at")
+
 
 FIELDS: tuple[Field, ...] = (
     Field(1, "standard::subject", "subject", "Subject"),
@@ -142,7 +147,7 @@ def shown(field: Field, held):
         return "\n".join(_promise(promise) for promise in held)
     if field.source == "attachments":
         return ",".join(held)
-    if field.source.endswith("_at"):
+    if field.of_a_time:
         return when(held)
     return masked(held)
 

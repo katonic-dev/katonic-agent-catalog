@@ -31,11 +31,11 @@ from ..common import Ctx, DemoJSONResponse, key_is_valid, public_scheme
 from ..config import COMPANY_NAME, SIMULATED_NOTICE
 from ..mcp_doors import HINTS, SUPPORTED
 from ..runs import effects_problem, parse_effects
-from .api_http import describe_api, install_api
+from .api_http import describe_api, headers_read, install_api, key_in_address
 from .api_spec import Paths, derived_schema
-from .checks import DoorError, arguments_problem, printable
-from .routes import (Answer, Marks, RouteError, ask_from_tool, check_user, marks_of, outcome_of, outcome_with, plain_problem,
-                     run_route, tool_call, without_key)
+from .checks import KEY_OUTSIDE, DoorError, arguments_problem, printable
+from .routes import (Answer, Marks, RouteError, ask_from_tool, check_user, holds_key, marks_of, outcome_of, outcome_with,
+                     plain_problem, run_route, tool_call, without_key)
 from .spec_problems import api_problems, tool_problems
 
 log = logging.getLogger("demo-company.named")
@@ -132,7 +132,7 @@ class NamedDoor:
         if problems:
             raise RuntimeError(f"The named door {self.key or '(no key)'} cannot be served: " + " ".join(problems))
         if self.api:
-            self.paths = Paths(self.api)
+            self.paths, self.headers_read = Paths(self.api), headers_read(self.api)
             self.tools = {name: {**tool, "inputSchema": derived_schema(tool, self.api["routes"])} if "route" in tool else tool
                           for name, tool in self.tools.items()}
 
@@ -336,7 +336,14 @@ def install_door(app: FastAPI, ctx: Ctx, door: NamedDoor) -> None:
         out: dict = {"content": [{"type": "text", "text": text}], "_meta": {"demo_data": True}}
         return {"isError": True, **out} if answer.status >= 400 else out
 
-    def handle(server: Server, msg: Any, allowed, origin: str, options: dict) -> dict | None:
+    def named(sent: Any) -> str:
+        """A name of the caller as a sentence shows it: the key goes before the cut, so no part of it is left."""
+        text = without_key(ctx, f"{sent}")
+        return text if len(text) <= 100 else f"{text[:100]}..."
+
+    def handle(server: Server, msg: Any, allowed, origin: str, options: dict, key_outside: bool) -> dict | None:
+        """The reply to one message, None for a notification. key_outside: the address or a header of the request holds
+        the company's key where it does not belong, so no message of it is answered."""
         if not isinstance(msg, dict):
             return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Not a JSON-RPC message."}}
         method, mid, params = msg.get("method"), msg.get("id"), msg.get("params") or {}
@@ -349,6 +356,14 @@ def install_door(app: FastAPI, ctx: Ctx, door: NamedDoor) -> None:
         def err(code, text):
             return {"jsonrpc": "2.0", "id": mid, "error": {"code": code, "message": text}}
 
+        if key_outside or holds_key(ctx, msg):  # before anything of the message is read, and nothing of it is repeated
+            mid = None if holds_key(ctx, mid) else mid
+            name = params.get("name") if method == "tools/call" and isinstance(params, dict) else None
+            if isinstance(name, str) and name in server.tools:
+                return ok(refusal(server, name, KEY_OUTSIDE))
+            if isinstance(name, str) and name in door.tools:
+                note(server, name, "refused", KEY_OUTSIDE)
+            return err(-32602, KEY_OUTSIDE)
         if not isinstance(params, dict):
             return err(-32602, "params must be an object.")
         if method == "initialize":
@@ -366,7 +381,7 @@ def install_door(app: FastAPI, ctx: Ctx, door: NamedDoor) -> None:
             if not isinstance(name, str) or name not in server.tools:
                 if isinstance(name, str) and name in door.tools:  # a tool of the door, on another of its servers
                     note(server, name, "refused", f"{name} is not a tool of {server.name}.")
-                return err(-32602, f"Unknown tool {name}")
+                return err(-32602, f"Unknown tool {named(name)}")
             args = params.get("arguments")
             with ctx.store.lock:  # until the call is listed, so the number it is handed is the number it is listed under
                 try:
@@ -375,7 +390,7 @@ def install_door(app: FastAPI, ctx: Ctx, door: NamedDoor) -> None:
                     log.exception("The named door %s failed on %s", door.key, name)
                     note(server, name, "refused", f"The door failed on this call: {type(failed).__name__}.")
                     return err(-32603, f"The door failed on this call: {type(failed).__name__}. Nothing more is known.")
-        return err(-32601, f"Method not found: {method}")
+        return err(-32601, f"Method not found: {named(method)}")
 
     def denied() -> Response:
         return DemoJSONResponse({"detail": "A valid key is needed. Send it in the X-API-Key header or as "
@@ -391,18 +406,20 @@ def install_door(app: FastAPI, ctx: Ctx, door: NamedDoor) -> None:
         return {k: v for k, v in request.query_params.items() if k not in ("effects", "session_id")}
 
     def opening(request: Request):
-        """(allowed effects, None) for a request that may go on, or (None, the answer that refuses it)."""
+        """(allowed effects, None, whether the key stands where it does not belong) for a request that may go on, or
+        (None, the answer that refuses it, False)."""
         if not key_is_valid(ctx, request):
-            return None, denied()
+            return None, denied(), False
+        if key_in_address(ctx, request):
+            return frozenset(), None, True
         raw = request.query_params.get("effects")
-        problem = effects_problem(raw)
-        if problem is not None:
-            return None, problem
-        return parse_effects(raw)[0], None
+        if effects_problem(raw) is not None:
+            return None, effects_problem(without_key(ctx, raw)), False
+        return parse_effects(raw)[0], None, False
 
     def rpc_for(server: Server):
         async def rpc_post(request: Request) -> Response:
-            allowed, refused = opening(request)
+            allowed, refused, key_outside = opening(request)
             if refused is not None:
                 return refused
             try:
@@ -411,11 +428,11 @@ def install_door(app: FastAPI, ctx: Ctx, door: NamedDoor) -> None:
                 return DemoJSONResponse({"detail": "Body is not JSON."}, status_code=400)
             origin, options = origin_of(request), options_of(request)
             if isinstance(data, list):
-                replies = [r for r in [handle(server, m, allowed, origin, options) for m in data] if r]
+                replies = [r for r in [handle(server, m, allowed, origin, options, key_outside) for m in data] if r]
                 if not replies:
                     return Response(status_code=202)
                 return Response(json.dumps(replies), media_type="application/json")
-            reply = handle(server, data, allowed, origin, options)
+            reply = handle(server, data, allowed, origin, options, key_outside)
             if reply is None:
                 return Response(status_code=202)
             return Response(json.dumps(reply), media_type="application/json")
@@ -430,9 +447,11 @@ def install_door(app: FastAPI, ctx: Ctx, door: NamedDoor) -> None:
 
     def sse_for(server: Server):
         async def sse_get(request: Request) -> Response:
-            allowed, refused = opening(request)
+            allowed, refused, key_outside = opening(request)
             if refused is not None:
                 return refused
+            if key_outside:  # there is no message to answer yet, and the stream would begin with the address again
+                return DemoJSONResponse({"detail": KEY_OUTSIDE, "applied": False}, status_code=400)
             sid = uuid.uuid4().hex
             # The messages keep what the address carried: its effects and its options.
             kept = [(k, v) for k, v in request.query_params.items() if k != "session_id"]
@@ -465,7 +484,7 @@ def install_door(app: FastAPI, ctx: Ctx, door: NamedDoor) -> None:
         return sse_get
 
     async def messages_post(request: Request) -> Response:
-        allowed, refused = opening(request)
+        allowed, refused, key_outside = opening(request)
         if refused is not None:
             return refused
         held = sessions.get(request.query_params.get("session_id", ""))
@@ -479,7 +498,7 @@ def install_door(app: FastAPI, ctx: Ctx, door: NamedDoor) -> None:
             return DemoJSONResponse({"detail": "Body is not JSON."}, status_code=400)
         origin, options = origin_of(request), options_of(request)
         for m in (data if isinstance(data, list) else [data]):
-            reply = handle(server, m, allowed, origin, options)
+            reply = handle(server, m, allowed, origin, options, key_outside)
             if reply:
                 await q.put(reply)
         return Response("Accepted", status_code=202)
