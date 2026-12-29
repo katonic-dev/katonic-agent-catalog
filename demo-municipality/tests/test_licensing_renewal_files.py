@@ -553,17 +553,39 @@ def test_what_the_page_says_is_no_date_beside_a_month_is_none():
                 assert readings(found[0]) == day, (amount, cents, after)
                 assert readings(found[1]) == {("USD", float(f"260.{cents}"))}, (amount, cents, after)
     # Above 31 they are that month's day only before its year, a day no calendar holds; with no year they are no day.
-    assert ("are read as that month's day where its year follows or they are a number from 1 to 31, and stay part of the "
-            "number too (USD 260.04 with January 2027 on the line under it gives 4 January 2027 and USD 260.04; 12.45 with "
-            "January on the line under it gives no date)") in dates
+    assert ("are read as that month's day where its year follows, after the word `in` too, or they are a number from 1 to "
+            "31, and stay part of the number too (USD 260.04 with January 2027 on the line under it gives 4 January 2027 "
+            "and USD 260.04; 12.45 with January on the line under it gives no date, and with January in 2027 there it "
+            "gives 45 January, which is never the system's date)") in dates
     assert dates_and_amounts("12.45\nJanuary") == ({}, {})
+    assert dates_and_amounts("12.45\nJanuary in 2027") == ({"45 January in 2027": set()}, {})
+    # A day from 1 to 31 after the point is read before a year after in too, and stays part of the amount.
+    for under in ("January in 2027", "January in the year 2027"):
+        found = dates_and_amounts(f"Fee: USD 260.04\n{under}")
+        assert found == ({f"04 {under}": {"--01-04"}}, {"USD 260.04": {("USD", 260.04)}}), under
+        for mark in ".,":  # with no currency, after a point or a comma, on the month's line or over it
+            for sep in (" ", "\n"):
+                assert dates_and_amounts(f"Version 12{mark}15{sep}{under}") == ({f"15 {under}": {"--01-15"}}, {}), (mark, sep)
+    # A year of two figures after a space is not one of the six ways tried below: before it figures above 31 are left
+    # unread, and a day from 1 to 31 is read with that year.
+    assert dates_and_amounts("Version 12.45 January 27.") == ({"January 27": {"--01-27"}}, {})
+    assert dates_and_amounts("Version 12.15 January 27.") == ({"15 January 27": {"2027-01-15"}}, {})
+    assert dates_and_amounts("Fee: USD 260.45 January 27.") == ({"January 27": {"--01-27"}}, {"USD 260.45": {("USD", 260.45)}})
+    assert dates_and_amounts("Fee: USD 260.15 January 27.") == ({"15 January 27": {"2027-01-15"}}, {"USD 260.15": {("USD", 260.15)}})
     for cents in ("32", "45", "99"):
         for month in ("January", "Jan.", "December", "March"):
             for sep in (" ", "\n"):
-                assert dates_and_amounts(f"Version 12.{cents}{sep}{month} is the last month.") == ({}, {}), (cents, month)
-                found = dates_and_amounts(f"Fee: USD 260.{cents}{sep}{month} 2027")
-                assert list(found[0].values()) == [set()] and list(found[0])[0].startswith(cents), (cents, month)
-                assert readings(found[1]) == {("USD", float(f"260.{cents}"))}, (cents, month)
+                for mark in ".,":  # after a point or a comma, and before six ways the month's year is written
+                    text = f"Version 12{mark}{cents}{sep}{month}"
+                    assert dates_and_amounts(f"{text} is the last month.") == ({}, {}), (cents, month, mark)
+                    for year in (" 2027", ", 2027", " '27", " of 2027", " in 2027", " in the year 2027"):
+                        found = dates_and_amounts(f"{text}{year}")
+                        assert list(found[0].values()) == [set()] and found[1] == {}, (cents, month, mark, year)
+                        assert list(found[0])[0].startswith(cents), (cents, month, mark, year)
+                for year in (" 2027", ", 2027", " '27", " of 2027", " in 2027", " in the year 2027"):  # they stay in the amount
+                    found = dates_and_amounts(f"Fee: USD 260.{cents}{sep}{month}{year}")
+                    assert list(found[0].values()) == [set()] and list(found[0])[0].startswith(cents), (cents, month, year)
+                    assert readings(found[1]) == {("USD", float(f"260.{cents}"))}, (cents, month, year)
     # Before a month that has its own day they can be left unread: with its year they are, and with no year they are not.
     assert ("before a month that has its own day after it they can be left unread (12.15 with January 4, 2027 on the line "
             "under it gives 4 January 2027 alone)") in dates
@@ -574,8 +596,27 @@ def test_what_the_page_says_is_no_date_beside_a_month_is_none():
             assert readings(found[0]) == {"2027-01-04"} and readings(found[1]) == {("USD", float(f"260.{cents}"))}, (own, cents)
     assert readings(dates_and_amounts("Version 12.15\nJanuary 4 is the last day.")[0]) == {"--01-15"}
     # With an ordinal after them, or a month's name before the number, they are that month's day and no part of the number.
-    assert ("unless an ordinal follows them or that number is one or two figures after a month's name (USD 260.4 th January "
-            "2027 gives 4 January 2027 and USD 260, and December 21.4 January 2027 gives 21 December and 4 January 2027)") in dates
+    assert ("unless they are read with an ordinal after them or that number is one or two figures after a month's name "
+            "(USD 260.4 th January 2027 gives 4 January 2027 and USD 260, while USD 260.4 TH JANUARY, where no date is "
+            "read, is USD 260.40; and December 21.4 January 2027 gives 21 December and 4 January 2027)") in dates
+    # An ordinal after a space that is not read with them leaves them in the number: one in capitals where no year
+    # follows, one before mar in small letters, and one after figures above 31.
+    for written, cents in (("4 TH JANUARY", "4"), ("4 TH January", "4"), ("4 Th January", "4"), ("4 TH OF JANUARY", "4"),
+                           ("4 th OF January", "4"), ("4 TH MAR", "4"), ("4 th mar", "4"), ("45 th January", "45"),
+                           ("45 TH JANUARY", "45"), ("32 nd January", "32")):
+        found = dates_and_amounts(f"Fee: USD 260.{written} is the month.")
+        assert found[0] == {} and readings(found[1]) == {("USD", float(f"260.{cents}"))}, written
+    for written, read_as in (("4 th January", "--01-04"), ("4 th JANUARY", "--01-04"), ("4 th of January", "--01-04"),
+                             ("4 th day of January", "--01-04"), ("31 st January", "--01-31"), ("4 TH MAY", "--05-04"),
+                             ("4 TH OF MARCH", "--03-04"), ("4 th may", "--05-04"), ("4 TH JANUARY 2027", "2027-01-04")):
+        found = dates_and_amounts(f"Fee: USD 260.{written} is the month.")
+        assert readings(found[0]) == {read_as} and readings(found[1]) == {("USD", 260.0)}, written
+    found = dates_and_amounts("Fee: USD 260.45 th January 2027")
+    assert list(found[0].values()) == [set()] and readings(found[1]) == {("USD", 260.0)}
+    # With of and no ordinal they are read as the day and stay in the number.
+    for written, read_as in (("4 of January", "--01-04"), ("4 OF MAY", "--05-04"), ("4 of January 2027", "2027-01-04")):
+        found = dates_and_amounts(f"Fee: USD 260.{written} is the month.")
+        assert readings(found[0]) == {read_as} and readings(found[1]) == {("USD", 260.4)}, written
     for ordinal in ("th", " th", "TH", " TH", "th of", "th day of", "\nth"):
         found = dates_and_amounts(f"Fee: USD 260.4{ordinal} January 2027")
         assert readings(found[0]) == {"2027-01-04"} and readings(found[1]) == {("USD", 260.0)}, ordinal
@@ -588,6 +629,94 @@ def test_what_the_page_says_is_no_date_beside_a_month_is_none():
     for amount in ("USD 260.", "USD: 260.", "$260.", "dollars 260."):
         found = dates_and_amounts(f"Fee: {amount}4 January 2027")
         assert readings(found[0]) == {"2027-01-04"} and readings(found[1]) == {("USD", 260.4)}, amount
+
+
+def test_small_letters_and_a_rooms_number_are_read_as_the_dates_line_says():
+    dates = _the_line("What a renewal notice's dates are read from")
+    assert ("With no year of four figures, and none after an apostrophe or joined by a mark, may and march in small letters "
+            "are read only after `4th` or `of`, and mar in small letters is not read.") in dates
+    for month, number in (("may", "05"), ("march", "03"), ("mar", "03")):
+        for written in (f"4 {month}", f"{month} 4", f"4-{month}", f"{month}-4", f"4/{month}", f"4 {month} 27", f"{month} 4th",
+                        f"3 and 4 {month}"):
+            assert dates_and_amounts(f"Come by {written}.") == ({}, {}), written
+        for written in (f"4th {month}", f"4 of {month}", f"4th of {month}", f"4th day of {month}", f"4TH {month}",
+                        f"4th {month} 27"):
+            found = dates_and_amounts(f"Come by {written}.")
+            assert (found[0] == {} if month == "mar" else readings(found[0]) == {f"--{number}-04"}), written
+        # A year of four figures, one after an apostrophe and one joined by a mark: read as any month is.
+        for written in (f"4 {month} 2027", f"{month} 4, 2027", f"4 {month} of 2027", f"4 {month} '27", f"{month} 4 '27",
+                        f"4-{month}-27", f"4/{month}/27", f"4.{month}.27", f"{month}-4-27", f"4-{month}-2027", f"2027 {month} 4"):
+            assert readings(dates_and_amounts(f"Come by {written}.")[0]) == {f"2027-{number}-04"}, written
+    # mar in small letters is not read after other words with of either, where may and march are.
+    assert dates_and_amounts("Come by 4 of the month of mar.") == ({}, {})
+    for month, read_as in (("may", "--05-04"), ("march", "--03-04")):
+        assert readings(dates_and_amounts(f"Come by 4 of the month of {month}.")[0]) == {read_as}, month
+    # The one number after the word is no date where a month's name, a space and a capital letter follow it, or the line
+    # ends after its figures. Figures after a point or a comma in it are read as those of any number: a day from 1 to 31,
+    # and none where they are noughts or above 31 and no year follows.
+    assert ("the one number of one or two figures after the word desk, room or section and one space, where a space, a "
+            "month's name with no year and no four figures after it and, straight after the name, a space and a capital letter "
+            "from A to Z follow that number (Desk 3 Mar Vista, while Desk 3 Mar-Vista, Desk 3 Mar. Vista and Desk 3 Mar de Vista are "
+            "read as 3 March, and that number can be read as the month's day too where the capital letter begins a date with "
+            "its year: Desk 3 Mar April 6, 2027 is read as 3 March and 6 April 2027, and Desk 3 Mar April 6 as 6 April alone) "
+            "or the line ends straight after its figures (Room 12 with March 2027 on the line under it, "
+            "while Room 12. and Room 12th there are read as 12 March 2027), and not the figures after a point or a comma in "
+            "it, which are read as this sentence says below (the 15 of Room 12.15 Mar Vista is read as 15 March)") in dates
+    assert dates_and_amounts("Come to Desk 3 Mar Vista.") == ({}, {})
+    for month in ("Jan", "January", "JANUARY", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Sept", "Oct", "Nov", "December"):
+        for capital in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":  # fifteen ways of writing a month's name, and every capital letter after each
+            assert dates_and_amounts(f"Come to Desk 3 {month} {capital}ale.") == ({}, {}), (month, capital)
+    # Where the capital letter begins a date with its year, the number can be read as the month's day beside that date.
+    assert dates_and_amounts("Come to Desk 3 Mar April 6, 2027.") == ({"April 6, 2027": {"2027-04-06"}, "3 Mar": {"--03-03"}}, {})
+    assert dates_and_amounts("Come to Desk 3 Mar April 6.") == ({"April 6": {"--04-06"}}, {})
+    for written in ("Desk 3 Mar-Vista", "Desk 3 Mar. Vista", "Desk 3 Mar de Vista"):
+        assert readings(dates_and_amounts(f"Come to {written}.")[0]) == {"--03-03"}, written
+    for number in ("3", "12"):  # one figure or two
+        assert dates_and_amounts(f"Come to Room {number}\nMarch 2027 is the month.") == ({}, {}), number
+    for written in ("Room 12.", "Room 12th"):
+        assert readings(dates_and_amounts(f"Come to {written}\nMarch 2027 is the month.")[0]) == {"2027-03-12"}, written
+    # With a year or four figures after the month's name the number is that month's day, as any number before them is.
+    for written, read_as in (("Desk 3 Mar 2027 Vista", "2027-03-03"), ("Desk 3 Mar '27 Hall", "2027-03-03"),
+                             ("Desk 3 Mar Of 2027", "2027-03-03"), ("Desk 3 Mar In 2027", "--03-03"),
+                             ("Desk 3 Mar 1200 Vista", "1200-03-03"), ("Desk 3 January In 2700 cases", "--01-03")):
+        assert readings(dates_and_amounts(f"Come to {written}.")[0]) == {read_as}, written
+    assert dates_and_amounts("Room 12.15 Mar Vista") == ({"15 Mar": {"--03-15"}}, {})
+    for word in ("Desk", "Room", "Section", "desk", "ROOM"):
+        for after in (" Mar Vista", " March Hall", "\nMarch is the month."):
+            assert dates_and_amounts(f"Come to {word} 12{after}") == ({}, {}), (word, after)
+            for mark in ".,":
+                for figures, day in (("15", "--03-15"), ("4", "--03-04"), ("04", "--03-04"), ("31", "--03-31"), ("32", None),
+                                     ("45", None), ("0", None), ("00", None)):
+                    found = dates_and_amounts(f"Come to {word} 12{mark}{figures}{after}")
+                    assert (readings(found[0]) == {day} if day else found[0] == {}) and found[1] == {}, (word, mark, figures)
+    # A number after that one is read as any number before a month is.
+    for written in ("Rooms 12 and 15 Mar Vista", "Rooms 12, 15 Mar Vista", "Room 12-15 Mar Vista"):
+        assert dates_and_amounts(f"Come to {written}") == ({"15 Mar": {"--03-15"}}, {}), written
+
+
+@pytest.mark.parametrize("text,said", [
+    ("Version 12.45\nJanuary in 2027 is the last one.", "the date 45 January in 2027, which is not the system's"),
+    ("Come to Room 12.15 Mar Vista.", "the date 15 Mar, which is not the system's"),
+    ("Come to Desk 3 Mar-Vista.", "the date 3 Mar, which is not the system's"),
+    ("Come to Room 12.\nMarch 2027 is the month.", "the date 12 Mar 2027, which is not the system's"),
+    ("The late fee is USD 260.4 TH JANUARY.", "USD 260.40, which is not the system's"),
+    ("Come by 4 mar in 2028.", "the date 4 mar in 2028, which is not the system's"),
+    ("Come by 4 mar. In 2028 the fee changes.", "the date 4 mar. In 2028, which is not the system's"),
+    ("Come by 4-may-27.", "which is not the system's")])
+def test_what_the_dates_line_names_as_read_beside_a_number_is_refused_when_it_is_not_the_systems(client, text, said):
+    right = "The renewal fee is USD 260, due by 4 Jan 2027. "
+    before = get(client, "/renewal-notice-drafts", month="2026-12")["count"]
+    detail = post(client, "/renewal-notice-drafts", _notice(notice_text=right + text), 422)["detail"]
+    assert said in detail and "nothing was saved" in detail
+    assert get(client, "/renewal-notice-drafts", month="2026-12")["count"] == before
+
+
+@pytest.mark.parametrize("text", [
+    "Version 12.45\nJanuary is the last one.", "Come to Room 12 Mar Vista.", "Come to Room 12.45 Mar Vista.", "Come by 4 mar.",
+    "You may 4 times ask. Up to 4 may come.", "Bring form 12.4 TH JANUARY.", "Come by 4th mar."])
+def test_what_the_dates_line_names_as_no_date_beside_a_number_is_taken(client, text):
+    right = "The renewal fee is USD 260, due by 4 Jan 2027. "
+    assert post(client, "/renewal-notice-drafts", _notice(notice_text=right + text))["applied"] is True
 
 
 def test_a_month_and_its_day_over_a_currency_are_a_date_and_a_number_after_a_day_and_a_month_is_not():
@@ -751,6 +880,39 @@ def test_what_the_page_names_as_not_read_is_taken(client):
         assert dates_and_amounts(text)[0] == {}, text
     assert readings(dates_and_amounts("Last day to renew: 03. 01. 2027")[0]) == {"2027-01-03", "2027-03-01"}
     assert dates_and_amounts("Pay 4 January in 2700 dollars.") == ({"4 January in 2700": {"--01-04"}}, {})
+    # A day and a month's name before a year after in can be read as before any year, and the year is then no part of
+    # the date; and they can be read as with no year. The page gives examples of each.
+    assert ("though a day and a month's name before them can be read as before any year (4 mar in 2028 and 4 mar. In 2028 "
+            "are read as 4 March, and January 4 and 5 in 2028 as two dates) and can be read as with no year (January 4 and "
+            "5. In 2028 is read as 4 January alone, and 4 mar in 2700USD as no date)") in line
+    assert dates_and_amounts("Come by 4 mar. In 2028.") == ({"4 mar. In 2028": {"--03-04"}}, {})
+    assert dates_and_amounts("Come by 4 mar. 2028.") == ({"4 mar. 2028": {"2028-03-04"}}, {})
+    for text in ("Come by January 4 and 5. In 2028 the fee changes.", "Come by January 4 and 5."):
+        assert dates_and_amounts(text) == ({"January 4": {"--01-04"}}, {}), text
+    assert dates_and_amounts("Come by 4 mar in 2700USD.") == ({}, {"2700USD": {("USD", 2700.0)}})
+    assert dates_and_amounts("Come by 4 mar.") == ({}, {})
+    assert dates_and_amounts("Come by 4 mar in 2028.") == ({"4 mar in 2028": {"--03-04"}}, {})
+    assert readings(dates_and_amounts("Come by January 4 and 5 in 2028.")[0]) == {"--01-04", "--01-05"}
+    for written, read_as in (("5TH JANUARY", "--01-05"), ("JANUARY 5TH", "--01-05"), ("5 OF JANUARY", "--01-05"),
+                             ("JANUARY THE 5TH", "--01-05"), ("JAN-5", "--01-05"), ("5.Jan", "--01-05"), ("5 may", "--05-05"),
+                             ("may 5", "--05-05"), ("5 mar", "--03-05"), ("5 march", "--03-05")):
+        assert dates_and_amounts(f"Come by {written}.")[0] == {}, written
+        for year in (" in 2028", " in the year 2028", " in '28", ", in 2028", ", in the year 2028", " In 2028"):
+            assert readings(dates_and_amounts(f"Come by {written}{year}.")[0]) == {read_as}, (written, year)
+        assert readings(dates_and_amounts(f"Come by {written} 2028.")[0]) == {f"2028{read_as[1:]}"}, written
+    assert readings(dates_and_amounts("Come by 3 and 5 may in 2028.")[0]) == {"--05-03", "--05-05"}
+    # A list before such a year keeps each of its days, whatever joins them, and a day keeps its ordinal.
+    for written, read_as in (("January 4 and 5", {"--01-04", "--01-05"}), ("4 and 5 January", {"--01-04", "--01-05"}),
+                             ("January 4 or 5", {"--01-04", "--01-05"}), ("3 or 5 January", {"--01-03", "--01-05"}),
+                             ("January 4 & 5", {"--01-04", "--01-05"}), ("4 & 5 January", {"--01-04", "--01-05"}),
+                             ("4th mar", {"--03-04"}), ("4th may", {"--05-04"})):
+        for year in (" in 2028", " in the year 2028", " in '28", ", in 2028", ", in the year 2028", " In 2028"):
+            assert readings(dates_and_amounts(f"Come by {written}{year}.")[0]) == read_as, (written, year)
+    # A day that no calendar holds is one before such a year too, as before any year.
+    for written in ("45 January", "99 March", "Version 12.45\nJanuary", "Version 260.00\nDecember"):
+        assert dates_and_amounts(f"Come by {written}.")[0] == {}, written
+        for year in (" 2028", " in 2028"):
+            assert list(dates_and_amounts(f"Come by {written}{year}.")[0].values()) == [set()], (written, year)
     # After a full stop before in, or with a currency that touches them, such figures are read as an amount.
     assert "(January 4. In 2700 dollars and 4 January in 2700USD are read as 2,700 dollars)" in line
     for text, key in (("Pay by January 4. In 2700 dollars.", "2700 dollars"), ("Pay by 4 January in 2700USD.", "2700USD")):
