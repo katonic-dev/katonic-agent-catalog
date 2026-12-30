@@ -369,8 +369,8 @@ change always comes last on its record, and two calls on one record are at least
 | Argument | What is written |
 |---|---|
 | `title` | the title, without the spaces at its ends |
-| `body` | the text, as plain text |
-| `description` | the description, as plain text |
+| `body` | the text, as plain text: it is read as HTML, and markup is taken off |
+| `description` | the description, as it was sent: what looks like markup stays, spaces and empty lines are tidied |
 | `state` | published or draft. Left out: a new article is a draft, a held one keeps its state |
 | `parent_id` | the one help topic of that collection |
 | `parent_type` | nothing: `parent_id` alone places the article |
@@ -387,6 +387,8 @@ change always comes last on its record, and two calls on one record are at least
   added to either list. A text sent back unchanged leaves both lists, and whether the article is written in full,
   as they are.
 - An article keeps plain text: markup is not kept, so a body with a table or a picture loses them.
+- Control signs are left out of a title, a body, a description and a note. A tab or a carriage return becomes a space.
+  A line feed stays.
 - Answer: the article in the layout of `get_article`.
 
 ### The company's rules

@@ -16,7 +16,7 @@ from ..support_records import change_article, make_article
 from . import ids, people
 from .bodies import card_number, no_place, told
 from .helpcentre import ONLY, article, article_named, section_named, section_of, topics_of, translation
-from .shared import LOCALE, acting, as_text, help_centre, teammates
+from .shared import LOCALE, acting, as_text, clean, help_centre, teammates
 
 # What the product keeps and the company has no place for, each with the one value that passes: it is what the answers
 # show, so a caller may send it back.
@@ -41,8 +41,9 @@ class Faults:
 
 # ------------------------------------------------------------------ the fields
 def _title(faults: Faults, sent: dict) -> str:
-    text = sent.get("title", "").strip()
-    wrong = card_number(text, sent["title"]) if text else "An article needs a title."
+    """The title as it was sent, without the spaces at its ends and without control signs."""
+    text = clean(sent.get("title", "")).strip()
+    wrong = card_number(text) if text else "An article needs a title."
     if wrong:
         faults.add("title", wrong)
     return text

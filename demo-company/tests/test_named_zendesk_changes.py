@@ -108,7 +108,7 @@ def in_two_companies(client, store, by_intercom, by_zendesk, key, prepare=lambda
 
 
 @pytest.mark.parametrize("name, args, sent, key", [
-    ("add_internal_note", {"body": "<p>Seen</p>"}, {"comment": {"body": "<p>Seen</p>", "public": False}}, OPEN),
+    ("add_internal_note", {"body": "<p>Seen</p>"}, {"comment": {"html_body": "<p>Seen</p>", "public": False}}, OPEN),
     ("update_conversation", {"action": "assign", "assignee_id": 3386}, {"assignee_id": 2003386}, OPEN),
     ("update_conversation", {"action": "assign", "assignee_id": 5000004}, {"group_id": 4000004}, OPEN),
     ("update_conversation", {"action": "assign", "assignee_id": 0}, {"assignee_id": None, "group_id": None}, OPEN),

@@ -15,8 +15,8 @@ from ..support_records import (assign, close, customer_message, make_ticket, not
                                set_priority, set_requester, set_subject, set_tags, solve, write)
 from . import ids, people
 from .bodies import told
-from .shared import (TICKETS, acting, as_text, closed_ticket, conflict, invalid, latest_moment, not_found, now, stamp, unix,
-                     when)
+from .shared import (TICKETS, acting, closed_ticket, conflict, invalid, latest_moment, not_found, now, plain_text,
+                     stamp, unix, when)
 from .ticket_bodies import (BLANK, CHANNEL_OF_VIA, INVALID, NO_REQUESTER, Faults, comment_text, customer, entry, fields,
                             is_employee, no_hold, no_uploads, not_a_machine, organization_there, requester, seconds_of_stamp,
                             subject, tags, with_whom, without_a_place)
@@ -117,7 +117,7 @@ def _first_comment(call, faults: Faults, sent: dict, writer: str | None) -> str 
         faults.add("comment", INVALID, "The first comment is the submitter's. Leave author_id out, or send "
                                        f"{ids.user_id(writer)}.")
     no_uploads(faults, said)
-    if text and "description" in sent and as_text(sent["description"]) != text:
+    if text and "description" in sent and plain_text(sent["description"]) != text:
         faults.add("description", INVALID, "Send the text once, as comment.")
     return text
 

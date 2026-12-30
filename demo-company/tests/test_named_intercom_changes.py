@@ -544,11 +544,12 @@ def test_an_article_with_every_argument(client, store):
         "published": True, "written_in_full": True, "restates": [], "figures": [], "owner_id": KNOWLEDGE,
         "created_at": f"{TODAY}T00:00", "changed_at": f"{TODAY}T00:00", "created_by": KNOWLEDGE,
         "changed_by": KNOWLEDGE,
-        "description": "How to book.", "ai_chatbot_availability": False, "ai_copilot_availability": True,
+        "description": "<p>How to book.</p>", "ai_chatbot_availability": False, "ai_copilot_availability": True,
         "ai_sales_agent_availability": False}
     assert (answer["parent_id"], answer["parent_type"], answer["state"]) == (800012, "collection", "published")
     assert answer["parent_collection"]["name"] == store.data["su_topics"]["TP-12"]["title"]
-    assert answer["body"] == "<p>Book</p><p>Call us &amp; say when.</p>" and answer["description"] == "How to book."
+    assert answer["body"] == "<p>Book</p><p>Call us &amp; say when.</p>"
+    assert answer["description"] == record["description"]
     assert [answer[f"ai_{n}_availability"] for n in ("chatbot", "copilot", "sales_agent")] == [False, True, False]
     shown = get(client, "/help-articles/KB-9001")
     assert all(shown[k] == record[k] for k in ("id", "title", "text", "written_in_full", "restates"))
@@ -572,7 +573,7 @@ ARTICLE_REFUSALS = [
 
 @pytest.mark.parametrize("given, fields", [
     ({"title": " New words "}, {"title": "New words"}),
-    ({"description": "<b>Short</b>"}, {"description": "Short"}),
+    ({"description": "<b>Short</b>"}, {"description": "<b>Short</b>"}),
     ({"state": "draft"}, {"published": False}), ({"state": "published"}, {"published": True}),
     ({"parent_id": 800003, "parent_type": "collection"}, {"topics": ["TP-3"]}),
     ({"ai_chatbot_availability": False}, {"ai_chatbot_availability": False}),
@@ -662,9 +663,12 @@ def test_a_card_number_is_never_written(client, store):
     f"<p>Paid by card<p>{CARD}<p>Expires", f"<b>Card</b>{CARD}<i>Visa</i>", f"Card<span>{CARD}</span>now",
     f"<ul><li>Card<li>{CARD}<li>Visa</ul>", "Card<b>4111</b><i>1111</i><u>1111</u><s>1111</s>x"])
 def test_a_tag_does_not_hide_a_card_number(client, store, body):
-    """The stored text has no tags, so a number between two tags would stand against a word and pass unseen."""
+    """The stored text has no tags, so a number between two tags would stand against a word and pass unseen. A
+    description is plain text and keeps its tags, so a number that they cut stays cut there and is written so."""
     assert "ending 1111" in refused(client, store, "parameter_invalid", NOTE, conversation_id="1004101", body=body)
-    for given in ({"body": body}, {"description": body}, {"title": body}):
+    if CARD not in body:
+        assert applied(client, REWRITE, id=12, description=body)["description"] == body
+    for given in ({"body": body}, {"title": body}, *([{"description": body}] if CARD in body else [])):
         assert "EM-6" in refused(client, store, "parameter_invalid", REWRITE, id=12, **given)
         assert "EM-6" in refused(client, store, "parameter_invalid", CREATE, **({"title": "Paying"} | given))
 

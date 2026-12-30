@@ -152,8 +152,16 @@ def latest(d, key):
 
 
 # ------------------------------------------------------------------ a ticket and its comments
-def by_whom(ticket, name):
-    return ticket["contact_id"] if name == "web form" else name
+def by_whom(ticket, name, at):
+    """Who a name of the records is. "web form" is the contact who asked at that time: today's contact, walked back over
+    each change of the requester that came later."""
+    if name != "web form":
+        return name
+    contact = ticket["contact_id"]
+    for entry in reversed(ticket.get("history") or []):
+        if entry["what"] == "requester changed" and secs(entry["at"]) > secs(at):
+            contact = entry["contact_was"]
+    return contact
 
 
 def via(channel):
@@ -196,7 +204,7 @@ def ticket(d, key):
         "id": num(key), "url": link(f"/tickets/{num(key)}"), "external_id": key, "subject": held["subject"],
         "raw_subject": held["subject"], "description": held["description"], "status": STATUS[held["state"]],
         "priority": held["priority"], "via": via(held["channel"]), "requester_id": uid(held["contact_id"]),
-        "submitter_id": uid(by_whom(held, held["opened_by"])), "assignee_id": uid(held["owner_id"]),
+        "submitter_id": uid(by_whom(held, held["opened_by"], held["opened_at"])), "assignee_id": uid(held["owner_id"]),
         "group_id": gid(team[0]) if team else None, "organization_id": oid(held["customer_id"]),
         "tags": held.get("zendesk_tags", []), "custom_fields": custom_values(held), "created_at": t(held["opened_at"]),
         "updated_at": t(latest(d, key)), "generated_timestamp": secs(latest(d, key)), "support_type": "agent",
@@ -211,9 +219,9 @@ def makes_event(entry):
 
 def audit_ids(held):
     """{("history" or "messages", place): the id of the audit that holds it}, by the four steps of the design."""
-    rows = [("history", place, one["at"], by_whom(held, one.get("entered_by", one["by"])))
+    rows = [("history", place, one["at"], by_whom(held, one.get("entered_by", one["by"]), one["at"]))
             for place, one in enumerate(held["history"], 1) if makes_event(one)]
-    rows += [("messages", place, one["at"], by_whom(held, one.get("entered_by", one["from"])))
+    rows += [("messages", place, one["at"], by_whom(held, one.get("entered_by", one["from"]), one["at"]))
              for place, one in enumerate(held["messages"], 1)]
     out = {}
     for where, place, at, who in rows:
@@ -231,8 +239,9 @@ def comments(d, key):
     held, base = d["su_tickets"][key], num(key) * M
     audit = audit_ids(held)
     opened = next(place for place, one in enumerate(held["history"], 1) if one["what"] == "opened")
-    rows = [(held["opened_at"], base + 100000, held["description"], uid(by_whom(held, held["opened_by"])), True,
-             audit["history", opened], via(held["channel"]))]
+    rows = [(held["opened_at"], base + 100000, held["description"],
+             uid(by_whom(held, held["opened_by"], held["opened_at"])), True, audit["history", opened],
+             via(held["channel"]))]
     rows += [(one["at"], base + 100000 + place, one["text"], uid(one["from"]), True, audit["messages", place],
               via(held["channel"])) for place, one in enumerate(held["messages"], 1)]
     rows += [(one["at"], base + 200000 + place, one["text"], uid(one["by"]), False, audit["history", place], via("web form"))

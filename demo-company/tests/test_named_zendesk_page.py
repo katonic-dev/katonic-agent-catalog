@@ -15,7 +15,7 @@ from company_demo.named.zendesk import ids
 from company_demo.named.zendesk.article_changes import NOT_KEPT
 from company_demo.named.zendesk.search import KEYWORDS, NOT_SERVED
 from company_demo.named.zendesk.terms import LONGEST_QUERY, MOST_TERMS
-from company_demo.named.zendesk.ticket_bodies import CHANNEL_OF_VIA, LONGEST_TEXT, WITHOUT_A_PLACE
+from company_demo.named.zendesk.ticket_bodies import CHANNEL_OF_VIA, LONGEST_TEXT, MOST_FAULTS, WITHOUT_A_PLACE
 from company_demo.named.zendesk.ticket_changes import MOST_COMMENTS
 from conftest import H, KEY, create_app, make_env
 from named_zendesk_second import AGENT, API, FIELD_ROWS, STATUS, ask, get, num, staff
@@ -431,6 +431,24 @@ def test_the_other_numbers_of_the_section(client, fresh):
     assert change(client, "/tickets/4118", {"ticket": {"updated_stamp": "2026-11-01T00:00:00Z"}}).status_code == 200
 
 
+def test_the_sentences_that_the_second_review_asked_for():
+    """What each of them says is held by a call in test_named_zendesk_second_review.py, test_named_texts.py,
+    test_named_doors_key_written.py and test_named_doors_log.py."""
+    says("another `include` counts as another body.",
+         "A key belongs to the user who sends it, so the same key from another user makes a second ticket.",
+         "Of two equal names in one object of a body the last one counts",
+         f"of one field the first {MOST_FAULTS} at most",
+         "With an `assignee_id` that names a person beside it, that person has the ticket without a group.",
+         "The submitter stays, and so does the author of every earlier comment and audit.",
+         "also what looks like a tag or an entity, so a text that was read can be sent back",
+         "The server's own log writes the key in an address as `***`.")
+    contract = " ".join((PAGE.parents[1] / "README.md").read_text(encoding="utf-8").split())
+    for sentence in ("An `effects` that is sent empty counts as not sent. One that holds only commas serves nothing, "
+                     "and one with an unknown word is refused.",
+                     "The names inside the detail of a refusal stay as the door wrote them."):
+        assert sentence in contract, sentence
+
+
 def test_an_update_sent_twice(client, fresh):
     says("**`Idempotency-Key` is not read here**", "The same update sent twice writes twice")
     for count in (1, 2):
@@ -530,6 +548,11 @@ def test_the_words_of_the_history_are_those_the_door_writes(client, fresh):
         assert len(fresh.data["su_tickets"]["TKT-4118"]["history"]) > before
     written = {entry["what"]: set(entry) - {"at", "by", "what"} for entry in fresh.data["su_tickets"]["TKT-4118"]["history"][1:]
                if entry["at"] >= "2026-11-30"}
+    least = json.loads("".join(re.findall(r"^    (.*)$", section("A new ticket", "###"), re.M)))
+    assert client.post(f"{API}/tickets", headers=H, json=least).status_code == 201
+    [first] = fresh.data["su_tickets"]["TKT-4170"]["history"]
+    written[first["what"]] = set(first) - {"at", "by", "what"}
+    assert "opened" in written
     text = section("Keys and words of the door in the company's records", "###")
     assert {code(row[0])[0]: names(row[1]) for row in rows(text)} == written
     assert "`zendesk_tags`" in text and "`entered_by`" in text and "zendesk_tags" in fresh.data["su_tickets"]["TKT-4118"]

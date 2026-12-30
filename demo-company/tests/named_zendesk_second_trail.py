@@ -75,7 +75,7 @@ def audits(d, key):
     base, made = num(key) * M, {}
     for (where, place), ident in audit_ids(held).items():
         entry = held[where][place - 1]
-        author = by_whom(held, entry.get("entered_by") or entry["by" if where == "history" else "from"])
+        author = by_whom(held, entry.get("entered_by") or entry["by" if where == "history" else "from"], entry["at"])
         one = made.setdefault(ident, {
             "id": ident, "ticket_id": num(key), "created_at": t(entry["at"]), "author_id": known(d, author), "events": [],
             "metadata": {"system": {}, "custom": {}}, "via": via("web form")})

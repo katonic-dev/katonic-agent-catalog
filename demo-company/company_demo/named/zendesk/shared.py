@@ -11,8 +11,8 @@ import re
 
 from ..door import Call, load_spec
 from ..routes import Fault, RouteCall, RouteError, call_of_tool, fault_of
-from ..support_records import (DEPARTMENT, TICKETS, as_html, as_text, card_endings, has_inbox_seat,  # noqa: F401
-                               latest_moment, masked, spaced, stamp, team_named, teammates, unix)
+from ..support_records import (DEPARTMENT, TICKETS, as_html, as_text, card_endings, clean, has_inbox_seat,  # noqa: F401
+                               latest_moment, masked, plain_text, spaced, stamp, team_named, teammates, unix)
 from ..support_records import moment as from_unix  # noqa: F401  (moment is the name of an argument here)
 
 log = logging.getLogger("demo-company.named.zendesk")
@@ -247,7 +247,7 @@ def _bad_cursor(fault: Fault, reason: str):
 
 def _parameter(fault: Fault, reason: str):
     """A parameter or a field that is bad, lacks, is unknown or is not served: by its name, its place and its route."""
-    if fault.kind == "bad_value" and re.fullmatch(r"page|per_page|page\[.*\]|sort", fault.name):
+    if fault.kind == "bad_value" and re.fullmatch(r"(?s)page|per_page|page\[.*|sort", fault.name):
         if fault.name == "page[size]" and fault.route not in _NUMBERED:
             reason = "page[size] must be a positive integer <= 100"
             reason += f"; got {fault.detail['value']}" if "value" in fault.detail else ""

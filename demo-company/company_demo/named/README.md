@@ -21,7 +21,8 @@ door adds addresses. It changes none.
    stored, it could not be written out again. A message that holds the company's key (of 8 characters or more, in
    any case of letters) in a name or a text, or that is sent to an address whose query holds it, is refused
    before anything of it is read, and nothing that was sent is repeated: a tool as for a bad argument, any other
-   message with the protocol's error for invalid params.
+   message with the protocol's error for invalid params. Rule 3 of the API face says how the key is looked for. A
+   message over 5 MB is refused before that, with the protocol's error for a bad request and without an id.
 3. **Answers come from the company's records, in the product's shape.** The same accounts, contacts, deals,
    tickets and people the plain door reads. Field names, ids and the layout of a result follow the product.
    Where the vendor does not publish the result of an MCP tool, the result follows the product's public API and
@@ -90,15 +91,20 @@ change in the company's records.
    the route says so.
 3. **The key is the company's own.** It is read from `X-API-Key`, then `Authorization: Bearer`, then, only
    where the spec records it, `Authorization: Basic` with the key as the password; the first that is present
-   decides. A key in the query or in a body is never a credential: a parameter that would carry one is
-   refused by name, without its value. No sign-in is played, and no route hands out a token. A missing key
-   and a wrong key are refused in the product's layout, never in the company's own. A call with a good key that
-   holds the key anywhere else as well (the path, the query, a header the door reads, the user part of Basic, the
-   body) is refused as a bad value, with 400 and without the value: the refusal names only the place. The host
-   name of the address is not looked at: it is the service's own name and no secret. This holds for a key of 8
-   characters or more, in any case of letters, so a key should be a random text that no call holds by chance. A
-   shorter key could stand inside an ordinary word. A call that holds it is read, a refusal writes it as `***`,
-   and the links of a list repeat it as it was sent.
+   decides. A key in the query or in a body is never a credential: a parameter that would carry one is refused by
+   name, without its value. No sign-in is played, and no route hands out a token. A missing key and a wrong key
+   are refused in the product's layout, never in the company's own. A call with a good key that holds the key
+   anywhere else as well (the path, the query, a header the door reads, the user part of Basic, the body) is
+   refused as a bad value, with 400 and without the value: the refusal names only the place. The host name of the
+   address is not looked at: it is the service's own name and no secret. The path and the query are looked at as
+   they were sent and with their percent signs read. A text of a body or of a message that holds `<` or `&` is
+   looked at as it was sent and as a record would hold it, without its tags and with its entities as signs. The
+   `=` signs at the end of a key may be missing, when 8 characters or more are left without them. As the
+   credential only the whole key is good. A key that is cut in pieces over two texts, or changed on purpose, is
+   not found. All this holds for a key of 8 characters or more, in any case of letters, so a key should be a
+   random text that no call holds by chance. A shorter key could stand inside an ordinary word. A call that holds
+   it is read, a refusal writes it as `***`, and the links of a list repeat it as it was sent. The server's own
+   log of the addresses that were called (the logger `uvicorn.access`) writes a key of any length as `***`.
 4. **Who is calling.** The spec says whether the API acts as one person or as the account, names the door's
    default employee and says whom the door accepts. Another employee is chosen by `?user=<employee id>`, by
    the header `X-Demo-User`, or by the user part of Basic where the product's form names a user. An id the
@@ -126,8 +132,9 @@ change in the company's records.
 9. **Effects.** Every route is recorded as one that reads or one that changes. A route that reads writes
    nothing at all, no record set and no counter, and a test holds every such route and tool to it.
    `rest-read`, and `?effects=read` on a `rest` address, serve the routes that read and refuse the others as
-   the product refuses a credential that may only read. An `effects` that names nothing serves nothing, on
-   both faces. A call that reads does not wait behind a writer.
+   the product refuses a credential that may only read. An `effects` that is sent empty counts as not sent.
+   One that holds only commas serves nothing, and one with an unknown word is refused. This is so on both
+   faces. A call that reads does not wait behind a writer.
 10. **A repeated write.** Where the product has an idempotency key, the same key with the same body is
     answered from the first answer and writes nothing; with another body it gets the product's refusal. An
     empty key is no key. The keys are kept in memory, the last 1,000 of them, never among the company's
@@ -271,7 +278,12 @@ the shared code does not know.
     named/
       door.py            what every door shares: the protocol, the two transports, the key, narrower addresses,
                          checking arguments against the spec, recording calls, the notice
-      checks.py          the checker of a value against its recorded schema, for both faces
+      checks.py          the checker of a value against its recorded schema, for both faces, and the search for
+                         the company's key in what was sent
+      texts.py           a body given as HTML as plain text, and a plain text as a record keeps it: no control sign
+                         other than the line feed, and no half of a character pair
+      access_log.py      the filter that keeps the company's key out of the server's own log
+      support_records.py what the doors of the support system write into its records, one code for all of them
       api_spec.py        what the spec records of the API face, and the matching of a path
       api_http.py        serving a request of the API face: the key, the user, the version, the answer
       routes.py          a route's call and answer, the checks before a route runs, a tool that is a route
@@ -297,12 +309,13 @@ A door with an API face also gives its routes, its layout for refusals and whom 
 the ids of the spec, exactly. A route takes one `RouteCall` (the checked path values, query, headers and body, the
 user, and `link` to build an address that leads back to the door) and returns the body, or an `Answer` where the
 status or the headers are its own. To refuse, it raises `RouteError`. What the shared code refuses before a route
-runs it hands to the door's `refusal` as a `Fault`: its kind (one of the cases above), status, reason, the name
-it is about, the place of that name (`path`, `query`, `header`, `body` or none), the form the credential came in,
-and the value that was sent, as text of at most 200 characters with the key written as `***`. `refusal` gives the
-product's layout for it. A request is checked in this order, and the first refusal wins: the key, the key outside
-its credential, the user, the path and the method, the effect of the address, the version, the size of the body
-and that it is JSON, the headers, the query, the fields of the body.
+runs it hands to the door's `refusal` as a `Fault`: its kind (one of the cases above), status, reason, the name it is
+about, the place of that name (`path`, `query`, `header`, `body` or none), the form the credential came in, and the
+value that was sent, as text of at most 200 characters with the key written as `***`. The key is taken out of texts
+only. The names inside the detail of a refusal stay as the door wrote them. `refusal` gives the product's layout for
+it. A request is checked in this order, and the first refusal wins: the key, the key outside its credential, the user,
+the path and the method, the effect of the address, the version, the size of the body and that it is JSON, the
+headers, the query, the fields of the body.
 
 ## Adding a door
 

@@ -153,8 +153,8 @@ def test_the_requester_is_the_one_after_the_change(client, store):
 # ------------------------------------------------------------------ comments
 def test_every_employee_replies_and_notes_in_person_and_for_another(client, store):
     for key in staff(store.data):
-        changed(client, store, OPEN, {"comment": {"body": "<p>One</p><p>two</p>", "public": True}}, {}, [], [out("One\n\ntwo")],
-                user=key)
+        changed(client, store, OPEN, {"comment": {"html_body": "<p>One</p><p>two</p>", "public": True}}, {}, [],
+                [out("One\n\ntwo")], user=key)
         changed(client, store, OPEN, {"comment": {"html_body": "seen", "public": False, "uploads": []}}, {},
                 [{"what": "note", "text": "seen"}], user=key)
         other = {} if key == AGENT else {"entered_by": AGENT}
@@ -189,7 +189,8 @@ def given_to(owner, team, before):
     ({"assignee_id": 2003391}, "EMP-3391", ORDERS), ({"assignee_id": None}, None, ORDERS),
     ({"group_id": 4000001}, "EMP-3384", ORDERS), ({"group_id": 4000002}, None, RETURNS), ({"group_id": None}, None, None),
     ({"assignee_id": 2003385, "group_id": 4000001}, "EMP-3385", ORDERS),
-    ({"assignee_id": 2003385, "group_id": 4000002}, None, RETURNS), ({"assignee_id": 2003380, "group_id": None}, None, None),
+    ({"assignee_id": 2003385, "group_id": 4000002}, None, RETURNS),
+    ({"assignee_id": 2003380, "group_id": None}, "EMP-3380", None),
     ({"assignee_id": 2003380, "group_id": 4000001}, "EMP-3380", ORDERS), ({"assignee_id": None, "group_id": None}, None, None),
     ({"assignee_id": None, "group_id": 4000004}, None, ACCOUNTS), ({"assignee_id": 2003384, "group_id": 4000001}, AGENT, ORDERS),
     ({"assignee_id": 2003384}, AGENT, ORDERS), ({"assignee_email": None}, AGENT, ORDERS)])
@@ -239,8 +240,8 @@ def test_no_group_sent_back_to_a_ticket_without_one(client, store):
         *given_to(AGENT, None, (None, None)), moved("new", "open")])
     changed(client, store, "TKT-4101", {"assignee_id": uid(AGENT), "group_id": None})
     changed(client, store, "TKT-4101", {"group_id": None})
-    changed(client, store, "TKT-4101", {"assignee_id": 2003385, "group_id": None}, {"owner_id": None},
-            given_to(None, None, (AGENT, None)))
+    changed(client, store, "TKT-4101", {"assignee_id": 2003385, "group_id": None}, {"owner_id": "EMP-3385"},
+            given_to("EMP-3385", None, (AGENT, None)))
 
 
 def test_each_of_the_19_as_an_assignee(client, store):
@@ -280,7 +281,8 @@ def test_the_priority(client, store):
 
 FIELDS = [(5000101, "category", "installation", "installation"), (5000101, "category", "returns_and_refunds", "returns and refunds"),
           (5000102, "impact", "a_site_stopped", "a site stopped"), (5000103, "order_id", " ORD-1\n x", "ORD-1 x"),
-          (5000104, "invoice_number", "INV-1", "INV-1"), (5000105, "site_address", "<p>1 High St</p><p>Town</p>", "1 High St Town"),
+          (5000104, "invoice_number", "INV-1", "INV-1"),
+          (5000105, "site_address", "1 High St <rear>\nTown", "1 High St <rear> Town"),
           (5000106, "job_number", "J 7", "J 7"), (5000107, "asset_tag", "A-7", "A-7"), (5000108, "topic_id", " TP-20 ", "TP-20")]
 
 
@@ -292,7 +294,7 @@ def test_a_ticket_field_set_the_same_again_and_cleared(client, store, ident, nam
     changed(client, store, OPEN, body)
     seen_everywhere(client, store, OPEN)
     if name not in ("category", "impact"):
-        for nothing in (None, "", " <br> "):
+        for nothing in (None, "", " \n "):
             changed(client, store, OPEN, body) if store.data["su_tickets"][OPEN][name] else put(client, OPEN, body)
             cleared = {"custom_fields": [{"id": ident, "value": nothing}]}
             changed(client, store, OPEN, cleared, {name: None}, [{"what": "field changed", "field": name, "was": now, "now": None}])

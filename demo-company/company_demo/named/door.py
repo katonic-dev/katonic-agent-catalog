@@ -31,7 +31,7 @@ from ..common import Ctx, DemoJSONResponse, key_is_valid, public_scheme
 from ..config import COMPANY_NAME, SIMULATED_NOTICE
 from ..mcp_doors import HINTS, SUPPORTED
 from ..runs import effects_problem, parse_effects
-from .api_http import describe_api, headers_read, install_api, key_in_address
+from .api_http import MOST, describe_api, headers_read, install_api, key_in_address
 from .api_spec import Paths, derived_schema
 from .checks import KEY_OUTSIDE, DoorError, arguments_problem, printable
 from .routes import (Answer, Marks, RouteError, ask_from_tool, check_user, holds_key, marks_of, outcome_of, outcome_with,
@@ -356,8 +356,9 @@ def install_door(app: FastAPI, ctx: Ctx, door: NamedDoor) -> None:
         def err(code, text):
             return {"jsonrpc": "2.0", "id": mid, "error": {"code": code, "message": text}}
 
-        if key_outside or holds_key(ctx, msg):  # before anything of the message is read, and nothing of it is repeated
-            mid = None if holds_key(ctx, mid) else mid
+        # before anything of the message is read, and nothing of it is repeated
+        if key_outside or holds_key(ctx, msg, as_written=True):
+            mid = None if holds_key(ctx, mid, as_written=True) else mid
             name = params.get("name") if method == "tools/call" and isinstance(params, dict) else None
             if isinstance(name, str) and name in server.tools:
                 return ok(refusal(server, name, KEY_OUTSIDE))
@@ -392,6 +393,15 @@ def install_door(app: FastAPI, ctx: Ctx, door: NamedDoor) -> None:
                     return err(-32603, f"The door failed on this call: {type(failed).__name__}. Nothing more is known.")
         return err(-32601, f"Method not found: {named(method)}")
 
+    def too_large(body: bytes, key_outside: bool) -> dict | None:
+        """The refusal of a message over MOST, None for any other. Nobody looks into it, so the reply has no id."""
+        if len(body) <= MOST:
+            return None
+        code, text = -32600, f"The body is over {MOST // (1024 * 1024)} MB. Send a smaller one."
+        if key_outside:  # the address was looked at already, as on the API face
+            code, text = -32602, KEY_OUTSIDE
+        return {"jsonrpc": "2.0", "id": None, "error": {"code": code, "message": text}}
+
     def denied() -> Response:
         return DemoJSONResponse({"detail": "A valid key is needed. Send it in the X-API-Key header or as "
                                            "'Authorization: Bearer <key>'."}, status_code=401)
@@ -422,6 +432,9 @@ def install_door(app: FastAPI, ctx: Ctx, door: NamedDoor) -> None:
             allowed, refused, key_outside = opening(request)
             if refused is not None:
                 return refused
+            over = too_large(await request.body(), key_outside)
+            if over is not None:
+                return Response(json.dumps(over), media_type="application/json")
             try:
                 data = await request.json()
             except (ValueError, RecursionError):  # also brackets nested too deep to read
@@ -492,6 +505,10 @@ def install_door(app: FastAPI, ctx: Ctx, door: NamedDoor) -> None:
             return DemoJSONResponse({"detail": "Unknown or closed session. Open the SSE address again."},
                                     status_code=404)
         q, server = held
+        over = too_large(await request.body(), key_outside)
+        if over is not None:
+            await q.put(over)
+            return Response("Accepted", status_code=202)
         try:
             data = await request.json()
         except (ValueError, RecursionError):

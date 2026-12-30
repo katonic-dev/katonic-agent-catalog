@@ -172,19 +172,21 @@ def call_of_tool(call) -> RouteCall:
 # ---------------------------------------------------------------- refusing
 
 def without_key(ctx: Ctx, value: Any) -> Any:
-    """A text, or the texts of a list or an object, with the company's key written as ***, in any case of letters.
+    """A text, or the texts of a list or an object, with the company's key written as ***, in any case of letters. The
+    names of an object stay as they are: a door reads its answer by them.
 
     The second line: a call that holds a key of 8 characters or more outside its credential is refused at the front."""
     if isinstance(value, dict):
-        return {without_key(ctx, name): without_key(ctx, item) for name, item in value.items()}
+        return {name: without_key(ctx, item) for name, item in value.items()}
     if isinstance(value, (list, tuple)):
         return type(value)(without_key(ctx, item) for item in value)
     return key_out_of(value, ctx.settings.api_key) if isinstance(value, str) else value
 
 
-def holds_key(ctx: Ctx, value: Any) -> bool:
-    """Whether what a caller sent holds the company's key, in a name or a text at any depth. No for a short key."""
-    return key_anywhere(value, ctx.settings.api_key)
+def holds_key(ctx: Ctx, value: Any, as_written: bool = False) -> bool:
+    """Whether what a caller sent holds the company's key, in a name or a text at any depth. No for a short key.
+    as_written, for a body: each text is also looked at as a record would hold it."""
+    return key_anywhere(value, ctx.settings.api_key, as_written)
 
 
 def _value_text(value: Any, place: str) -> str:
@@ -345,11 +347,12 @@ def check_body(call: RouteCall) -> None:
         if unknown:
             told = call.door.api.get("unknown") or {}
             if told.get("body") != "ignore" or not told.get("source"):  # ignored only where the vendor says so
-                takes = ", ".join(properties(schema)) or "no fields"
-                named = names_of([without_key(call.ctx, name) for name, _ in unknown])
-                raise fault_of(call, "unknown_field", f"Unknown field {named}. This route takes {takes}.", unknown[0][0],
-                               place="body", value=unknown[0][1])
-            call.marks.ignored += [name for name, _ in unknown]
+                name, value, inside, takes = unknown[0]
+                named = names_of([without_key(call.ctx, one[0]) for one in unknown])
+                raise fault_of(call, "unknown_field", f"Unknown field {named}. {inside or 'This route'} takes "
+                                                      f"{', '.join(takes) or 'no fields'}.", name,
+                               place="body", value=value)
+            call.marks.ignored += [one[0] for one in unknown]
         if is_object:
             problem = arguments_problem({**schema, "properties": properties(schema), "additionalProperties": True},
                                         call.body, "Field", "This route") or fits(call.body, schema, "The body")
@@ -477,12 +480,11 @@ def _out_of_place(name: str, args: dict, tool: dict, target, chosen: tuple, reco
 
 
 def plain_problem(call, schema: dict) -> str | None:
-    """The tool's own sentence for arguments that do not fit, None when they do. The key is taken out of the arguments
-    before a long name is cut for the sentence, so no part of it is left."""
-    problem = arguments_problem(schema, call.args)
-    if problem and call.door.api:
-        problem = arguments_problem(schema, without_key(call.ctx, call.args)) or problem
-    return problem
+    """The tool's own sentence for arguments that do not fit, None when they do. The key is taken out of a name
+    before a long one is cut for the sentence, and then out of the sentence, so no part of it is left."""
+    if not call.door.api:
+        return arguments_problem(schema, call.args)
+    return without_key(call.ctx, arguments_problem(schema, call.args, shown=lambda name: without_key(call.ctx, name)))
 
 
 def _not_a_list_of_texts(name: str, value: Any, schema: dict) -> str | None:

@@ -21,6 +21,7 @@ from mcp.client.sse import sse_client
 from mcp.client.streamable_http import streamable_http_client
 
 from company_demo.named import DoorError, NamedDoor, arguments_problem, doors, install_door, load_spec
+from company_demo.named.api_http import MOST
 from company_demo.named.api_spec import derived_schema
 from company_demo.named.door import Blocks
 from conftest import H, KEY, create_app, make_env
@@ -597,6 +598,20 @@ def test_a_real_client_over_sse_keeps_the_server_and_the_effects_of_its_address(
     assert [t.name for t in tools] == SPEC["servers"][0]["tools"]
     assert len(json.loads(answer.content[0].text)["Things"]) == 1
     assert json.loads(answer.content[0].text)["User"] == "EMP-3352"
+
+
+def test_a_message_over_the_limit_is_refused_over_sse(live):
+    """The same refusal as on the other transport, sent down the stream that belongs to the session."""
+    start, end = b'{"jsonrpc": "2.0", "id": 7, "method": "ping", "x": "', b'"}'
+    whole = start + b"x" * (MOST - len(start) - len(end)) + end
+    with httpx.Client(headers={"X-API-Key": KEY}, timeout=60) as http, http.stream("GET", f"{live}{ALL}/sse") as stream:
+        told = (line.removeprefix("data: ") for line in stream.iter_lines() if line.startswith("data: "))
+        messages = f"{live}{next(told)}"
+        for content, answer in ((whole + b" ", {"id": None, "error": {
+                                    "code": -32600, "message": "The body is over 5 MB. Send a smaller one."}}),
+                                (whole, {"id": 7, "result": {}})):
+            assert httpx.post(messages, headers={"X-API-Key": KEY}, content=content, timeout=60).status_code == 202
+            assert json.loads(next(told)) == {"jsonrpc": "2.0", **answer}
 
 
 def test_the_hints_a_vendor_publishes_for_a_tool_are_given_as_recorded():

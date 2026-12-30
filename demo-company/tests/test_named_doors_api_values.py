@@ -220,9 +220,10 @@ def test_a_body_of_another_type_than_recorded_is_refused(client):
     ('{"thing": {"name": "x\\ud83d"}}', 400, "bad_value", "Field thing.name holds half of a character pair (U+D83D), such as "
      "an emoji cut in two. That is not text: send the whole character or leave it out."),
     ('{"thing": {"name": "x"}, "colour": "red"}', 422, "unknown_field", "Unknown field colour. This route takes thing."),
-    ('{"thing": {"name": "x", "colour": "red"}}', 422, "unknown_field", "Unknown field thing.colour. This route takes thing."),
+    ('{"thing": {"name": "x", "colour": "red"}}', 422, "unknown_field",
+     "Unknown field thing.colour. thing takes name, town, size, tags, extra."),
     ('{"thing": {"name": "x", "tags": [{"label": "a"}, {"lable": "b"}]}}', 422, "unknown_field",
-     "Unknown field thing.tags[1].lable. This route takes thing."),
+     "Unknown field thing.tags[1].lable. thing.tags[1] takes label."),
     ('{"thing": {"name": "x"}, "async": true}', 422, "not_served",
      "Field async is part of the product and is not served here. Leave it out or send false."),
 ])
@@ -239,7 +240,7 @@ def test_a_field_an_open_object_takes_and_the_default_of_one_not_served_pass(cli
 
 def test_an_unknown_field_is_refused_on_a_route_that_reads_and_ignored_where_the_vendor_says_so(client, store):
     refused(client.post(f"{THINGS}/count", headers=H, json={"filter": {"twon": "Northgate"}}), 422, "unknown_field",
-            "Unknown field filter.twon. This route takes filter.")
+            "Unknown field filter.twon. filter takes town.")
     reply = client.patch(f"{BOXES}/ACC-1201", headers=H, json={"properties": {"name": "New", "colour": 1}, "idProperty": "x"})
     assert reply.status_code == 200 and reply.json()["body"] == {"properties": {"name": "New"}}
     assert last(store)["ignored"] == ["properties.colour", "idProperty"]
@@ -257,7 +258,7 @@ def test_an_object_recorded_without_any_field_takes_none_and_one_that_records_no
     send = lambda path, body: client.post(f"{A}/api/v3/{path}", headers=H, json=body)  # noqa: E731
     refused(send("empty", {"colour": 1}), 422, "unknown_field", "Unknown field colour. This route takes no fields.")
     refused(send("empty/inside", {"filter": {"colour": 1}}), 422, "unknown_field",
-            "Unknown field filter.colour. This route takes filter.")
+            "Unknown field filter.colour. filter takes no fields.")
     assert send("empty", {}).json() == {"body": {}}
     assert send("any", {"colour": 1}).json() == {"body": {"colour": 1}}
     assert send("any/inside", {"filter": {"colour": 1}}).json() == {"body": {"filter": {"colour": 1}}}

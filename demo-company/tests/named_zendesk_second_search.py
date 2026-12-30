@@ -171,7 +171,8 @@ FINDS = {
     "requester:pryor": T(lambda one: one["contact_id"] == "CNT-2627"),
     "requester:nobody@upholland-agri.example": lambda d: set(),
     "submitter:2003385": T(lambda one: one["opened_by"] == "EMP-3385"),
-    "submitter:1002603": T(lambda one: by_whom(one, one["opened_by"]) == "CNT-2603"), "submitter:none": lambda d: set(),
+    "submitter:1002603": T(lambda one: by_whom(one, one["opened_by"], one["opened_at"]) == "CNT-2603"),
+    "submitter:none": lambda d: set(),
     "commenter:2003385": lambda d: tickets(d, lambda one: 2003385 in writers(d, one)),
     "commenter:1002627": lambda d: tickets(d, lambda one: 1002627 in writers(d, one)), "commenter:3000601": lambda d: set(),
     # groups and organizations

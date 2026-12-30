@@ -12,6 +12,7 @@ import json
 from fastapi import FastAPI, Request
 
 from ..common import Ctx, same_key
+from .access_log import keep_out_of_the_log
 from .api_http import WORDS, below, credential_of
 from .door import INSTALLED, Blocks, Call, DoorError, NamedDoor, Server, arguments_problem, install_door, load_spec
 from .routes import Answer, Fault, RouteCall, RouteError, cursor_for, fault_of, place_of, run_route
@@ -32,7 +33,9 @@ def doors() -> list[NamedDoor]:
 
 
 def install_named(system_key: str, app: FastAPI, ctx: Ctx) -> list[NamedDoor]:
-    """Add to a system's sub-application the named doors that sit on it. Returns them."""
+    """Add to a system's sub-application the named doors that sit on it. Returns them. The key of the
+    service is kept out of the server's own log from here on."""
+    keep_out_of_the_log(ctx.settings.api_key)
     mine = [door for door in doors() if door.system == system_key]
     for door in mine:
         install_door(app, ctx, door)

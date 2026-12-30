@@ -21,12 +21,12 @@ with "to" equal to "closed" as a closing. Any other value before and after stand
 
 from __future__ import annotations
 
-import html as _html
 import re
 from datetime import date, datetime, timedelta, timezone
 
 from ..seed_support_common import ticket as _ticket
 from ..systems.support_shared import has_passed, mask_cards
+from .texts import as_html, as_text, clean, plain_text, spaced  # noqa: F401  (the doors take them from here)
 
 TICKETS, EMAILS, CALLS, CHATS, SERVICE = RECORD_SETS = (
     "su_tickets", "su_emails", "su_calls", "su_chats", "su_service_conversations")
@@ -35,14 +35,6 @@ FIRST_TICKET = 4170  # new tickets are numbered from here, with the counter of t
 TICKET_COUNTER = "ticket-opened"
 FIRST_ARTICLE = 9001  # new articles are numbered from here, away from the starting data
 COUNTER = "intercom-article"
-
-_TAG = re.compile(r"<[A-Za-z/!][^<>]*>")   # a tag starts with a letter, / or ! : "stock < 5 and price > 3" has none
-_LINE = re.compile(r"(?i)<br\s*/?>")
-# Where a block begins or ends, what stands on either side is kept apart: a cell, an item, a paragraph without its
-# closing tag. Without that, two words or two numbers would run together into one.
-_BLOCKS = ("p|div|li|ul|ol|h[1-6]|table|thead|tbody|tfoot|tr|td|th|blockquote|pre|hr|dl|dt|dd|section|article|"
-           "header|footer")
-_BREAK = re.compile(rf"(?i)</?(?:{_BLOCKS})\b[^<>]*>")
 
 
 # ------------------------------------------------------------------ times and texts
@@ -88,43 +80,6 @@ def card_endings(*texts) -> list[str]:
 def masked(text):
     """A customer's text as the company's own read gives it: a card number cut down to its last four digits (EM-6)."""
     return None if text is None else mask_cards(str(text))[0]
-
-
-def as_html(text) -> str | None:
-    """Plain text of the company as the product gives a body: one <p> per paragraph. None stays None."""
-    if text is None:
-        return None
-    parts = [part.strip() for part in re.split(r"\n\s*\n", str(text)) if part.strip()]
-    return "".join(f"<p>{_html.escape(part, quote=False).replace(chr(10), '<br>')}</p>" for part in parts)
-
-
-def spaced(body) -> str | None:
-    """A body with a space in place of every tag: the second form in which a card number is looked for (EM-6).
-
-    The stored text has the tags taken off, so a number between two tags stands right against the words beside it,
-    and the company's pattern, which wants a number to stand alone, would not see it there.
-    """
-    if body is None:
-        return None
-    text = _html.unescape(_TAG.sub(" ", _BREAK.sub("\n\n", _LINE.sub("\n", str(body)))))
-    return "\n".join(" ".join(line.split()) for line in text.split("\n"))  # one space: the pattern allows no more
-
-
-def as_text(body) -> str:
-    """The plain text of a body given as HTML or as plain text: tags taken off, paragraphs and lines kept apart.
-
-    A < that no tag follows is text and stays: only what starts like a tag is taken off.
-    """
-    text = _BREAK.sub("\n\n", _LINE.sub("\n", str(body or "")))
-    text = _html.unescape(_TAG.sub("", text))
-    lines = [" ".join(line.split()) for line in text.split("\n")]
-    out: list[str] = []
-    for line in lines:
-        if line:
-            out.append(line)
-        elif out and out[-1] != "":
-            out.append("")
-    return "\n".join(out).strip().replace("\n\n\n", "\n\n")
 
 
 # ------------------------------------------------------------------ people and teams

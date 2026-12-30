@@ -14,10 +14,11 @@ from datetime import datetime, timezone
 from . import ids, people
 from .bodies import card_number, no_place, told
 from .fields import OF_THE_COMPANY, Field, field_of, shown, value_of, word_of, words
-from .shared import as_text, entry, field_entry, has_inbox_seat, invalid, teammates
+from .shared import as_text, clean, entry, field_entry, has_inbox_seat, invalid, plain_text, teammates
 
 BLANK, INVALID = "blank", "invalid"
 LONGEST_TEXT = 65_536        # bytes of a comment: the product cuts there, the door refuses
+MOST_FAULTS = 100            # of one name in a refusal: the first ones
 CHANNEL_OF_VIA = {0: "web form", 4: "email", 29: "chat", 34: "phone"}   # the product's number of a channel
 NEEDED_FIELDS = ("category", "impact")                                  # a new ticket needs them, and none is cleared
 # The fields the product keeps and the company has no place for. Nothing in one of them passes, a value is refused.
@@ -31,10 +32,12 @@ _STAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[
 
 
 class Faults:
-    """Everything that is wrong with one body, by the name of the field, in the form that invalid() takes."""
+    """What is wrong with one body, by the name of the field, in the form that invalid() takes. A name holds each fault
+    once and MOST_FAULTS of them at most."""
 
     def __init__(self):
         self.details: dict[str, list[dict]] = {}
+        self._held: dict[str, set] = {}
 
     def add(self, name: str, kind: str, sentence: str) -> None:
         self._put(name, entry(kind, sentence))
@@ -45,9 +48,10 @@ class Faults:
                                       "FieldTagger" if field.type == "tagger" else "FieldText"))
 
     def _put(self, name: str, one: dict) -> None:
-        held = self.details.setdefault(name, [])
-        if one not in held:
-            held.append(one)
+        rows, held, same = self.details.setdefault(name, []), self._held.setdefault(name, set()), tuple(one.items())
+        if len(rows) < MOST_FAULTS and same not in held:
+            held.add(same)
+            rows.append(one)
 
     def stop(self, call) -> None:
         """Refuse the call when anything was wrong."""
@@ -62,22 +66,24 @@ def _organizations(keys: list[str]) -> str:
 
 # ------------------------------------------------------------------ texts
 def one_line(sent: str) -> str:
-    """A text without its tags, every run of white space one space."""
-    return " ".join(as_text(sent).split())
+    """A plain text on one line, every run of white space one space."""
+    return " ".join(clean(sent).split())
 
 
 def comment_text(call, faults: Faults, sent: dict, name: str = "comment") -> str | None:
-    """The text of a comment. name is the field that carried it: a new ticket may send its description instead."""
+    """The text of a comment: body as it stands, html_body without its tags. name is the field that carried it: a new
+    ticket may send its description instead."""
     if "body" in sent and "html_body" in sent:
         return faults.add("comment", INVALID, "Send body or html_body, not both.")
     given = sent.get("body", sent.get("html_body", ""))
     if len(given.encode("utf-8")) > LONGEST_TEXT:
         return faults.add("comment", INVALID, "The text is longer than 64 kB. The product would cut it; this door keeps "
                                               "nothing in part.")
-    text = as_text(given)
+    is_html = "html_body" in sent
+    text = as_text(given) if is_html else plain_text(given)
     if not text:
         return faults.add("comment", BLANK, "The comment has no text.")
-    card = card_number(text, given)
+    card = card_number(text, given if is_html else None)
     if card:
         return faults.add(name, INVALID, card)
     return text
@@ -96,7 +102,7 @@ def subject(faults: Faults, sent: dict) -> str | None:
     if name == "raw_subject" and "{{" in sent[name]:
         return faults.add(name, INVALID, "This door fills no placeholder. Send subject.")
     text = one_line(sent[name])
-    card = card_number(text, sent[name])
+    card = card_number(text)
     return faults.add(name, INVALID, card) if card else text
 
 
@@ -104,7 +110,7 @@ def tags(call, faults: Faults, sent: dict) -> list[str] | None:
     """The tags, each once. None when none are sent: null says the same."""
     if sent.get("tags") is None:
         return None
-    kept = list(dict.fromkeys(tag.strip() for tag in sent["tags"]))
+    kept = list(dict.fromkeys(clean(tag).strip() for tag in sent["tags"]))
     for tag in kept:
         wrong = _wrong_in_a_tag(call, tag)
         if wrong:
@@ -121,7 +127,7 @@ def _wrong_in_a_tag(call, tag: str) -> str | None:
     other = [sign for sign in dict.fromkeys(tag) if sign not in "-_:/" and unicodedata.category(sign)[0] not in "LMN"]
     if other:
         return (f'The tag "{told(call, tag)}" holds {" ".join(other[:10])}. A tag takes letters, digits, - _ : and /.')
-    return card_number(tag, tag)
+    return card_number(tag)
 
 
 # ------------------------------------------------------------------ who asks, and for which customer
@@ -246,7 +252,7 @@ def _value(call, faults: Faults, field: Field, value) -> str | None:
     if not isinstance(value, str):
         return faults.at_field(field, INVALID, "the value is a text.")
     text = one_line(value)
-    card = card_number(text, value)
+    card = card_number(text)
     if card:
         return faults.at_field(field, INVALID, card)
     if field.source == "topic_id" and text and text not in call.store.data["su_topics"]:
@@ -259,8 +265,8 @@ def with_whom(call, faults: Faults, sent: dict, owner: str | None = None, team: 
     """(the key of the employee, the NAME of the team) the ticket goes to, each or None. owner and team are who has it.
 
     A group keeps only a person who has a seat in it, whoever names the two. The group the ticket already has changes
-    nothing: whoever holds the ticket stays, with a seat there or without. Somebody without a seat in any group cannot
-    be given a ticket and is refused.
+    nothing: whoever holds the ticket stays, with a seat there or without. A person who is named beside no group (null)
+    holds the ticket without one. Somebody without a seat in any group cannot be given a ticket and is refused.
     """
     store, holder = call.store, owner
     if sent.get("assignee_email") is not None:
@@ -278,7 +284,8 @@ def with_whom(call, faults: Faults, sent: dict, owner: str | None = None, team: 
     if "group_id" not in sent:
         return owner, team
     if sent["group_id"] is None:
-        return holder if team is None and owner == holder else None, None
+        named = sent.get("assignee_id") is not None
+        return owner if named or (team is None and owner == holder) else None, None
     group = ids.group_key(store, sent["group_id"])
     if group is None:
         faults.add("group_id", INVALID, f"There is no group {told(call, sent['group_id'])}.")

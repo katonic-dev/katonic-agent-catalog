@@ -11,6 +11,8 @@ import re
 from functools import lru_cache
 from typing import Any
 
+from .texts import as_text
+
 
 class DoorError(Exception):
     """A refusal by a tool, in the product's own error shape.
@@ -202,34 +204,50 @@ SHORTEST_KEY = 8  # a shorter key would fit inside ordinary words: a call that h
 _ALSO = {"k": "\u212a", "s": "\u017f"}  # the two signs outside ASCII that small letters turn into a letter of ASCII
 
 
+def _core(key: str) -> str:
+    """The key without the = signs at its end: a key is often pasted without them. The whole key where less than
+    SHORTEST_KEY would be left."""
+    core = key.rstrip("=")
+    return core if len(core) >= SHORTEST_KEY else key
+
+
 @lru_cache(maxsize=16)
 def _key_pattern(key: str) -> re.Pattern:
-    """The key in any case of letters, each of its characters as it is or behind percent signs."""
+    """The key in any case of letters, each of its characters as it is or behind percent signs. The = signs at its end
+    may lack, where key_in finds it without them."""
     def one(letter: str) -> str:
         cases = sorted({letter, letter.lower(), letter.upper(), _ALSO.get(letter.lower(), letter)})
         encoded = ["".join(f"%{byte:02X}" for byte in case.encode("utf-8", "surrogatepass")) for case in cases]
         return f"(?:{'|'.join(map(re.escape, [*cases, *encoded]))})"
 
-    return re.compile("".join(map(one, key)), re.IGNORECASE)
+    core = _core(key)
+    padding = f"(?:=|%3D){{0,{len(key) - len(core)}}}" if len(core) < len(key) else ""
+    return re.compile("".join(map(one, core)) + padding, re.IGNORECASE)
 
 
 def key_in(text: str, key: str) -> bool:
-    """Whether a text holds the key, in any case of letters, as it is or behind percent signs."""
+    """Whether a text holds the key, in any case of letters, as it is or behind percent signs. The = signs
+    at its end may lack."""
     if not key:
         return False
-    return key.casefold() in text.casefold() or ("%" in text and _key_pattern(key).search(text) is not None)
+    return _core(key).casefold() in text.casefold() or ("%" in text and _key_pattern(key).search(text) is not None)
 
 
-def key_anywhere(value: Any, key: str) -> bool:
-    """Whether a text, or any name or text inside a list or an object, holds a key of SHORTEST_KEY characters or more."""
+def key_anywhere(value: Any, key: str, as_written: bool = False) -> bool:
+    """Whether a text, or any name or text inside a list or an object, holds a key of SHORTEST_KEY characters or more.
+
+    as_written: a text is also looked at as the writer of a record would read it, with its tags off and its entities as
+    signs. Only one that holds < or & can read differently, so no other is read twice."""
     todo = [value] if len(key) >= SHORTEST_KEY else []
     while todo:
         item = todo.pop()
         if isinstance(item, str):
-            if key_in(item, key):
+            if key_in(item, key) or (as_written and ("<" in item or "&" in item) and key_in(as_text(item), key)):
                 return True
         elif isinstance(item, dict):
-            todo += [*item, *item.values()]
+            if any(key_in(name, key) for name in item if isinstance(name, str)):
+                return True
+            todo += item.values()
         elif isinstance(item, (list, tuple)):
             todo += item
     return False
@@ -264,12 +282,14 @@ def names_of(names: list) -> str:
     return f"{named} and {len(names) - 5} more" if len(names) > 5 else named
 
 
-def arguments_problem(schema: dict, args: Any, word: str = "Argument", whole: str = "This tool") -> Misfit | None:
+def arguments_problem(schema: dict, args: Any, word: str = "Argument", whole: str = "This tool",
+                      shown=str) -> Misfit | None:
     """None when the arguments fit the tool's schema, else the sentence the caller is refused with.
 
     An argument the tool does not have is refused: a guessed name is never dropped. The one exception is a tool
     whose recorded schema says outright that it takes further arguments (additionalProperties true, or a schema).
     word and whole are the two words of whoever asks: a route checks its parameters with "Parameter", "This route".
+    shown gives an unknown name as the sentence may show it, before a long one is cut.
     """
     name_of = word.lower()
     if not isinstance(args, dict):
@@ -281,8 +301,9 @@ def arguments_problem(schema: dict, args: Any, word: str = "Argument", whole: st
     unknown = [k for k in args if k not in props]
     if unknown and not isinstance(schema.get("additionalProperties"), dict) and schema.get("additionalProperties") is not True:
         takes = ", ".join(props) if props else f"no {name_of}s"
-        return Misfit(f"Unknown {name_of} {names_of(unknown)}. {whole} takes {takes}.", "unknown_field",
-                      f"{word} {unknown[0]}", args[unknown[0]])
+        named = names_of([shown(name) for name in unknown])
+        return Misfit(f"Unknown {name_of} {named}. {whole} takes {takes}.", "unknown_field", f"{word} {unknown[0]}",
+                      args[unknown[0]])
     for name in schema.get("required") or []:
         if name not in args:
             return Misfit(f"Missing {name_of} {name}.", "missing", f"{word} {name}")
@@ -294,8 +315,11 @@ def arguments_problem(schema: dict, args: Any, word: str = "Argument", whole: st
     return None
 
 
-def without_unknown(value: Any, schema: Any, where: str = "") -> tuple[Any, list[tuple[str, Any]]]:
-    """(the value without the fields its schema does not know, the name and the value of each of those), at every depth.
+def without_unknown(value: Any, schema: Any, where: str = "") -> tuple[Any, list[tuple]]:
+    """(the value without the fields its schema does not know, those fields), at every depth.
+
+    Each of those is (its name, its value, the name of the object it stands in, the fields that object takes). The
+    outermost object has no name.
 
     A field is unknown where the schema records properties and does not say that it takes others. With properties that
     are recorded and empty every field is unknown. A schema that records none takes any.
@@ -322,5 +346,5 @@ def without_unknown(value: Any, schema: Any, where: str = "") -> tuple[Any, list
         elif extra is True:
             kept[name] = item
         else:
-            unknown.append((place, item))
+            unknown.append((place, item, where, list(props)))
     return kept, unknown

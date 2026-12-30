@@ -169,7 +169,9 @@ that a caller can follow an id that an answer gave, learn the language of the he
   caller with a wrong Basic key nothing but "Couldn't authenticate you", and so does the door. The sentence that says
   what was wrong with the form goes to the log of the service. A call that holds the key anywhere else as well, in the
   address, a header, a body or an argument, is refused with 400, and nothing of it is repeated. The host name of the
-  address is not looked at.
+  address is not looked at. A key that HTML writes with entities or cuts with tags is found too, and so is one without
+  the `=` signs at its end. The server's own log writes the key in an address as `***`. A key under 8 characters is
+  not refused: the page of all named doors says what holds for it.
 - **An id is a whole number**, and a chat's id is a text. The company's key (`TKT-4101`) is not an id. It stands in
   `external_id` of a ticket, a user and an organization, and first in the `description` of a group and a section. An
   id of one type is never found as another type.
@@ -185,7 +187,8 @@ that a caller can follow an id that an answer gave, learn the language of the he
 - **Nothing is dropped without a word.** An argument a tool does not have is refused, and so is a field that a body does
   not have. A parameter of the reference that the door does not serve is refused by name. A name the reference does not
   print is passed over, as in the product, and stands under `ignored` in `GET /admin/calls`. Inside `page[...]` an
-  unknown name is refused on a list that pages by cursor, and every name on a list with numbered pages only.
+  unknown name is refused on a list that pages by cursor, and every name on a list with numbered pages only. Of two
+  equal names in one object of a body the last one counts, as in any reader of JSON.
 
 ### Pages
 
@@ -681,15 +684,20 @@ At an address that only reads, all six are refused.
 - **Who.** Each of the 19 employees may make every change, the administrator and the agents alike. A change carries the
   name of the one the door acts as.
 - **Whole or nothing.** The whole body is checked before the first write. A refused call changes no record and uses no
-  number. The door's own checks of the fields name every fault in one answer. A field that the route does not know, or
-  a value of another kind, is refused before them and alone.
+  number. The door's own checks of the fields name every fault in one answer, and of one field the first 100 at most. A
+  field that the body does not have, or a value of another kind, is refused before them and alone.
 - **Only what differs is written.** An update that holds what the record already has answers 200 and writes nothing. The
   time of the last change stays, and the `audit` of a ticket is null.
 - **Times.** A change is written at the minute after the latest moment on its record, or at the start of the company's
   date where that is later. A new ticket takes the minute after the latest moment on any ticket. A new article takes the
   start of the company's date.
-- **HTML.** The text is kept and the tags are not. A text comes back as paragraphs. The title of an article is kept as
-  it is sent, without the spaces around it.
+- **HTML** is `html_body` of a comment, and `body` of an article and of a translation. The text is kept and the tags are
+  not. A text comes back as paragraphs.
+- **Plain text** is every other text: `body` of a comment, `description`, the subject, the text fields, a title. It is
+  kept as it is sent, also what looks like a tag or an entity, so a text that was read can be sent back. Spaces and
+  empty lines are tidied. A subject and a text field become one line. Of a title only the spaces at its ends go.
+- **Control signs** are left out of every text and every tag. A tab or a carriage return becomes a space. A line feed
+  stays.
 - **No rule of the company stops a change**, but for one. A card number in a text is refused, by the rule EM-6. Every
   other change is made, and the company's own reads show what it breaks.
 - **Nothing goes out.** No mail is sent, and solving a ticket sends no survey.
@@ -705,9 +713,10 @@ beside them. This is the least it needs:
 The first ticket made on the starting data is `TKT-4170`. The number comes from the company's own counter.
 
 - **A retry.** With the header `Idempotency-Key` the same call again gives the first answer and writes nothing. The
-  answer header `x-idempotency-lookup` says `miss` or `hit`. The same key with another body is refused. A refused call
-  keeps no key. The product keeps a key for two hours. Here it lasts until a reset or a restart, and the last 1,000 are
-  held.
+  answer header `x-idempotency-lookup` says `miss` or `hit`. The same key with another body is refused, and another
+  `include` counts as another body. A key belongs to the user who sends it, so the same key from another user makes a
+  second ticket. A refused call keeps no key. The product keeps a key for two hours. Here it lasts until a reset or a
+  restart, and the last 1,000 are held.
 
 ### An update of a ticket
 
@@ -728,8 +737,8 @@ The first ticket made on the starting data is `TKT-4170`. The number comes from 
 |---|---|---|
 | `comment` | needed; public and the submitter's | a public reply, or an internal note with `public` false |
 | `description` | stands for `comment` where that is left out | refused: the first comment stays |
-| `subject`, `raw_subject` | one line; `raw_subject` wins | the same |
-| `requester_id`, `requester` | needed: a contact, by id or by address | another contact |
+| `subject`, `raw_subject` | one line, which may be empty; `raw_subject` wins | the same |
+| `requester_id`, `requester` | needed: a contact, by id or by address | another contact; the past stays |
 | `organization_id` | needed only for a contact of two customers | a customer of the requester |
 | `priority` | needed | one of the four words |
 | `custom_fields` | Category and Impact are needed | the named fields change; null clears a text field |
@@ -751,6 +760,8 @@ These fields have no place in the company's records. They pass with null, `[]` o
 - **A comment** takes `body` or `html_body`, not both, and at most 65,536 bytes. It is public when `public` is left out.
   `author_id` on an update names another employee, or a contact of the ticket's customer for a public comment. `uploads`
   passes when it is empty. A ticket takes 5,000 comments.
+- **Another requester** changes nothing of the past. The submitter stays, and so does the author of every earlier
+  comment and audit.
 - **A drop-down** takes the value of an option, such as `returns_and_refunds`. The refusal lists the values. An order,
   an invoice, a site address, a job number and an asset tag are kept unchecked. Help topic takes a key such as `TP-3`.
 - **A tag** holds letters and digits of any script, and `-`, `_`, `:` and `/`. Capitals are kept. The same tag twice is
@@ -787,7 +798,8 @@ A ticket goes to one of the 12 employees who have a seat in a group. Another emp
   and for one who is sent in the same call. Nothing is refused: the ticket goes to the group and to nobody in it.
 - **A group the ticket already has changes nothing.** So `assignee_id` and `group_id` can be sent back as they were
   read, also on the 6 tickets that somebody from outside the group holds.
-- `group_id` as null takes both away, unless the ticket has no group already.
+- `group_id` as null takes both away, unless the ticket has no group already. With an `assignee_id` that names a person
+  beside it, that person has the ticket without a group.
 
 ### Articles and translations
 
@@ -873,6 +885,7 @@ The history of a ticket gets these words:
 
 | Word | Keys beside the time and the person |
 |---|---|
+| `opened` | none: the first word of a new ticket |
 | `assigned` | `owner_from`, `owner_to`, `team_from`, `team_to` |
 | `state changed` | `from`, `to` |
 | `resolved` | `from`, `to` |

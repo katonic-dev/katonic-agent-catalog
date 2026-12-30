@@ -17,7 +17,7 @@ from ..door import Call
 from ..support_records import (COUNTER, FIRST_ARTICLE, CannotHold, _from_closed, _opened, assign,  # noqa: F401
                                change_article, close, make_article, note, write)
 from . import ids, rules, workspace
-from .shared import acting, as_text, moment, refuse, spaced, stamp, teammates, unix
+from .shared import acting, as_text, clean, moment, plain_text, refuse, spaced, stamp, teammates, unix
 
 LAST_TIME = 253402300799  # the last second of the year 9999: the company cannot write a later time
 TAKEN_BY = {"snoozed_until": "snooze", "assignee_id": "assign"}  # an argument, and the one action that takes it
@@ -219,13 +219,13 @@ def _article_fields(call: Call, no_title: str) -> dict:
     """The arguments of an article as the company's keys, each checked. An argument left out gives no key."""
     args, fields = call.args, {}
     if "title" in args:
-        fields["title"] = args["title"].strip()
+        fields["title"] = clean(args["title"]).strip()
         if not fields["title"]:
             raise refuse(no_title, "An article needs a title, and the title given is empty.")
     if "body" in args:
         fields["text"] = as_text(args["body"])
     if "description" in args:
-        fields["description"] = as_text(args["description"])
+        fields["description"] = plain_text(args["description"])
     if "state" in args:
         fields["published"] = args["state"] == "published"
     if "parent_id" in args:
@@ -239,7 +239,7 @@ def _article_fields(call: Call, no_title: str) -> dict:
                                   "workspace has no audiences. Nothing was saved.")
     fields |= {name: args[name] for name in FLAGS if name in args}
     rules.no_card_number(fields.get("title"), fields.get("text"), fields.get("description"),
-                         spaced(args.get("title")), spaced(args.get("body")), spaced(args.get("description")))
+                         spaced(args.get("title")), spaced(args.get("body")))
     return fields
 
 

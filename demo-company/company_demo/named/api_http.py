@@ -124,11 +124,13 @@ def _check_key(call: RouteCall, request: Request) -> str:
 def key_in_address(ctx: Ctx, request: Request, headers=()) -> str:
     """Where a request holds the company's key outside its credential: "query", "header", or "" for neither.
 
-    The query is looked at as a whole once its percent signs are read, with + as itself and as a space, so names and
-    values are both in it. headers: the ones the address reads beside the credential. Host is not among them. It is
-    the service's own name, which is no secret, and a service whose name held its key would refuse every call."""
+    The query is looked at as a whole, so names and values are both in it: as it was sent, and once its percent signs
+    are read, with + as itself and as a space. headers: the ones the address reads beside the credential. Host is not
+    among them. It is the service's own name, which is no secret, and a service whose name held its key would refuse
+    every call."""
     raw = request.scope.get("query_string", b"")
-    if holds_key(ctx, [unquote_to_bytes(text).decode("utf-8", "replace") for text in (raw, raw.replace(b"+", b" "))]):
+    read = [unquote_to_bytes(text).decode("utf-8", "replace") for text in (raw, raw.replace(b"+", b" "))]
+    if holds_key(ctx, [raw.decode("latin-1"), *read]):
         return "query"
     return "header" if holds_key(ctx, [value for name in headers for value in request.headers.getlist(name)]) else ""
 
@@ -148,11 +150,12 @@ def _check_misplaced_key(call: RouteCall, noted: Noted, request: Request, body: 
     Nothing of the call is read before this but its key. The refusal has the status the door records for a bad value,
     whatever the route records, and names the place instead of the parameter."""
     ctx = call.ctx
-    place = "path" if holds_key(ctx, unquote(noted.path, errors="replace")) else ""
+    sent = raw_path(request.scope).removeprefix(request.scope.get("root_path", "").rstrip("/"))
+    place = "path" if holds_key(ctx, [sent, unquote(noted.path, errors="replace")]) else ""
     place = place or key_in_address(ctx, request, call.door.headers_read)
     if not place and holds_key(ctx, (basic_parts(request) or ("",))[0]):  # the password beside it is the credential
         place = "header"
-    if not place and holds_key(ctx, body):
+    if not place and holds_key(ctx, body, as_written=True):
         place = "body"
     if place:
         raise fault_of(replace(call, record={}), "bad_value", KEY_OUTSIDE, place)

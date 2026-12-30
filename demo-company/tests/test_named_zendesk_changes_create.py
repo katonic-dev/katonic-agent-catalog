@@ -86,8 +86,10 @@ def test_the_time_goes_past_midnight_with_the_latest_ticket(client, store):
 
 # ------------------------------------------------------------------ the first comment and the subject
 @pytest.mark.parametrize("sent, text", [
-    ({"comment": {"body": "a  b\n\n\nc<br>d"}}, "a b\n\nc\nd"), ({"comment": {"html_body": "<ul><li>a<li>b</ul>"}}, "a\n\nb"),
-    ({"description": "Only this"}, "Only this"), ({"description": "<p>Same</p>", "comment": {"body": "Same"}}, "Same"),
+    ({"comment": {"body": "a  b\n\n\nc<br>d"}}, "a b\n\nc<br>d"),
+    ({"comment": {"html_body": "<ul><li>a<li>b</ul>"}}, "a\n\nb"),
+    ({"description": "Only this"}, "Only this"),
+    ({"description": "Same", "comment": {"html_body": "<p>Same</p>"}}, "Same"),
     ({"comment": {"body": "x" * 65536}}, "x" * 65536), ({"comment": {"body": "less < 5 and more > 3"}}, "less < 5 and more > 3"),
     ({"comment": {"body": "x", "author_id": uid(ADMIN)}}, "x")])
 def test_the_first_comment(client, store, sent, text):
@@ -97,7 +99,8 @@ def test_the_first_comment(client, store, sent, text):
 
 @pytest.mark.parametrize("sent, subject", [
     ({}, ""), ({"subject": ""}, ""), ({"subject": " a \t b\nc "}, "a b c"), ({"raw_subject": "raw", "subject": "plain"}, "raw"),
-    ({"raw_subject": ""}, ""), ({"subject": "{{ticket.id}}"}, "{{ticket.id}}"), ({"subject": "<b>Late</b>"}, "Late")])
+    ({"raw_subject": ""}, ""), ({"subject": "{{ticket.id}}"}, "{{ticket.id}}"),
+    ({"subject": "<b>Late</b>"}, "<b>Late</b>")])
 def test_the_subject(client, store, sent, subject):
     made(client, store, {**LEAST, **sent}, {"subject": subject})
 
@@ -183,7 +186,7 @@ def test_every_status(client, store, status, state, fields, entry, person):
     ({"assignee_id": 2003384, "group_id": 4000001}, "EMP-3384", "Orders and deliveries"),
     ({"assignee_id": 2003384, "group_id": 4000002}, None, "Returns and refunds"),   # a seat, but not there: not kept
     ({"assignee_id": 2003382, "group_id": 4000005}, "EMP-3382", "Complaints"),      # a leader has a seat too
-    ({"assignee_id": 2003384, "group_id": None}, None, None), ({"assignee_id": None, "group_id": None}, None, None),
+    ({"assignee_id": 2003384, "group_id": None}, AGENT, None), ({"assignee_id": None, "group_id": None}, None, None),
     ({"assignee_id": None}, None, None), ({"assignee_id": None, "group_id": 4000004}, None, "Accounts and invoices")])
 def test_the_person_and_the_group(client, store, sent, owner, team):
     history = [OPENED, *([given_to(owner, team)] if owner or team else []), *([OPENS] if owner else [])]

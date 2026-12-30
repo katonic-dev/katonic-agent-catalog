@@ -4,8 +4,8 @@ card numbers come from support_records.py, which every door on the support recor
 from __future__ import annotations
 
 from ..door import Call, DoorError
-from ..support_records import (DEPARTMENT, as_html, as_text, card_endings, masked, moment, spaced,  # noqa: F401
-                               stamp, still_ahead, teammates, unix)
+from ..support_records import (DEPARTMENT, as_html, as_text, card_endings, clean, masked, moment,  # noqa: F401
+                               plain_text, spaced, stamp, still_ahead, teammates, unix)
 
 API = "2.19"                 # the version of the product's public API whose layouts the answers follow
 DEFAULT_USER = "EMP-3384"    # the teammate the door acts as when the address names none

@@ -14,7 +14,7 @@ from .fields import PRIORITIES, STATUSES, custom_fields, status_of, via_of
 from .paging import text_key
 from .shared import TICKETS, as_html, latest_moment, masked, team_named, unix, when
 
-WEB_FORM = "web form"  # in opened_by and in the history: the requester did it himself
+WEB_FORM = "web form"  # in opened_by and in the history: the requester of that time did it
 
 
 # ------------------------------------------------------------------ what a ticket refers to
@@ -23,13 +23,22 @@ def tickets(store) -> list[dict]:
     return sorted(store.data[TICKETS].values(), key=lambda ticket: ids.ticket_id(ticket["id"]))
 
 
-def who(record: dict, name: str | None) -> str | None:
-    """The key of the person a name in a ticket stands for: the word web form is the requester."""
-    return record["contact_id"] if name == WEB_FORM else name
+def requester_at(record: dict, at: str) -> str | None:
+    """The key of the contact who was the requester at a time. The first change of the requester after that time names
+    who it was until then. Without one it is the requester of today."""
+    later = next((entry for entry in record.get("history") or []
+                  if entry.get("what") == "requester changed" and unix(entry["at"]) > unix(at)), None)
+    return later["contact_was"] if later else record["contact_id"]
+
+
+def who(record: dict, name: str | None, at: str) -> str | None:
+    """The key of the person a name in a ticket stands for at a time: the word web form is the requester of then."""
+    return requester_at(record, at) if name == WEB_FORM else name
 
 
 def submitter(record: dict) -> str | None:
-    return who(record, record["opened_by"])
+    """Who opened the ticket. A later change of the requester does not change it."""
+    return who(record, record["opened_by"], record["opened_at"])
 
 
 def group_key(store, record: dict) -> str | None:
@@ -126,7 +135,7 @@ def audits(record: dict) -> list[Audit]:
     made: dict[tuple, Audit] = {}
 
     def add(where: str, place: int, held: dict, author: str) -> None:
-        by = who(record, held.get("entered_by") or held.get(author))
+        by = who(record, held.get("entered_by") or held.get(author), held["at"])
         audit = made.get((held["at"], by))
         if audit is None:  # the history is read first, so the first entry of the audit gives it its id
             audit = made[held["at"], by] = Audit(ids.audit_id(record["id"], where, place), held["at"], by)
@@ -162,8 +171,10 @@ def comments(record: dict) -> list[Said]:
                 out.append(Said(ids.comment_id(key, 0), record["opened_at"], submitter(record),
                                 record["description"], True, audit.id))
             elif held["what"] == "note":
-                out.append(Said(ids.note_id(key, place), held["at"], who(record, held["by"]), held["text"], False, audit.id))
-        out += [Said(ids.comment_id(key, place), held["at"], who(record, held["from"]), held["text"], True, audit.id)
+                out.append(Said(ids.note_id(key, place), held["at"], who(record, held["by"], held["at"]), held["text"],
+                                False, audit.id))
+        out += [Said(ids.comment_id(key, place), held["at"], who(record, held["from"], held["at"]), held["text"], True,
+                     audit.id)
                 for place, held in audit.messages]
     if not any(said.id == ids.comment_id(key, 0) for said in out):  # a ticket without an entry of its opening
         out.append(Said(ids.comment_id(key, 0), record["opened_at"], submitter(record), record["description"], True, None))

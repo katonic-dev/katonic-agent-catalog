@@ -9,6 +9,7 @@ import html
 import pytest
 from fastapi.testclient import TestClient
 
+from company_demo.named import load_spec
 from conftest import KEY, TODAY, create_app, make_env
 from named_zendesk_changes import CARD, card
 from named_zendesk_changes_articles import (CREATE, HC, LEAST, NOT_FOUND, TRANSLATE, UPDATE, UPDATE_BY_LOCALE, changed, errors,
@@ -196,8 +197,9 @@ def test_what_belongs_to_the_translation_is_sent_there(client, store, route):
     for name, value in (("title", "New"), ("body", "New"), ("draft", True), ("locale", "en-gb")):
         for sent in ({name: value}, {"section_id": 9000003, name: value}):
             refused(client, store, route, path_of(route), sent, errors(**{name: MOVES_ONLY}))
+    takes = ", ".join(load_spec("zendesk")["api"]["routes"][route]["body"]["properties"]["article"]["properties"])
     refused(client, store, route, path_of(route), {"colour": "red"},
-            errors(colour="Unknown field article.colour. This route takes article."))
+            errors(colour=f"Unknown field article.colour. article takes {takes}."))
     refused(client, store, route, path_of(route), {"position": "x"}, errors(position="Field article.position must be a whole number."))
     refused(client, store, TRANSLATE, path_of(TRANSLATE), {"title": 5}, errors(title="Field translation.title must be a string."))
 

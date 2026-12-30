@@ -16,9 +16,10 @@ def told(call, value) -> str:
     return text if len(text) <= 100 else text[:100] + "..."
 
 
-def card_number(written: str, sent: str) -> str | None:
+def card_number(written: str, sent: str | None = None) -> str | None:
     """The sentence that refuses a card number (the company's rule EM-6), None where there is none. It is looked for in
-    the text as it would be written and in what was sent, with a space for every tag."""
+    the text as it would be written. sent is what an HTML field was sent as. It is read too, with a space for every
+    tag."""
     endings = list(dict.fromkeys(card_endings(written, spaced(sent))))
     if not endings:
         return None

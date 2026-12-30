@@ -238,7 +238,8 @@ def test_a_tag_that_cannot_be_taken(client, store, key):
     invalid(client, store, key, {"tags": ["ok", "two words", "vip#1", "a@b.c", "", "tab\tbed", "<b>x</b>"]}, tags=[
         ("invalid", says) for says in ('The tag "two words" has a space in it.', f'The tag "vip#1" holds #. {takes}',
                                        f'The tag "a@b.c" holds @ .. {takes}', "A tag cannot be empty.",
-                                       'The tag "tab\tbed" has a space in it.', f'The tag "<b>x</b>" holds < >. {takes}')])
+                                       'The tag "tab bed" has a space in it.',
+                                       f'The tag "<b>x</b>" holds < >. {takes}')])
 
 
 @pytest.mark.parametrize("key", BOTH)
@@ -294,7 +295,7 @@ def test_the_twenty_fields_without_a_place(client, store, key):
 # ------------------------------------------------------------------ a card number (the company's rule EM-6)
 @pytest.mark.parametrize("key", BOTH)
 def test_a_card_number_in_every_text(client, store, key):
-    for text in (CARD, "4111-1111-1111-1111", "Pay with 4111111111111111 please", "<b>4111 1111</b> <i>1111 1111</i>",
+    for text in (CARD, "4111-1111-1111-1111", "Pay with 4111111111111111 please",
                  "ref<b>4111111111111111</b>end"):
         for name in ("body", "html_body"):
             invalid(client, store, key, {"comment": {name: text}}, comment=card())
@@ -304,6 +305,8 @@ def test_a_card_number_in_every_text(client, store, key):
                              (5000107, "Asset tag"), (5000108, "Help topic")):
             refused(client, store, key, body_for(key, {"custom_fields": [{"id": ident, "value": text}]}),
                     base(("invalid", f"{title}: {card()}", ident, TEXT)))
+    # a number that is whole only without its tags: a field of HTML loses them, a plain field keeps them
+    invalid(client, store, key, {"comment": {"html_body": "<b>4111 1111</b> <i>1111 1111</i>"}}, comment=card())
     invalid(client, store, key, {"subject": "4111 1111\n1111 1111"}, subject=card())  # one line makes it whole
     invalid(client, store, key, {"tags": ["4111111111111111", "a:4111-1111-1111-1112"]},
             tags=[("invalid", card()), ("invalid", card("1112"))])

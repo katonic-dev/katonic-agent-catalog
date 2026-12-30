@@ -54,7 +54,7 @@ def test_the_five_record_sets_are_those_of_the_intercom_ids():
 def test_the_module_imports_nothing_from_a_door():
     tree = ast.parse(Path(sr.__file__).read_text(encoding="utf-8"))
     assert {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.level} == {
-        "seed_support_common", "systems.support_shared"}
+        "seed_support_common", "systems.support_shared", "texts"}
 
 
 @pytest.mark.parametrize("module, names", [

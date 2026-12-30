@@ -230,5 +230,6 @@ def test_the_key_in_the_name_of_a_tool_and_of_a_method(client, store):
 # ------------------------------------------------------------------ what is no such call
 def test_a_call_with_the_key_in_its_credential_alone_is_answered(client, store):
     assert client.get(f"{REST}/api/v2/tickets", headers=H, params={"external_id": "TKT-4101", "page": 2}).status_code == 200
-    # a piece of the key is not the key
-    assert client.get(f"{REST}/api/v2/tickets", headers=H, params={"external_id": KEY[:-1]}).status_code == 200
+    # a piece of the key is not the key, but the key without the = at its end counts as the key
+    for sent, status in ((KEY[:-2], 200), (KEY[:-1], 400)):
+        assert client.get(f"{REST}/api/v2/tickets", headers=H, params={"external_id": sent}).status_code == status

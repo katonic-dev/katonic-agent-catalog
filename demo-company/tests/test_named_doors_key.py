@@ -266,10 +266,10 @@ def test_the_two_sentences_of_the_protocol_name_a_tool_and_a_method_without_the_
     assert reply.status_code == 400 and "***" in reply.text and "k3y" not in reply.text.lower()
 
 
-def test_without_key_cleans_names_and_texts_at_any_depth(app):
+def test_without_key_cleans_texts_at_any_depth_and_keeps_names(app):
     ctx = app.state.ctx
     for held in (KEY, KEY.lower(), quote(KEY), quote(KEY, safe=","), quote(KEY, safe="").lower()):
-        assert without_key(ctx, {held: [f"a{held}b", 5, (held,)]}) == {"***": ["a***b", 5, ("***",)]}
+        assert without_key(ctx, {held: [f"a{held}b", 5, (held,)]}) == {held: ["a***b", 5, ("***",)]}
     assert piece_of(KEY, "a qz7-w b") == "qz7-w" and piece_of(KEY, "a qz7- b") == ""  # what the tests look with
     assert piece_of(WITH_COMMA, "BRAVO8%2Ccharlie") == "bravo"
     assert state(ctx.store)
