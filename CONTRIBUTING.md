@@ -37,7 +37,7 @@ Before a large change, such as a new pack or a new company, open an issue so tha
 - A change to the data or to an operation comes with its test, and with its line in the company's `README.md` or `SCENARIOS.md` where the page describes it.
 - The same data on every start. With the same date setting a company holds the same data each time, so a run can be repeated.
 
-The `demo-*` folders are also published on their own, as [katonic-simulated-companies](https://github.com/katonic-dev/katonic-simulated-companies). A script writes that copy from here, so a change to a company is made here.
+The `demo-*` folders are also published on their own, in the `companies` folder of [Sicaya](https://github.com/katonic-dev/sicaya). A script writes that copy from here, so a change to a company is made here.
 
 ## An agent
 

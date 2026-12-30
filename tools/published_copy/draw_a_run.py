@@ -34,7 +34,7 @@ from write_copy import HOME  # noqa: E402  the folder of a written copy that hol
 FRONT = Path(__file__).resolve().parent / "front"
 EXAMPLE = "examples/mark_a_run.py"
 PICTURE = "examples/mark_a_run.svg"
-ADDRESS = "github.com/katonic-dev/katonic-simulated-companies"
+ADDRESS = "github.com/katonic-dev/sicaya"
 
 COLS = 100     # characters in one row of the terminal
 ROWS = 24      # rows the picture shows at once
