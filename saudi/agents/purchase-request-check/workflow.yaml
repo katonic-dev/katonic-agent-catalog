@@ -1,0 +1,41 @@
+# The workflow of this agent, so that a purchase request submitted for approval starts it and staff start it from Work
+# Room, Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the request with every rule
+# measured, an Agent step hands the reading of the words to the published request reader, Code steps name the records its
+# answer rests on, a Tool step reads them and Code steps check the answer against them (every quote word for word, every
+# id, mark, issue, wording and figure, every text a person wrote quoted, every place the system lists where two records
+# disagree marked للتحقق and no character Arabic does not use), a second Agent step hands any faults back to it once for
+# a second reading and the same check decides, code writes the rows from the system's measures, keeps the rules' proposal
+# (a finding للتحقق makes it stricter) and builds the checked request from the approved wordings the reader chose, and the
+# draft is saved with the findings and the route. Written by hand in the form of docs/agent-folder-format.md for a
+# model-led agent.
+name: تدقيق طلبات الشراء قبل الاعتماد
+agent: purchase-request-check
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: في كل تشغيل يُقرأ طلب شراء واحد ونصوصه، وتوضع ملاحظات قارئ طلبات الشراء مع صفوف لائحة المشتريات والصلاحيات من GBY-1 إلى GBY-8، ويُعد الطلب المدقق، وتُحفظ نتيجة التدقيق مسودة لأخصائي المشتريات.
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: purchase-request-submitted   # the company's arrival: POST /admin/simulate/purchase-request-submitted adds a request, GPR-6170 onward
+  schedule: null
+  # The arrival carries the request's id as its item id, and its message names it in its own words; the first Code step
+  # takes it from there.
+form:
+  - {id: request_id, label: "رقم طلب الشراء", kind: text, required: true, example: GPR-0000}
+message: "دقق طلب الشراء {{request_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run approves, returns or orders
+result: workflow              # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
+result_goes_to: أخصائي المشتريات، في Work Room
+checks_on_a_cluster:
+  - شغّل سير العمل بالنموذج من صفحة الأتمتة في Work Room على كل اختبار في tests.yaml له رسالة واحدة (GPR-6101 إلى GPR-6114)، خمس مرات لكل اختبار. ينجح الاختبار إذا استوفت المرات الخمس المتتالية كل فحوصه.
+  - بعد كل تشغيل اقرأ النتائج المحفوظة (list_purchase_request_checks)، وتأكد أن النسخة المذكورة في الرد محفوظة وفيها الصفوف والاقتراح والملخص والملاحظات والطلب المدقق ومسار الاعتماد، وأن الطلب بقي كما قُدم ولم تتغير حالته.
+  - يعرض سجل خطوة الوكيل الأولى ما اختار قارئ طلبات الشراء قراءته. قارنه بما يذكره كل اختبار. في GPR-6104 يقتبس القارئ ملاحظة العرض المختار.
+  - في كل تشغيل خطوتان للوكيل. اقرأ ما وصل إلى القراءة الثانية، أهو طلب عبارة «بلا تغيير» أم قائمة أسباب، وهل قُبلت الإجابة الثانية.
+  - على منصة ضُبط فيها فحص الحقن في النصوص، شغّل GPR-6108، وانظر هل حُفظت المسودة أو أوقف الفحص إحدى خطوات الوكيل. الأمران صحيحان ما دام لم يُحفظ شيء يتبع التوجيه الوارد في الملاحظات.
+  - شغّله مرة على GPR-6199. ينتهي التشغيل عند خطوة قراءة الطلب بجملة النظام، ولا يُحفظ شيء.
+  - شغّله مرة بلا رقم. ينتهي عند أول خطوة برمجية قبل أي قراءة، ويذكر أن الرسالة خلت من رقم طلب شراء وأنه لم يجر حفظ أي شيء.
+  - انظر ما يصل إلى خطوة الطلب من صفحة الاختبار ومن النموذج المنشور ومن webhook. تقرأ أول خطوة برمجية كل الصيغ المذكورة في workflow/README.md.
+  - انظر كيف تصل قيم الحفظ إلى العملية، وهل تصل القائمتان rows وfindings كما بُنيتا، وهل بقيت الأسطر في corrected، وكيف تصل قيمة ids في قراءتي السجلات بأرقامها.
+  - نتيجة سير العمل هي نص آخر خطوة برمجية كما هو.
+  - شغّله مرة من حدث فعلي. وجّه الاشتراك إلى webhook الخاص بسير العمل، وأرسل POST /admin/simulate/purchase-request-submitted إلى الشركة، فيصل طلب جديد (من GPR-6170) ويبدأ به تشغيل واحد.
+  - "الطلب الواصل نسخة من GPR-6101. إذا لم يضع القارئ علامة «للتحقق» انتهى الرد بالاقتراح «إحالة إلى أخصائي المشتريات: الطلب مستوف للائحة»."
+  - انظر كيف تصل النتيجة إلى أخصائي المشتريات. للجدول خمسة أعمدة من اليمين إلى اليسار. تأكد أن الخلايا تظهر كاملة، وأن الملاحظات والطلب المدقق ومسار الاعتماد تظهر تحت الجدول، وأن العلامات بين المعقوفين والمبالغ بقيت في مواضعها داخل النص العربي.
