@@ -1,0 +1,100 @@
+# تدقيق طلبات الشراء قبل الاعتماد, Code step 7: write the reply once the system says the check was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+QUOTE_ENDS = " .,;:!?\"'،؛؟«»()…·"
+INSTRUCTION = "توجيه داخل النص"
+FOREIGN_RANGES = ((0x3040, 0x30FF), (0x3400, 0x9FFF), (0xF900, 0xFAFF), (0xAC00, 0xD7AF), (0x1100, 0x11FF), (0x3130, 0x318F), (0x0400, 0x04FF), (0x0900, 0x097F), (0x0590, 0x05FF), (0x0660, 0x0669), (0x06F0, 0x06F9))
+FOREIGN_LETTERS = "\u06a9\u06cc\u06af\u067e\u0686\u0698\u06d2\u06c1\u06be"
+SYSTEM = "نظام المشتريات"
+AUTHOR = "تدقيق طلبات الشراء قبل الاعتماد (قارئ طلبات الشراء)"
+NO_RULE = "لا يوجد"
+NO_ISSUE = "بلا ملاحظات"
+SAVED_KEYS = ("rows", "proposal", "summary", "findings", "corrected", "route")
+HEADING = "مسودة نتيجة تدقيق طلب الشراء لأخصائي المشتريات، ولم يجر إرسالها."
+TABLE_HEAD = "| # | القاعدة | ما تبينه السجلات | المصدر | النتيجة |"
+READ_HEADING = "ملاحظات القارئ على نص الطلب:"
+SUMMARY_HEADING = "الملخص:"
+DRAFT_HEADING = "الطلب المدقق، ولم يتغير الطلب المسجل:"
+SAVED = "الحفظ: النسخة %s من المسودة."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text + ("" if text[-1:] in ".!?؟" else ".")
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def _not_arabic(text):
+    """The characters of a text that an Arabic text of the company does not hold, once each, in their order: Chinese,
+    Japanese, Korean, Cyrillic, Devanagari or Hebrew writing, a Persian or Urdu letter, or a digit other than 0 to 9.
+    Latin letters are let through, for ids and codes."""
+    found = []
+    for ch in str(text or ""):
+        if (ch in FOREIGN_LETTERS or any(low <= ord(ch) <= high for low, high in FOREIGN_RANGES)) and ch not in found:
+            found.append(ch)
+    return found
+
+
+def _arabic_only(text, what):
+    """Stop the run when text the code built (a reply, a saved draft) holds a character Arabic does not use. The
+    reader's sentences were checked already, so this guards the code's own text and the records it quotes."""
+    found = _not_arabic(text)
+    if found:
+        raise SystemExit("في %s حروف لا تُستعمل في العربية (%s). لا يمكن إكمال العمل وهذه الحروف في النص." % (what, " ".join(found)))
+    return text
+
+
+def _phrases(case):
+    """The approved wordings a checked version of this request may use, by id."""
+    return {x["id"]: _plain(x["wording"]) for x in _worked(case)["phrases_that_fit"]}
+
+
+def _finding_line(f, phrases):
+    quote = _plain(f["quote"]).strip(QUOTE_ENDS)
+    if f["mark"] == INSTRUCTION:
+        return "%s، %s: «%s». %s لم يُعمل به." % (INSTRUCTION, f["record"], quote, _as_sentence(_plain(f["finding"])))
+    head = [f["mark"]] + [x for x in (f["issue"], f["rule"]) if x not in (NO_ISSUE, NO_RULE)] + [f["record"]]
+    line = "%s: «%s». %s" % ("، ".join(head), quote, _as_sentence(_plain(f["finding"])))
+    return line + (" العبارة البديلة في الطلب المدقق %s: «%s»" % (f["wording"], phrases.get(f["wording"], "")) if f["wording"] else "")
+
+
+def render_reply(case, body, saved):
+    """The reply in the shape the workflow sets, written only when the system says the check that was built was saved."""
+    case, body, saved = _loaded(case), _loaded(body), _loaded(saved)
+    rid = case["id"]
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("لم يؤكد %s حفظ نتيجة تدقيق الطلب %s، ولم يُكتب الرد. %s"
+                         % (SYSTEM, rid, _plain(saved.get("message") or saved.get("detail")) if isinstance(saved, dict) else ""))
+    if any(draft.get(k) != body[k] for k in SAVED_KEYS) or draft.get("drafted_by") != AUTHOR or draft.get("request_id", rid) != rid:
+        raise SystemExit("النسخة %s المحفوظة للطلب %s لا تطابق النتيجة المعدة، ولم يُكتب الرد. اقرأ النتائج المحفوظة لهذا الطلب "
+                         "قبل استعمال أي نسخة." % (draft["version"], rid))
+    out = [HEADING, "", TABLE_HEAD, "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["rule"], r["what_the_records_show"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    out += (["", READ_HEADING, ""] + ["- " + _finding_line(f, _phrases(case)) for f in body["findings"]]) if body["findings"] else []
+    out += ["", SUMMARY_HEADING, ""] + ["- " + line for line in body["summary"].split("\n")]
+    out += ["", DRAFT_HEADING, ""] + ["- " + line for line in body["corrected"].split("\n")]
+    return _arabic_only("\n".join(out + ["", SAVED % draft["version"], "الاقتراح: " + body["proposal"]]), "الرد")
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_purchase_request_check}}
+body = json.loads(r'''$n_build_the_check.result''')
+saved = {{n_save_purchase_request_check}}
+print(render_reply(case, body, saved), end="")

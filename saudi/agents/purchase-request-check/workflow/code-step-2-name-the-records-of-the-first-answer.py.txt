@@ -1,0 +1,151 @@
+# تدقيق طلبات الشراء قبل الاعتماد, Code step 2: hold the read to the request asked for, and print the ids of the request, the records it names and every record the first answer names. The same text as answer_ids in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "لم يجر حفظ أي شيء."
+MOST_IDS = 40
+ID = r"(?<![A-Za-z0-9])(?:GPR|GBY|GPH|GBL|GME|GMD|GMC|GMP)-\d+(?![0-9])"
+RULES = ("GBY-1", "GBY-2", "GBY-3", "GBY-4", "GBY-5", "GBY-6", "GBY-7", "GBY-8")
+NO_RULE = "لا يوجد"
+KINDS = ("معدات وأدوات", "أجهزة وبرامج", "لوازم مكتبية ومعارض", "خدمات وعقود", "صيانة وإصلاح", "أخرى")
+LACKING = "بيانات ناقصة"
+AMOUNT_APART = "اختلاف المبلغ"
+WRONG_LEVEL = "مستوى اعتماد غير صحيح"
+STANDINGS = ("مستوف", "لا ينطبق", "بيانات ناقصة", "اختلاف المبلغ", "مستوى اعتماد غير صحيح", "عروض أسعار غير كافية", "سبب الاختيار غير مذكور", "خارج الموازنة", "اختلاف مع سجل الموازنة", "شراء قبل الاعتماد", "تجزئة محتملة", "توصية ناقصة", "مدة غير كافية", "سبب الاستعجال غير مذكور")
+CONTROL_KINDS = ("شراء قبل الاعتماد", "تجزئة محتملة")
+ITEM_FIELDS = {"مبررات الحاجة": "justification", "المواصفات": "specifications", "البنود": "lines", "بند الموازنة": "budget_id", "تاريخ التوريد المطلوب": "required_on", "مكان التسليم": "delivery_place"}
+NEITHER = "ولا يحدد النظام أي"
+CONTROL = "هذه نقطة رقابية، ولا تنسب خطأ إلى أحد."
+READ_KEYS = ("id", "entity_id", "requested_by", "department_id", "requested_on", "status", "kind", "title", "justification", "specifications", "lines", "amount", "supplier_id", "quotes", "single_supplier_reason", "choice_reason", "budget_id", "budget_said", "ordered_on", "required_on", "delivery_place", "priority", "priority_reason", "level_said", "recommendations_attached", "attachments_listed", "attachments_on_file", "notes", "added_by_the_company")
+WORKED_KEYS = ("day_of_the_check", "entity", "department", "requester", "supplier", "budget", "requested_written_out", "required_written_out", "ordered_written_out", "amount_written_out", "lines_written_out", "quotes_written_out", "empty_items", "rule_measures", "standing_by_rule", "level", "approver", "recommendations_needed", "route", "route_sentence", "control_points", "control_sentence", "records_that_may_disagree", "phrases_that_fit")
+MEASURE_KEYS = ("rule", "title", "standing", "source", "sentence", "facts")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _and(items):
+    """A list written out: أ وب, or أ، وب، وج."""
+    items = [str(i) for i in items]
+    return " و".join(items) if len(items) < 3 else "، و".join(items)
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def _measures(case):
+    return _worked(case)["rule_measures"]
+
+
+def _measure(case, rule):
+    return [m for m in _measures(case) if m["rule"] == rule][0]
+
+
+def _measure_faults(case):
+    """Each standing held to the record beside it, where the read gives the record."""
+    faults, worked = [], _worked(case)
+    empty = [item for item, field in ITEM_FIELDS.items() if not case.get(field)]
+    if sorted(empty) != sorted(worked["empty_items"]):
+        faults.append("البيانات الفارغة بحسب النظام (%s) تختلف عن الفارغ في الطلب (%s)" % (
+            _and(worked["empty_items"]) or NO_RULE, _and(empty) or NO_RULE))
+    if (empty or not case["quotes"]) and _measure(case, "GBY-1")["standing"] != LACKING:
+        faults.append("نتيجة GBY-1 هي «%s»، وفي الطلب بيان فارغ أو لا يوجد عرض سعر" % _measure(case, "GBY-1")["standing"])
+    sums = [sum(int(x.get("amount") or 0) for x in case["lines"])] + [q.get("amount") for q in case["quotes"] if q.get("chosen")]
+    if (_measure(case, "GBY-2")["standing"] == AMOUNT_APART) is not bool([s for s in sums if s != case["amount"]]):
+        faults.append("نتيجة GBY-2 هي «%s»، ولا توافق مبلغ الطلب ومجموع البنود ومبلغ العرض المختار" % _measure(case, "GBY-2")["standing"])
+    if (_measure(case, "GBY-3")["standing"] == WRONG_LEVEL) is not (case["level_said"] != worked["level"]):
+        faults.append("نتيجة GBY-3 هي «%s»، ومستوى الاعتماد في الطلب «%s»، وبحسب اللائحة «%s»" % (
+            _measure(case, "GBY-3")["standing"], case["level_said"], worked["level"]))
+    for x in worked["records_that_may_disagree"]:
+        if not isinstance(x, dict) or x.get("rule") not in RULES or NEITHER not in _plain(x.get("sentence")):
+            faults.append("سجلان مختلفان بلا رقم قاعدة، أو بلا جملة تبين أن النظام لا يحدد أيهما الصحيح")
+    for x in worked["control_points"]:
+        if not isinstance(x, dict) or x.get("kind") not in CONTROL_KINDS or not _plain(x.get("sentence")).endswith(CONTROL) \
+                or x["sentence"] not in worked["control_sentence"]:
+            faults.append("النقطة الرقابية %s لا توافق جملة النقاط الرقابية" % (x.get("id") if isinstance(x, dict) else x))
+    if bool(worked["control_points"]) is not (_measure(case, "GBY-6")["standing"] in CONTROL_KINDS):
+        faults.append("نتيجة GBY-6 هي «%s»، ولا توافق النقاط الرقابية" % _measure(case, "GBY-6")["standing"])
+    route = worked["route"]
+    if not route or not all(isinstance(s, dict) and s.get("who") for s in route):
+        faults.append("لم يرد مسار الاعتماد")
+    elif route[0].get("id") != case["requested_by"] or case["requested_by"] in [s.get("id") for s in route[1:]] \
+            or route[-1].get("step") != "اعتماد":
+        faults.append("مسار الاعتماد لا يبدأ بمقدم الطلب وينتهي بصاحب الصلاحية، أو يعتمد فيه مقدم الطلب طلبه")
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The check read of the request, held to the request asked for and to the parts the check is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("القراءة لا تتضمن طلب شراء مع قياسه على اللائحة. %s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("الرقم الوارد في الرسالة %s، والطلب المقروء %s. %s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("ينقص قراءة الطلب %s ما يلزم لنتيجة التدقيق: %s. %s" % (case["id"], "، ".join(missing), NOTHING))
+    faults = []
+    for k in ("rule_measures", "control_points", "records_that_may_disagree", "phrases_that_fit", "route"):
+        if not isinstance(worked[k], list):
+            faults.append("الجزء %s ليس قائمة" % k)
+    if not (worked["department"] or {}).get("id") or case["kind"] not in KINDS:
+        faults.append("لم ترد الإدارة، أو نوع الشراء ليس من القائمة")
+    for m in [] if faults else worked["rule_measures"]:
+        if not isinstance(m, dict) or [k for k in MEASURE_KEYS if k not in m]:
+            faults.append("ينقص نتيجة إحدى القواعد جزء من أجزائها")
+        elif m["standing"] not in STANDINGS:
+            faults.append("نتيجة %s «%s» ليست من القائمة" % (m["rule"], m["standing"]))
+        elif not _plain(m["title"]) or not _plain(m["sentence"]) or not _plain(m["source"]):
+            faults.append("نتيجة %s بلا اسم أو جملة أو مصدر" % m["rule"])
+    if not faults and tuple(m["rule"] for m in worked["rule_measures"]) != RULES:
+        faults.append("القواعد المقيسة: %s، والمطلوب من GBY-1 إلى GBY-8 بالترتيب" % "، ".join(m["rule"] for m in worked["rule_measures"]))
+    if not faults and worked["standing_by_rule"] != {m["rule"]: m["standing"] for m in worked["rule_measures"]}:
+        faults.append("النتائج المختصرة لا توافق نتائج القواعد")
+    if not faults:
+        faults += _measure_faults(case)
+    if faults:
+        raise SystemExit("قراءة الطلب %s لا يوافق بعضها بعضًا: %s. %s" % (case["id"], "؛ ".join(faults), NOTHING))
+    return case
+
+
+def _record_names(case):
+    """The records the request names: its department, the requester, the company, the supplier, the budget line, everyone
+    on the route and every request of a control point."""
+    worked = _worked(case)
+    ids = [case["department_id"], case["requested_by"], case["entity_id"], case["supplier_id"], case["budget_id"]]
+    ids += [s.get("id") for s in worked["route"]] + [x["id"] for x in worked["control_points"]]
+    return _once(i for i in ids if i)
+
+
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the request, the records it names and every id the answer
+    names, as one text for the read of named records. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(ID, str(answer or ""), re.I)]
+    return {"ids": ", ".join(_once([case["id"]] + _record_names(case) + said)[:MOST_IDS])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_purchase_request_check}}
+answer = r'''$n_request_reader.text'''
+print(json.dumps(answer_ids(answer, case, "$n_find_the_request.result")), end="")
