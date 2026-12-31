@@ -152,7 +152,7 @@ def gather(packs: list) -> tuple:
             waiting = [c for c in changes if c.get("waits_for_approval")]
             figures["tests"] += len(tests)
             figures["nothing_connected_first"] += bool(tests) and any(
-                words in str(tests[0].get("name", "")) for words in ("othing connected", "未连接任何系统", "未連線任何系統", "システム未接続"))
+                words in str(tests[0].get("name", "")) for words in ("othing connected", "未连接任何系统", "未連線任何系統", "システム未接続", "النظام غير متصل"))
             figures["type:" + str(agent.get("type"))] += 1
             figures["writing_tools"] += len(changes)
             figures["waiting_tools"] += len(waiting)
@@ -267,7 +267,9 @@ OPENINGS = {
     "zh-CN": ("个带测试的示例", "个 AI 智能体示例"),  # Simplified Chinese, as written in mainland China
     "zh-TW": ("個附測試的範例", "個 AI 代理範例"),  # Traditional Chinese, as written in Taiwan
     "ja": ("件のテスト付きサンプル", "件の AI エージェントのサンプル"),  # Japanese
+    "ar": ("أمثلة مع اختباراتها", "أمثلة لوكلاء الذكاء الاصطناعي"),  # Arabic, as written in Saudi Arabia
 }
+COLON = {"ar": ":"}  # the mark between a pack heading and its count; the full-width colon where none is given
 
 
 def pack_openings(packs: list, by: dict) -> list:
@@ -278,7 +280,8 @@ def pack_openings(packs: list, by: dict) -> list:
         lines = [l for l in read(REPO / pack["folder"] / "README.md").splitlines() if l.strip()]
         if pack.get("language") in OPENINGS:  # the heading in Chinese, then the English summary, then the Chinese opening
             with_tests, examples = OPENINGS[pack["language"]]
-            heading = f"# {pack['heading']}：{n} {with_tests}"
+            colon = COLON.get(pack["language"], "：")
+            heading = f"# {pack['heading']}{colon}{' ' if colon == ':' else ''}{n} {with_tests}"
             english = f"**In English.** {number(n).capitalize()} AI agent example{'s' if n != 1 else ''} for "
             chinese = f"{n} {examples}"
             if lines[0].strip() != heading:

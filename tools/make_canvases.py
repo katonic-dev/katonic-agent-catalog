@@ -96,6 +96,8 @@ PACKS = {
     "taiwan": {"spec": "demo-taiwan-company/tools/workflows", "request_title": "請求", "result_title": "結果"},
     "japan": {"spec": "demo-japan-company/tools/workflows", "request_title": "依頼", "result_title": "結果",
               "label_with": {"example": "（例：%s）", "choices": "（%s）", "between": "、"}},
+    "saudi": {"spec": "demo-saudi-company/tools/workflows", "request_title": "الطلب", "result_title": "النتيجة",
+              "label_with": {"example": " (مثال: %s)", "choices": " (%s)", "between": "، "}},
 }
 
 
@@ -107,7 +109,7 @@ def generated_packs():
     return sorted(yaml.safe_load(p.read_text(encoding="utf-8"))["pack"] for p in REPO.glob("*/tools/pack.yaml"))
 
 
-WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "sales", "insurance", "government", "retail", "logistics", "banking", "hr", "finance", "healthcare", "manufacturing", "energy", "aviation", "education", "china", "taiwan", "japan"] + generated_packs()
+WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "sales", "insurance", "government", "retail", "logistics", "banking", "hr", "finance", "healthcare", "manufacturing", "energy", "aviation", "education", "china", "taiwan", "japan", "saudi"] + generated_packs()
 WRITTEN_ELSEWHERE = {
     "utilities": "demo-utility/tools/make_workflow_files.py, from demo-utility/tools/workflows/<agent>.yaml",
 }
