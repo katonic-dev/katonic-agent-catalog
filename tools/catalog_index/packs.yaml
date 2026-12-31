@@ -189,3 +189,11 @@ packs:
     company: Minatoba Group (湊葉グループ)
     company_is: a simulated manufacturing and trading group in Japan
     examples: [契約書レビュー]
+  - folder: saudi
+    group: language
+    name: Saudi Arabia (Arabic)
+    heading: وكلاء الذكاء الاصطناعي للشركات السعودية
+    language: ar
+    company: Ghaymaran Group (مجموعة غيمران)
+    company_is: a simulated cooling and air-conditioning group in Saudi Arabia
+    examples: [مراجعة العقود]

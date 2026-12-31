@@ -360,7 +360,9 @@ def test_every_business_system_saves_a_draft_and_has_an_arrival(client, system):
 
 
 def test_an_id_the_system_does_not_hold_answers_404_in_arabic_and_saves_nothing(client):
-    paths = ["/registry/counterparties/GMP-299", "/registry/employees/GME-9999", "/registry/entities/GMC-9"]
+    paths = ["/registry/counterparties/GMP-299", "/registry/employees/GME-9999", "/registry/entities/GMC-9",
+             "/legal/contracts/GLC-3199", "/finance/claims/GEX-5199/review", "/purchasing/requests/GPR-6199",
+             "/tenders/booklets/GTB-4199/review", "/service/tickets/GST-7199/review"]
     for system in ALL_SYSTEMS:
         path, ident, _ = sample_read(client, system)
         paths.append(path.replace(ident, ident.split("-")[0] + "-999999"))
