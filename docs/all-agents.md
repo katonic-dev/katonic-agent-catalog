@@ -1,6 +1,6 @@
 # All agents in the catalog
 
-644 agents in 26 packs: 12 industries, 11 departments and 3 language packs. Each name opens the agent's folder, with its build guide, its instructions and its tests.
+649 agents in 27 packs: 12 industries, 11 departments and 4 language packs. Each name opens the agent's folder, with its build guide, its instructions and its tests.
 
 This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.
 
@@ -24,6 +24,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [China (Simplified Chinese)](#china-simplified-chinese) | 6 |
 | [Taiwan (Traditional Chinese)](#taiwan-traditional-chinese) | 4 |
 | [Japan (Japanese)](#japan-japanese) | 5 |
+| [Saudi Arabia (Arabic)](#saudi-arabia-arabic) | 5 |
 
 ## Banking
 
@@ -850,4 +851,16 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [稟議書作成・チェック](../japan/agents/ringi-request-check/README.md) | 管理部門（稟議） | 各部署が起案した稟議書を、グループの稟議規程 RGK-1 から RGK-8 で1条ずつ照合した稟議システムの結果を並べます。 | Workflow, event-triggered |
 | [経費精算・適格請求書チェック](../japan/agents/expense-claim-check/README.md) | 経理・経費精算 | 社員が提出した経費精算申請について、経費精算規程 SSK-1 から SSK-8 による経理システムの照合結果を明細ごとに一行で示します。 | Workflow, event-triggered |
 | [ビジネス文書・議事録作成](../japan/agents/business-document-check/README.md) | 総務・文書 | 各部署が総務部のチェックに提出した文書案（社外文書、社内文書または議事録）について、会社の文書作成規程 BSK-1 から BSK-7 で 総務・文書システムが照合した結果を項目ごとに並べます。 | Workflow, event-triggered |
+
+## Saudi Arabia (Arabic)
+
+5 agents and 94 tests, built against Ghaymaran Group (مجموعة غيمران), a simulated cooling and air-conditioning group in Saudi Arabia. [The pack](../saudi/README.md).
+
+| Agent | Area | What it does | Type and form |
+|---|---|---|---|
+| [مراجعة العقود](../saudi/agents/contract-review/README.md) | الشؤون القانونية والعقود | يراجع عقد شراء أو عقد بيع ورد من الطرف الآخر وفق معيار مراجعة العقود من GCS-1 إلى GCS-8. | Workflow, event-triggered |
+| [تدقيق مطالبات المصروفات وفواتيرها الضريبية](../saudi/agents/expense-claim-check/README.md) | المالية والمصروفات | يعرض لكل بند في مطالبة المصروفات نتيجة مطابقته في النظام المالي مع لائحة المصروفات والعهد GER-1 إلى GER-8 في صف واحد. | Workflow, event-triggered |
+| [تدقيق طلبات الشراء قبل الاعتماد](../saudi/agents/purchase-request-check/README.md) | المشتريات | يدقق طلب شراء واحدًا مقدمًا للاعتماد وفق لائحة المشتريات والصلاحيات من GBY-1 إلى GBY-8. | Workflow, event-triggered |
+| [دراسة كراسة الشروط والمواصفات](../saudi/agents/tender-booklet-review/README.md) | المنافسات | يدرس كراسة شروط ومواصفات واحدة وردت من جهة طارحة وفق لائحة دراسة المنافسات من GTR-1 إلى GTR-8. | Workflow, event-triggered |
+| [معالجة بلاغات العملاء وشكاواهم](../saudi/agents/customer-ticket-handling/README.md) | خدمة العملاء | يعرض لبلاغ العميل نتيجة مطابقته في نظام خدمة العملاء مع لائحة خدمات ما بعد البيع GSR-1 إلى GSR-8، وصف لكل قاعدة: مدة الضمان، وما لا يشمله الضمان، والاسترجاع، وتكاليف الإصلاح، وموعد الزيارة، وحد التعويض، والتصعيد، والرد الأول. | Workflow, event-triggered |
 

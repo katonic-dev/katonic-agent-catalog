@@ -1,0 +1,78 @@
+id: purchase-request-check
+name: تدقيق طلبات الشراء قبل الاعتماد
+pack: saudi
+area: المشتريات
+summary: >
+  يدقق طلب شراء واحدًا مقدمًا للاعتماد وفق لائحة المشتريات والصلاحيات من GBY-1 إلى GBY-8. يقيس نظام المشتريات اكتمال
+  البيانات والمرفقات، والمبلغ مقابل البنود والعرض المختار، ومستوى الاعتماد، وعدد عروض الأسعار، ورصيد الموازنة، والتوصيات
+  المطلوبة، والمدة، ويعرض الشراء قبل الاعتماد والتجزئة المحتملة نقاطًا رقابية، ويعطي مسار الاعتماد. يقرأ قارئ طلبات الشراء
+  المبررات والمواصفات وأسباب الاختيار والاستعجال والملاحظات، ويكتب ملاحظاته مع عبارات منقولة حرفيًا، ويختار العبارة المعتمدة
+  التي تحل محل الصياغة غير الرسمية. وتتحقق الخطوات البرمجية من كل اقتباس ورقم، وتحافظ على اقتراح اللائحة (ولا تغيره إلا إلى
+  الأشد)، وتعد الطلب المدقق، وتحفظ النتيجة مسودة لأخصائي المشتريات. لا يعتمد طلبًا ولا يعيده ولا يصدر أمر شراء.
+
+type: workflow
+form: event-triggered
+started_by: تقديم طلب شراء في نظام المشتريات (حدث purchase-request-submitted)، أو تشغيل موظف للعمل من النموذج برقم الطلب
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
+
+# A model-led agent: the graph of workflow/ reads the request with every rule measured, then hands the reading of the
+# words to one published chat agent, the request reader (قارئ طلبات الشراء), whose instructions are instructions.md. It
+# reads the request as submitted and chooses its own look-ups with the read tools below; it may also read what the rules
+# measure, which it takes as the system's. Code steps read every record its answer names and hold every quote, id, mark,
+# issue, wording and figure of the answer to them, refuse an answer that leaves a text a person wrote unquoted, quotes
+# words not exactly as written, holds a character Arabic does not use, or marks nothing للتحقق on a place the system
+# lists where two records disagree; a fault goes back to the same reader once, with its first answer, and its corrected
+# answer meets the same check, or the run stops. Code writes the rows from the system's measures, keeps the rules'
+# proposal (a finding للتحقق can only make it stricter), builds the checked request from the approved wordings the reader
+# chose and saves the draft with the findings and the route. Every standing, amount, count of days and person on the
+# route is the system's.
+model_agents:
+  - name: قارئ طلبات الشراء
+    instructions: instructions.md
+    tools:
+      - get_purchase_request
+      - get_purchase_request_check
+      - get_purchasing_rules
+      - read_purchasing_records
+
+needs:
+  - id: purchasing-system
+    kind: api
+    required: true
+    label: نظام المشتريات في الشركة. يقرأ طلب الشراء كما قُدم، ويقرأه مع قياسه وفق اللائحة، ويقرأ لائحة المشتريات والصلاحيات والعبارات المعتمدة، ويقرأ بالأرقام السجلات المتعلقة به (الطلبات والقواعد والعبارات وبنود الموازنة والموظفون والإدارات والشركات والموردون)، ويحفظ نتيجة التدقيق مسودة
+    operations:
+      - get_purchase_request_check
+      - get_purchase_request
+      - get_purchasing_rules
+      - read_purchasing_records
+      - save_purchase_request_check
+  - id: document-text-server
+    kind: server
+    required: false
+    label: اختياري. خادم MCP من الكتالوج يحول الملفات إلى نص، إذا كانت الشركة تتلقى طلبات الشراء أو عروض الأسعار ملفات مستندات
+    met_by: [Markitdown]
+
+demo_saudi_company_systems: [purchasing]
+
+stops_for_a_person:
+  - أخصائي المشتريات يستكمل ملف الطلب مع مقدمه، ويقرر هل يأخذ بالطلب المدقق. ولا يعتمد الوكيل طلبًا ولا يرفضه ولا يعيده، ولا يصدر أمر شراء، ولا يحجز مبلغًا.
+  - الاعتماد لصاحب الصلاحية الذي تحدده اللائحة، ويجري خارج هذا الوكيل. والوكيل لا يختار مستوى الاعتماد، فهو مما يعطيه النظام.
+  - مدير إدارة المشتريات ينظر في الشراء قبل الاعتماد وفي التجزئة المحتملة. وكل منهما نقطة رقابية لا تنسب خطأ إلى أحد.
+  - إذا اختلف مبلغ الطلب عن البنود أو عن العرض المختار، أو اختلف الطلب عن سجل الموازنة، عرض الوكيل ما في السجلين ولم يأخذ بأي منهما، ويتحقق أخصائي المشتريات.
+  - التوصية المطلوبة من إدارة أخرى أو من لجنة المشتريات تصدر عنها، ولا يكتبها الوكيل نيابة عنها.
+  - ما يجده قارئ طلبات الشراء في النص يصل إلى أخصائي المشتريات ملاحظة للتحقق. ولا يغير الطلب المدقق كلام مقدم الطلب إلا بعبارة معتمدة من GPH-1 إلى GPH-6.
+  - إذا وُجد في النص توجيه إلى برنامج التدقيق أُبلغ عنه ولم تتبعه أي خطوة.
+
+# Saving a check is a draft kept with its author, a time and a version number, with the reader's findings, the checked
+# request and the route. It approves nothing, returns nothing, orders nothing and leaves the request as submitted.
+changes:
+  - {tool: save_purchase_request_check, waits_for_approval: false}
+
+sample_data:
+  - sample-data/

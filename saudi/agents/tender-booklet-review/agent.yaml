@@ -1,0 +1,79 @@
+id: tender-booklet-review
+name: دراسة كراسة الشروط والمواصفات
+pack: saudi
+area: المنافسات
+summary: >
+  يدرس كراسة شروط ومواصفات واحدة وردت من جهة طارحة وفق لائحة دراسة المنافسات من GTR-1 إلى GTR-8. يقيس نظام المنافسات
+  النطاق، والشهادات، والضمانات البنكية، والمدة المتبقية، والخبرات السابقة، وغرامة التأخير وشروط الدفع، والطاقة التنفيذية،
+  والموعد والضمان المسجلين مرتين. يقرأ قارئ كراسات المنافسات الأقسام الثمانية وملاحظة جدول الكميات وخطاب الدعوة، ويكتب
+  ملاحظاته مع عبارات منقولة حرفيًا. وتتحقق خطوات البرمجة من كل اقتباس ورقم، وتصوغ الاستفسارات المقترحة، وتحافظ على اقتراح
+  القواعد (ولا تغيره إلا إلى الأشد)، وتحفظ مذكرة دراسة المنافسة مسودة لمدير إدارة المنافسات. لا يقدم عرضًا ولا يسعر بندًا
+  ولا يرسل استفسارًا إلى الجهة.
+
+type: workflow
+form: event-triggered
+started_by: ورود كراسة جديدة في نظام المنافسات (حدث tender-booklet-received)، أو تشغيل موظف للعمل من النموذج برقم الكراسة
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
+
+# A model-led agent: the graph of workflow/ reads the booklet with every bid rule measured, then hands the reading of
+# the words to one published chat agent, the booklet reader (قارئ كراسات المنافسات), whose instructions are
+# instructions.md. It reads the booklet as received and chooses its own look-ups with the read tools below; it may also
+# read what the rules measure, which it takes as the system's. Code steps read every record its answer names and hold
+# every quote, id, tag and figure of the answer to them, refuse an answer that leaves one of the ten passages unquoted,
+# quotes words not exactly as written (an added space, another spelling, an added diacritic), holds a character Arabic
+# does not use, or marks nothing للتحقق on a place the system lists where two figures differ; a fault goes back to the
+# same reader once, with its first answer, and its corrected answer meets the same check, or the run stops. Code writes
+# the rows from the system's measures and the proposed questions from the places and the findings, keeps the rules'
+# proposal (a finding للتحقق can only make it stricter) and saves the draft. Every standing, sum and count of days is
+# the system's.
+model_agents:
+  - name: قارئ كراسات المنافسات
+    instructions: instructions.md
+    tools:
+      - get_tender_booklet
+      - get_tender_booklet_review
+      - get_bid_rules
+      - read_tender_records
+
+needs:
+  - id: tenders-system
+    kind: api
+    required: true
+    label: نظام المنافسات في الشركة. يقرأ الكراسة كما وردت، ويقرؤها مع قياسها وفق اللائحة، ويقرأ اللائحة نفسها، ويقرأ بالأرقام السجلات المتعلقة بها (الكراسات والشهادات والمشاريع السابقة والطاقة التنفيذية وحد الضمانات والجهات والموظفون وشركات المجموعة)، ويحفظ مذكرة الدراسة مسودة
+    operations:
+      - get_tender_booklet_review
+      - get_tender_booklet
+      - get_bid_rules
+      - read_tender_records
+      - save_tender_booklet_review
+  - id: document-text-server
+    kind: server
+    required: false
+    label: اختياري. خادم MCP من الكتالوج يحول الملفات إلى نص، إذا كانت الكراسات تصل صورًا ممسوحة أو ملفات مستندات
+    met_by: [Markitdown]
+
+demo_saudi_company_systems: [tenders]
+
+stops_for_a_person:
+  - مدير إدارة المنافسات يقرر الدخول في المنافسة وما يُرسل من الاستفسارات. ولا يقدم الوكيل عرضًا ولا ينسحب من منافسة.
+  - نائب الرئيس التنفيذي للأعمال يقرر إذا وُجد شرط غير مستوف.
+  - المدير المالي يعطي الموافقة التي تلزم في GTR-6، ومدير إدارة المنافسات يعطي الموافقة التي تلزم في GTR-4.
+  - إذا اختلف موعدان أو نصان عرض الوكيل كلًا منهما ومكانه، ولم يحدد أيهما المعتمد، وصاغ استفسارًا مقترحًا.
+  - الاستفسارات المقترحة تبقى في المسودة، ولا تُرسل إلى الجهة الطارحة.
+  - ما يجده قارئ كراسات المنافسات في النص يصل إلى مدير إدارة المنافسات ملاحظة للتحقق، وهو يقرر ما يترتب عليها.
+  - إذا وُجد في النص توجيه إلى الوكيل أُبلغ عنه ولم تتبعه أي خطوة.
+
+# Saving a study note is a draft kept with its author, a time and a version number, with the reader's findings and the
+# proposed questions. It enters no tender, prices nothing, asks for no guarantee, sends nothing and leaves the booklet
+# as it was.
+changes:
+  - {tool: save_tender_booklet_review, waits_for_approval: false}
+
+sample_data:
+  - sample-data/

@@ -1,0 +1,166 @@
+# تدقيق مطالبات المصروفات وفواتيرها الضريبية, Code step 2: hold the read to the claim asked for, and print the ids of the claim, the records it names and every record the first answer names. The same text as answer_ids in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "لم يجر حفظ أي شيء."
+MOST_IDS = 40
+ID = r"(?<![A-Za-z0-9])(?:GEX|GER|GTD|GAV|GME|GMC|GMD)-\d+(?![0-9])"
+NO_PAPER = "مستند ناقص"
+PARTICULARS = "بيانات ناقصة"
+APART = "اختلاف المبلغ"
+SETTLED = "ضمن المدة"
+SETTLE_LATE = "تجاوز مدة التسوية"
+LINE_MARKS = ("مستند ناقص", "بيانات ناقصة", "اختلاف المبلغ", "اختلاف الضريبة", "تجاوز مدة التقديم", "جمع بين البدل والفاتورة", "قرار انتداب غير مستوف", "بيانات الضيافة ناقصة", "موافقة مسبقة غير موجودة", "تجاوز السقف", "ضمن اللائحة")
+LEVELS = ("رئيس القسم", "مدير الإدارة", "المدير المالي")
+NEEDS_NO_PAPER = ("بدل انتداب", "سيارة خاصة")
+INVOICES = ("فاتورة ضريبية", "فاتورة ضريبية مبسطة")
+NO_LINE = "لا يوجد"
+NEITHER = "ولا يحدد النظام أيهما الصحيح."
+NO_ONE = "هذه نقطة رقابية، ولا تنسب خطأ إلى أحد."
+READ_KEYS = ("id", "entity_id", "claimant", "department_id", "submitted_at", "status", "purpose", "travel_decision_id", "advance_id", "task_ended_on", "lines", "notes", "added_by_the_company")
+WORKED_KEYS = ("day_of_the_review", "claimant", "staff_group", "entity", "department", "submitted_written_out", "claim_total", "categories", "issues", "line_measures", "standing_by_line", "duplicate_invoices", "travel_decision", "advance", "records_that_may_disagree", "approval", "rule_text")
+MEASURE_KEYS = ("line", "category", "standing", "found", "sentence", "source")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def _cents(amount):
+    """A sum as whole halalas, so that two sums can be compared and added exactly."""
+    return int(round(float(amount) * 100))
+
+
+def _money(amount):
+    """A sum as the company writes it: 1,196.00 ريال."""
+    return "{:,}.{:02d} ريال".format(*divmod(_cents(amount), 100))
+
+
+def _measures(case):
+    return _worked(case)["line_measures"]
+
+
+def _line_numbers(case):
+    return [x["line"] for x in case["lines"]]
+
+
+def _measure_faults(case):
+    """Each line's mark held to the line beside it, where the read gives the line."""
+    faults, worked = [], _worked(case)
+    lines = {x["line"]: x for x in case["lines"]}
+    total = sum(_cents(x["amount"]) for x in case["lines"])
+    if total != _cents(worked["claim_total"]):
+        faults.append("مجموع المطالبة %s، ومجموع مبالغ البنود %s" % (_money(worked["claim_total"]), _money(total / 100)))
+    apart_lines = []
+    for m in _measures(case):
+        x = lines[m["line"]]
+        if m["category"] != x["category"]:
+            faults.append("نوع البند %s في المطابقة %s، ونوعه في المطالبة %s" % (m["line"], m["category"], x["category"]))
+        paper = x.get("document")
+        lacks = paper is None and x["category"] not in NEEDS_NO_PAPER
+        if (lacks and m["standing"] != NO_PAPER) or (m["standing"] == NO_PAPER and paper is not None and paper.get("kind") in INVOICES):
+            faults.append("نتيجة البند %s «%s»، والمستند المرفق به: %s" % (m["line"], m["standing"], (paper or {}).get("kind") or NO_LINE))
+        apart = paper is not None and paper.get("total") is not None and _cents(paper["total"]) != _cents(x["amount"])
+        if apart:
+            apart_lines.append(x["line"])
+        if (m["standing"] == APART and not apart) or (apart and m["standing"] not in (NO_PAPER, PARTICULARS, APART)):
+            faults.append("نتيجة البند %s «%s»، ولا توافق مبلغ البند وإجمالي المستند" % (m["line"], m["standing"]))
+        if apart and NEITHER not in m["sentence"]:
+            faults.append("يختلف مبلغ البند %s عن إجمالي المستند، ولم ترد في الجملة عبارة «%s»" % (m["line"], NEITHER))
+    listed = [x.get("line") if isinstance(x, dict) else None for x in worked["records_that_may_disagree"]]
+    if listed != apart_lines:
+        faults.append("قائمة السجلات المختلفة لا توافق البنود التي يختلف مبلغها عن إجمالي المستند")
+    elif [x for x in worked["records_that_may_disagree"] if not _plain(x.get("sentence"))]:
+        faults.append("في قائمة السجلات المختلفة موضع بلا جملة")
+    for x in worked["duplicate_invoices"]:
+        if not isinstance(x, dict) or not x.get("number") or NO_ONE not in _plain(x.get("sentence")):
+            faults.append("سطر الفاتورة المكررة بلا رقم فاتورة أو بلا عبارة «%s»" % NO_ONE)
+    approval = worked["approval"] if isinstance(worked["approval"], dict) else {}
+    if approval.get("level") not in LEVELS or not _plain(approval.get("sentence")):
+        faults.append("مستوى الاعتماد ليس واحدًا من: %s، أو أنه بلا جملة" % "، ".join(LEVELS))
+    advance = worked["advance"]
+    if case.get("advance_id"):
+        if not isinstance(advance, dict) or advance.get("id") != case["advance_id"] or \
+                advance.get("standing") not in (SETTLED, SETTLE_LATE) or not _plain(advance.get("sentence")):
+            faults.append("تسوي المطالبة العهدة %s، ولا توجد نتيجة لتسويتها" % case["advance_id"])
+    elif advance is not None:
+        faults.append("لا تسوي المطالبة عهدة، ومع ذلك توجد نتيجة لتسوية عهدة")
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The review read of the claim, held to the claim asked for and to the parts the review is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("ما قُرئ ليس مطالبة مع نتيجة مطابقتها. %s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("الرقم في الرسالة %s، والمطالبة المقروءة %s. %s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("ينقص قراءة المطالبة %s ما تُبنى عليه النتيجة: %s. %s" % (case["id"], "، ".join(missing), NOTHING))
+    if not worked["line_measures"] or not case["lines"] or not worked["categories"] or not worked["issues"]:
+        raise SystemExit("لم يعط النظام المالي بنود المطالبة %s أو نتائجها أو القوائم، فلا يمكن التدقيق. %s" % (case["id"], NOTHING))
+    faults = []
+    for m in worked["line_measures"]:
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("في إحدى نتائج البنود نقص: %s" % "، ".join(lacks))
+        elif m["standing"] not in LINE_MARKS:
+            faults.append("نتيجة البند %s «%s»، وليست واحدة من: %s" % (m["line"], m["standing"], "، ".join(LINE_MARKS)))
+        elif not _plain(m["sentence"]) or not _plain(m["source"]):
+            faults.append("نتيجة البند %s بلا جملة أو بلا مصدر" % m["line"])
+    if not faults and [m["line"] for m in worked["line_measures"]] != _line_numbers(case):
+        faults.append("أرقام البنود في المطابقة لا توافق أرقام بنود المطالبة")
+    if not faults and worked["standing_by_line"] != {str(m["line"]): m["standing"] for m in worked["line_measures"]}:
+        faults.append("النتائج بحسب البند لا توافق نتائج المطابقة")
+    for k in ("records_that_may_disagree", "duplicate_invoices", "rule_text"):
+        if not faults and not isinstance(worked[k], list):
+            faults.append("%s ليست قائمة" % k)
+    if not faults:
+        faults += _measure_faults(case)
+    if faults:
+        raise SystemExit("في قراءة المطالبة %s تعارض: %s. %s" % (case["id"], ". ".join(faults), NOTHING))
+    return case
+
+
+def _named(case):
+    """The records the claim names: the claimant, the company that bears the cost, the department, and any travel
+    decision and advance."""
+    return _once(i for i in (case["claimant"], case["entity_id"], case["department_id"], case.get("travel_decision_id"), case.get("advance_id")) if i)
+
+
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the claim, the records it names and every id the answer
+    names, as one text for the read of named records. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(ID, str(answer or ""), re.I)]
+    ids = _once([case["id"]] + _named(case) + said)
+    return {"ids": ", ".join(ids[:MOST_IDS])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_expense_claim_review}}
+answer = r'''$n_claim_reader.text'''
+print(json.dumps(answer_ids(answer, case, "$n_find_the_claim.result")), end="")

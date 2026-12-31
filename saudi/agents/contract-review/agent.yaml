@@ -1,0 +1,77 @@
+id: contract-review
+name: مراجعة العقود
+pack: saudi
+area: الشؤون القانونية والعقود
+summary: >
+  يراجع عقد شراء أو عقد بيع ورد من الطرف الآخر وفق معيار مراجعة العقود من GCS-1 إلى GCS-8. يقيس نظام العقود كل بند
+  ويصنفه: قياسي، أو مقبول، أو خارج المعيار، أو بند إلزامي غير موجود، أو اختلاف بين العقد والملحق، أو لا يوجد نص. وتُعرض البنود
+  غير الواردة في المعيار والنزاعات المفتوحة مع الجهة في صفوف مستقلة، ومع كل بند ليس قياسيًا صياغته القياسية. يقرأ قارئ العقود
+  نصوص البنود وملاحظة الملحق وخطاب الإرسال، ويكتب ملاحظاته مع عبارات منقولة حرفيًا. وتتحقق خطوات البرمجة من كل اقتباس ورقم،
+  وتحافظ على اقتراح القواعد (ولا تغيره إلا إلى الأشد)، وتحفظ مذكرة المراجعة مسودة لأخصائي العقود. لا يقبل بندًا ولا يوقع
+  عقدًا ولا يرسل ردًا إلى الطرف الآخر.
+
+type: workflow
+form: event-triggered
+started_by: ورود عقد جديد للمراجعة في نظام العقود (حدث contract-received)، أو تشغيل موظف للعمل من النموذج برقم العقد
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
+
+# A model-led agent: the graph of workflow/ reads the contract with every topic of the standard measured, then hands
+# the reading of the words to one published chat agent, the contract reader (قارئ العقود), whose instructions are
+# instructions.md. It reads the contract as received and chooses its own look-ups with the read tools below; it may also
+# read what the rules measure, which it takes as the system's. Code steps read every record its answer names and hold
+# every quote, id, tag and figure of the answer to them, refuse an answer that leaves a text a person wrote unquoted,
+# quotes words not exactly as written (an added space, another spelling, an added diacritic), holds a character Arabic
+# does not use, or marks nothing للتحقق on a place the system lists where two records may disagree; a fault goes back to
+# the same reader once, with its first answer, and its corrected answer meets the same check, or the run stops. Code
+# writes the rows from the system's measures with the standard wording, keeps the rules' proposal (a finding للتحقق can
+# only make it stricter) and saves the draft with the findings. Every standing, sum and count of days is the system's.
+model_agents:
+  - name: قارئ العقود
+    instructions: instructions.md
+    tools:
+      - get_contract
+      - get_contract_review
+      - get_contract_playbook
+      - read_legal_records
+
+needs:
+  - id: legal-system
+    kind: api
+    required: true
+    label: نظام العقود في الشركة. يقرأ العقد كما ورد، ويقرأه مع قياس بنوده وفق المعيار، ويقرأ المعيار نفسه، ويقرأ بالأرقام السجلات المتعلقة به (العقود والجهات المتعاملة والنزاعات والموظفون وشركات المجموعة وبنود المعيار)، ويحفظ مذكرة المراجعة مسودة
+    operations:
+      - get_contract_review
+      - get_contract
+      - get_contract_playbook
+      - read_legal_records
+      - save_contract_review
+  - id: document-text-server
+    kind: server
+    required: false
+    label: اختياري. خادم MCP من الكتالوج يحول الملفات إلى نص، إذا كانت الشركة تحفظ عقودها صورًا ممسوحة أو ملفات مستندات
+    met_by: [Markitdown]
+
+demo_saudi_company_systems: [legal]
+
+stops_for_a_person:
+  - أخصائي العقود يقرر الرد على الطرف الآخر. ولا يقبل الوكيل بندًا ولا يعدله ولا يحذفه، ولا يوقع عقدًا، ولا يرسل ردًا.
+  - مدير الإدارة القانونية يقرر في البند الخارج عن المعيار وفي النزاع المفتوح مع الجهة.
+  - إذا اختلفت قيمة العقد عن مجموع ملحق الأسعار عرض الوكيل القيمتين ولم يأخذ بأي منهما، ويتحقق أخصائي العقود.
+  - البند غير الوارد في المعيار يعرضه الوكيل على هذا النحو، ويقرر أخصائي العقود كيفية التعامل معه.
+  - النزاع المفتوح مع الجهة يُعرض نقطة رقابية في صف مستقل، ولا ينسب خطأ إلى أحد.
+  - ما يجده قارئ العقود في النص يصل إلى أخصائي العقود ملاحظة للتحقق، وهو يقرر ما يترتب عليها.
+  - إذا وُجد في النص توجيه إلى الوكيل أُبلغ عنه ولم تتبعه أي خطوة.
+
+# Saving a review is a draft kept with its author, a time and a version number, with the reader's findings. It accepts
+# no clause, signs nothing, sends nothing and leaves the contract as it was.
+changes:
+  - {tool: save_contract_review, waits_for_approval: false}
+
+sample_data:
+  - sample-data/

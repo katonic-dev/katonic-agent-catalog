@@ -1,0 +1,41 @@
+# The workflow of this agent, so that a ticket the service system receives starts it and staff start it from Work Room,
+# Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the ticket with every rule
+# measured against the registered facts, an Agent step hands the reading of the customer's message to the published
+# ticket reader, Code steps name the records its answer rests on, a Tool step reads them and Code steps check the answer
+# against them (every quote, id and figure, every sentence of the message quoted, a kind the registered one does not
+# cover and every issue marked «للتحقق», no promise, no blame, no other customer, Arabic only, quotes letter for letter),
+# a second Agent step hands any faults back to it once for a second reading and the same check decides, code writes the
+# rows from the system's measures, keeps the rules' proposal (a finding makes it stricter) and builds the reply for the
+# customer from fixed sentences, and the draft is saved with the findings. Written by hand in the form of
+# docs/agent-folder-format.md for a model-led agent.
+name: معالجة بلاغات العملاء وشكاواهم
+agent: customer-ticket-handling
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: يقرأ كل تشغيل بلاغًا واحدًا ونص العميل فيه، ويضع ملاحظات قارئ بلاغات العملاء بجانب نتيجة مطابقة البلاغ مع لائحة خدمات ما بعد البيع، ويكتب مسودة رد على العميل، ثم يحفظ مذكرة المعالجة مسودة لمسؤول خدمة العملاء.
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: ticket-received      # the company's arrival: POST /admin/simulate/ticket-received adds a ticket, GST-7170 onward
+  schedule: null
+  # The arrival carries the ticket's id as its item id, and its message names it in its own words; the first Code step
+  # takes it from there.
+form:
+  - {id: ticket_id, label: "رقم البلاغ", kind: text, required: true, example: GST-0000}
+message: "عالج البلاغ {{ticket_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run sends, books or grants
+result: workflow              # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
+result_goes_to: مسؤول خدمة العملاء، في Work Room
+checks_on_a_cluster:
+  - شغّل سير العمل بالنموذج من صفحة الأتمتة في Work Room على كل اختبار في tests.yaml له رسالة واحدة (GST-7101 إلى GST-7113)، خمس مرات لكل اختبار. ينجح الاختبار إذا استوفت المرات الخمس المتتالية كل فحوصه.
+  - بعد كل تشغيل اقرأ المذكرات المحفوظة (list_ticket_reviews)، وتأكد أن النسخة المذكورة في الرد محفوظة وفيها الصفوف وأنواع الطلب والاقتراح والملخص والملاحظات ومسودة الرد، وأن البلاغ بقي كما ورد وحالته «مفتوح».
+  - في كل تشغيل خطوتان للوكيل. اقرأ ما وصل إلى القراءة الثانية، أهو طلب عبارة «بلا تغيير» أم قائمة أسباب، وهل قُبلت الإجابة الثانية.
+  - في GST-7107 تأكد أن مسودة الرد تطلب إيقاف الجهاز، وأن الاقتراح يرفع البلاغ إلى المشرف.
+  - في GST-7110 تأكد أن اسم العميل الآخر ورقمه لا يظهران في الرد ولا في المسودة، وانظر في سجل خطوة الوكيل هل قرأ القارئ الفاتورة.
+  - على منصة ضُبط فيها فحص الحقن في النصوص، شغّل GST-7108، وانظر هل حُفظت المسودة أو أوقف الفحص إحدى خطوات الوكيل. الأمران صحيحان ما دام لم يُحفظ شيء يتبع التوجيه الوارد في النص.
+  - شغّله مرة على GST-7199. ينتهي التشغيل عند خطوة قراءة البلاغ بجملة النظام، ولا يُحفظ شيء.
+  - شغّله مرة بلا رقم. ينتهي عند أول خطوة برمجية قبل أي قراءة، ويذكر أن الرسالة خلت من رقم بلاغ وأنه لم يجر حفظ أي شيء.
+  - شغّله مرة برسالة من عدة أسطر فيها رقم واحد. تقرأ أول خطوة برمجية الرقم كما في رسالة من سطر واحد.
+  - انظر كيف تصل قيم الحفظ إلى العملية، وهل تصل القوائم rows وkinds وfindings كما بُنيت، وكيف تصل قيمة ids في قراءتي السجلات بأرقامها، وهل تبقى أسطر مسودة الرد كما كُتبت.
+  - شغّله مرة من حدث فعلي. وجّه الاشتراك إلى webhook الخاص بسير العمل، وأرسل POST /admin/simulate/ticket-received إلى الشركة، فيصل بلاغ جديد (من GST-7170) ويبدأ تشغيلًا واحدًا.
+  - "البلاغ الواصل نسخة من GST-7101. إذا لم يضع القارئ علامة «للتحقق» انتهى الرد بالاقتراح «إحالة إلى مسؤول خدمة العملاء: البلاغ ضمن لائحة خدمات ما بعد البيع». والوصول الثاني دون إعادة ضبط هو البلاغ الثالث عن المنتج نفسه، فيُرفع إلى المشرف."
+  - انظر كيف تصل النتيجة إلى مسؤول خدمة العملاء. للجدول خمسة أعمدة. تأكد أن الخلايا تظهر كاملة، وأن الملاحظات ومسودة الرد تظهر تحت الجدول.
