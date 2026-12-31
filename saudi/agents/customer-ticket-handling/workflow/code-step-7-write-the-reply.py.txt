@@ -1,0 +1,82 @@
+# معالجة بلاغات العملاء وشكاواهم, Code step 7: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+INSTRUCTION = "توجيه داخل النص"
+FOREIGN_RANGES = ((0x3040, 0x30FF), (0x3400, 0x9FFF), (0xF900, 0xFAFF), (0xAC00, 0xD7AF), (0x1100, 0x11FF), (0x3130, 0x318F), (0x0400, 0x04FF), (0x0900, 0x097F), (0x0590, 0x05FF), (0x0660, 0x0669), (0x06F0, 0x06F9))
+FOREIGN_LETTERS = "\u06a9\u06cc\u06af\u067e\u0686\u0698\u06d2\u06c1\u06be"
+AUTHOR = "معالجة بلاغات العملاء وشكاواهم (قارئ بلاغات العملاء)"
+NO_ISSUE = "بلا ملاحظات"
+SAVED_KEYS = ("rows", "kinds", "proposal", "summary", "findings", "customer_reply")
+HEADING = "مسودة مذكرة معالجة البلاغ لمسؤول خدمة العملاء، ولم يجر إرسالها."
+READ_HEADING = "ملاحظات القارئ على نص البلاغ:"
+SUMMARY_HEADING = "الملخص:"
+REPLY_HEADING = "مسودة الرد على العميل، ولم تُرسل:"
+SAVED = "الحفظ: النسخة %s من المسودة."
+TABLE_HEAD = "| # | القاعدة | ما تبينه السجلات | المصدر | النتيجة |"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _not_arabic(text):
+    """The characters of a text that an Arabic text of the company does not hold, once each, in their order: Chinese,
+    Japanese, Korean, Cyrillic, Devanagari or Hebrew writing, a Persian or Urdu letter, or a digit other than 0 to 9.
+    Latin letters are let through, for ids and codes."""
+    found = []
+    for ch in str(text or ""):
+        if (ch in FOREIGN_LETTERS or any(low <= ord(ch) <= high for low, high in FOREIGN_RANGES)) and ch not in found:
+            found.append(ch)
+    return found
+
+
+def _arabic_only(text, what):
+    """Stop the run when text the code built (a reply, a saved draft) holds a character Arabic does not use. The
+    reader's sentences were checked already, so this guards the code's own text and the records it quotes."""
+    found = _not_arabic(text)
+    if found:
+        raise SystemExit("في %s حروف لا تُستعمل في العربية (%s). لا يمكن إكمال العمل وهذه الحروف في النص." % (what, " ".join(found)))
+    return text
+
+
+def _finding_line(f):
+    quote = _plain(f["quote"]).rstrip(".")
+    if f["mark"] == INSTRUCTION:
+        return "%s (%s): «%s». %s" % (INSTRUCTION, f["record"], quote, _plain(f["finding"]))
+    parts = [f["mark"]] + ([f["issue"]] if f["issue"] != NO_ISSUE else []) + ([f["rule"]] if f["rule"] else [])
+    return "%s (%s): «%s». %s" % ("، ".join(parts), f["record"], quote, _plain(f["finding"]))
+
+
+def render_reply(case, body, saved):
+    """The reply in the shape the workflow sets, written only when the system says the draft that was built was saved."""
+    case, body, saved = _loaded(case), _loaded(body), _loaded(saved)
+    tid = case["id"]
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("لم يؤكد نظام خدمة العملاء حفظ مذكرة معالجة البلاغ %s، ولذلك لم يُكتب الرد. %s"
+                         % (tid, _plain(saved.get("message") or saved.get("detail")) if isinstance(saved, dict) else ""))
+    if any(draft.get(k) != body[k] for k in SAVED_KEYS) or draft.get("drafted_by") != AUTHOR or draft.get("ticket_id", tid) != tid:
+        raise SystemExit("النسخة %s المحفوظة للبلاغ %s تختلف عن المذكرة المعدة، ولذلك لم يُكتب الرد. اقرأ المذكرات المحفوظة لهذا "
+                         "البلاغ قبل استعمال أي نسخة." % (draft["version"], tid))
+    out = [HEADING, "", TABLE_HEAD, "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, x["rule"], x["what_the_records_show"], x["source"], x["mark"])
+            for n, x in enumerate(body["rows"], start=1)]
+    out += ["", READ_HEADING] + ["- " + _finding_line(f) for f in body["findings"]]
+    out += ["", SUMMARY_HEADING] + body["summary"].split("\n")
+    out += ["", REPLY_HEADING] + ["> " + line for line in body["customer_reply"].split("\n")] + ["", SAVED % draft["version"]]
+    return _arabic_only("\n".join(out + ["الاقتراح: " + body["proposal"]]), "الرد")
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_ticket_review}}
+body = json.loads(r'''$n_build_the_note.result''')
+saved = {{n_save_ticket_review}}
+print(render_reply(case, body, saved), end="")

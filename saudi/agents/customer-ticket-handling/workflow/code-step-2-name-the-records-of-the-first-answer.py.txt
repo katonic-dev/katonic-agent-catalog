@@ -1,0 +1,159 @@
+# معالجة بلاغات العملاء وشكاواهم, Code step 2: hold the read to the ticket asked for, and print the ids of the ticket, the records it names and every record the first answer names. The same text as answer_ids in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ISO_DAY = r"\d{4}-\d{2}-\d{2}"
+NOTHING = "لم يجر حفظ أي شيء."
+MOST_IDS = 40
+ID = r"(?<![A-Za-z0-9])(?:GST|GSO|GSC|GSM|GSR|GMP|GME|GMC|GMD)-\d+(?![0-9])"
+RULES = ("GSR-1", "GSR-2", "GSR-3", "GSR-4", "GSR-5", "GSR-6", "GSR-7", "GSR-8")
+NO = "لا ينطبق"
+IN_WARRANTY = "ضمن الضمان"
+COMPRESSOR_ONLY = "ضمان الضاغط فقط"
+OUT_WARRANTY = "خارج الضمان"
+NOT_COVERED = "غير مشمول بالضمان"
+NO_INVOICE = "الفاتورة غير مسجلة"
+OTHER_INVOICE = "الفاتورة لا تطابق العميل"
+BY_REPORT = "يحدده تقرير الفني"
+IN_RETURN = "ضمن مدة الاسترجاع"
+OUT_RETURN = "خارج مدة الاسترجاع"
+NO_RETURN = "غير قابل للاسترجاع"
+COMPANY_PAYS = "على الشركة"
+LABOUR = "أجور اليد على العميل"
+CUSTOMER_PAYS = "على العميل"
+ON_TIME = "ضمن الموعد"
+LATE = "متجاوز للموعد"
+UNDER = "ضمن الحد"
+OVER = "يتجاوز الحد"
+NO_CASE = "لا تنطبق حالة مسجلة"
+ESCALATE = "تنطبق حالة تصعيد"
+STANDINGS = {"GSR-1": (IN_WARRANTY, COMPRESSOR_ONLY, OUT_WARRANTY, NOT_COVERED, NO_INVOICE, OTHER_INVOICE), "GSR-2": (BY_REPORT, NO), "GSR-3": (IN_RETURN, OUT_RETURN, NO_RETURN, NO), "GSR-4": (COMPANY_PAYS, LABOUR, CUSTOMER_PAYS, NO), "GSR-5": (ON_TIME, LATE, NO), "GSR-6": (UNDER, OVER, NO), "GSR-7": (NO_CASE, ESCALATE), "GSR-8": (ON_TIME, LATE)}
+REPAIRS = ("صيانة", "استبدال")
+RETURNS = ("استرجاع", "استرداد المبلغ")
+READ_KEYS = ("id", "account_id", "channel", "received_at", "kind", "invoice_id", "product_id", "part", "unit_state", "amount_asked", "first_answer_at", "visit_on", "status", "message")
+WORKED_KEYS = ("day_of_the_review", "account", "received_written_out", "product", "invoice", "kinds", "kinds_the_registered_one_covers", "issues", "rule_measures", "standing_by_rule", "earlier_tickets")
+MEASURE_KEYS = ("rule", "title", "standing", "sentence", "source", "facts")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def _measures(case):
+    return _worked(case)["rule_measures"]
+
+
+def _measure(case, rule):
+    return [m for m in _measures(case) if m["rule"] == rule][0]
+
+
+def _mark(case, rule):
+    return _measure(case, rule)["standing"]
+
+
+def _measure_faults(case):
+    """The marks held to the ticket beside them and to each other, where the read gives both sides."""
+    faults, worked, kind = [], _worked(case), case["kind"]
+    marks = {rule: _mark(case, rule) for rule in RULES}
+    account, product = worked["account"] or {}, worked["product"] or {}
+    if account.get("id") != case["account_id"] or not _plain(account.get("name")) or not _plain(account.get("salutation")):
+        faults.append("العميل في المطابقة %s، والعميل في البلاغ %s، أو أن الاسم أو صيغة المخاطبة غير موجود" % (account.get("id"), case["account_id"]))
+    if product.get("id") != case["product_id"]:
+        faults.append("المنتج في المطابقة %s، والمنتج في البلاغ %s" % (product.get("id"), case["product_id"]))
+    if kind not in worked["kinds"] or kind not in worked["kinds_the_registered_one_covers"]:
+        faults.append("نوع الطلب المسجل «%s» غير موجود في قائمة أنواع الطلب" % kind)
+    unread = marks["GSR-1"] in (NO_INVOICE, OTHER_INVOICE)
+    if unread != (worked["invoice"] is None):
+        faults.append("نتيجة GSR-1 «%s» لا توافق بيانات الفاتورة في المطابقة" % marks["GSR-1"])
+    for rule, kinds in (("GSR-2", REPAIRS), ("GSR-3", RETURNS), ("GSR-4", REPAIRS), ("GSR-5", REPAIRS)):
+        waits = rule in ("GSR-3", "GSR-4") and unread
+        if (marks[rule] == NO) != (kind not in kinds or waits):
+            faults.append("نتيجة %s «%s» لا توافق نوع الطلب المسجل «%s»" % (rule, marks[rule], kind))
+    paid = {IN_WARRANTY: COMPANY_PAYS, COMPRESSOR_ONLY: LABOUR, OUT_WARRANTY: CUSTOMER_PAYS, NOT_COVERED: CUSTOMER_PAYS}
+    if marks["GSR-4"] != NO and marks["GSR-4"] != paid.get(marks["GSR-1"]):
+        faults.append("نتيجة GSR-4 «%s» لا توافق نتيجة GSR-1 «%s»" % (marks["GSR-4"], marks["GSR-1"]))
+    if (marks["GSR-6"] == NO) != (case["amount_asked"] is None):
+        faults.append("نتيجة GSR-6 «%s» لا توافق المبلغ المطلوب المسجل في البلاغ" % marks["GSR-6"])
+    if marks["GSR-6"] == OVER and marks["GSR-7"] != ESCALATE:
+        faults.append("المبلغ المطلوب يتجاوز الحد، ونتيجة GSR-7 «%s»" % marks["GSR-7"])
+    for rule, mark, key in (("GSR-1", OUT_WARRANTY, "warranty_end"), ("GSR-3", OUT_RETURN, "return_end")):
+        if marks[rule] == mark and not re.fullmatch(ISO_DAY, str((_measure(case, rule)["facts"] or {}).get(key))):
+            faults.append("نتيجة %s «%s» بلا تاريخ الانتهاء" % (rule, mark))
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The review read of the ticket, held to the ticket asked for and to the parts the note is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("ما قُرئ ليس بلاغًا مع نتيجة مطابقته. %s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("الرقم في الرسالة %s، والبلاغ المقروء %s. %s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("ينقص قراءة البلاغ %s ما تُبنى عليه المذكرة: %s. %s" % (case["id"], "، ".join(missing), NOTHING))
+    if not worked["rule_measures"] or not worked["kinds"] or not worked["issues"] or not _plain(case["message"]):
+        raise SystemExit("لم يعط نظام خدمة العملاء نص البلاغ %s أو نتائجه أو القوائم، فلا تمكن المعالجة. %s" % (case["id"], NOTHING))
+    faults = []
+    for m in worked["rule_measures"]:
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("في إحدى نتائج القواعد نقص: %s" % "، ".join(lacks))
+        elif m["standing"] not in STANDINGS.get(m["rule"], ()):
+            faults.append("نتيجة %s «%s»، وليست من نتائج هذه القاعدة" % (m["rule"], m["standing"]))
+        elif not _plain(m["sentence"]) or not _plain(m["source"]) or not _plain(m["title"]):
+            faults.append("نتيجة %s بلا عنوان أو بلا جملة أو بلا مصدر" % m["rule"])
+    if not faults and [m["rule"] for m in worked["rule_measures"]] != list(RULES):
+        faults.append("القواعد في المطابقة ليست من GSR-1 إلى GSR-8 بترتيبها")
+    if not faults and worked["standing_by_rule"] != {m["rule"]: m["standing"] for m in worked["rule_measures"]}:
+        faults.append("النتائج بحسب القاعدة لا توافق نتائج المطابقة")
+    if not faults and not isinstance(worked["earlier_tickets"], list):
+        faults.append("قائمة البلاغات السابقة ليست قائمة")
+    if not faults:
+        faults += _measure_faults(case)
+    if faults:
+        raise SystemExit("في قراءة البلاغ %s تعارض: %s. %s" % (case["id"], ". ".join(faults), NOTHING))
+    return case
+
+
+def _named(case):
+    """The records the ticket names that are the customer's own: the account, the product and, where the system found
+    it in the customer's name, the invoice. An invoice of another customer is not read for the reader's answer."""
+    return _once(i for i in (case["account_id"], case["product_id"], case["invoice_id"] if _worked(case)["invoice"] else None) if i)
+
+
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the ticket, the records it names and every id the answer
+    names, as one text for the read of named records. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(ID, str(answer or ""), re.I)]
+    ids = _once([case["id"]] + _named(case) + said)
+    return {"ids": ", ".join(ids[:MOST_IDS])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_ticket_review}}
+answer = r'''$n_ticket_reader.text'''
+print(json.dumps(answer_ids(answer, case, "$n_find_the_ticket.result")), end="")

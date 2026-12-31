@@ -1,0 +1,32 @@
+# معالجة بلاغات العملاء وشكاواهم, Code step 1: the one ticket id the message names. The same text as find_ticket in step.py.
+import re
+
+NOTHING = "لم يجر حفظ أي شيء."
+PATTERN = r"(?i)(?<![A-Za-z0-9])GST-\d+(?![0-9-])"
+EXAMPLE = "GST-0000"
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def find_ticket(message):
+    """The one ticket id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (ticket_id: GST-0000), in the form as JSON ({"ticket_id": "GST-0000"}), or with the field again after it. An id
+    given twice counts once. No id, or two different ones, stop the run before any read."""
+    found = _once(ident.upper() for ident in re.findall(PATTERN, str(message or "")))
+    if not found:
+        raise SystemExit("لم يرد في الرسالة رقم بلاغ. اكتب رقمًا واحدًا، مثل %s. %s" % (EXAMPLE, NOTHING))
+    if len(found) > 1:
+        raise SystemExit("ورد في الرسالة أكثر من رقم. اكتب رقمًا واحدًا. %s" % NOTHING)
+    return found[0]
+
+
+# The message of the Request step, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_ticket(message), end="")
