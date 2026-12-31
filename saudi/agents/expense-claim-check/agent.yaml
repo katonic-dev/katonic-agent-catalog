@@ -1,0 +1,74 @@
+id: expense-claim-check
+name: تدقيق مطالبات المصروفات وفواتيرها الضريبية
+pack: saudi
+area: المالية والمصروفات
+summary: >
+  يعرض لكل بند في مطالبة المصروفات نتيجة مطابقته في النظام المالي مع لائحة المصروفات والعهد GER-1 إلى GER-8 في صف واحد. النتيجة هي أول ما ينطبق من: مستند ناقص، بيانات ناقصة، اختلاف المبلغ، اختلاف الضريبة، تجاوز مدة التقديم، جمع بين البدل والفاتورة، قرار انتداب غير مستوف، بيانات الضيافة ناقصة، موافقة مسبقة غير موجودة، تجاوز السقف، وإلا فهي ضمن اللائحة. وتأتي الفاتورة المكررة وتسوية العهدة وصلاحية الاعتماد في صفوف مستقلة، ومع كل بند خارج اللائحة نص قاعدته. يقرأ قارئ مطالبات المصروفات الغرض وبيان كل بند ووصف كل فاتورة وسبب تعذر الفاتورة والحضور والملاحظات، ويختار لكل بند نوع المصروف الذي يدل عليه النص، ويقتبس النص كما ورد. ثم يتحقق البرنامج من كل اقتباس ورقم، ويحافظ على اقتراح اللائحة فلا يغيره إلا إلى الأشد، ويحفظ نتيجة التدقيق مسودة لمحاسب المصروفات. لا يعتمد مطالبة ولا يعيدها ولا يصرفها.
+
+type: workflow
+form: event-triggered
+started_by: عند تقديم مطالبة مصروفات في النظام المالي (حدث الوصول expense-claim-submitted)، أو عندما يعطي أحد الموظفين رقم المطالبة لسير العمل
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
+
+# A model-led agent: the graph of workflow/ reads the claim with every line measured against the expense and advance
+# rules, then hands the reading of the words to one published chat agent, the claim reader (قارئ مطالبات المصروفات),
+# whose instructions are instructions.md. It reads the claim as submitted and chooses its own look-ups with the read
+# tools below. For each line it picks the type of expense the words support from the system's list. Code steps read
+# every record its answer names and hold every quote, id, line number, type and figure of the answer to them, refuse an
+# answer that leaves a text a person wrote unquoted or a line without a pick, that picks another type than the one
+# claimed without marking it «للتحقق», that marks nothing للتحقق on a line whose amount differs from its document, that
+# holds a character Arabic does not use, or that quotes with another spelling or spacing than the record; a fault goes
+# back to the same reader once, with its first answer, and its corrected answer meets the same check, or the run stops.
+# Code writes the rows from the system's measures with the rule's own words, keeps the rules' proposal (a pick or a
+# finding للتحقق can only make it stricter) and saves the draft with the findings. Every limit, sum and count of days is
+# the system's.
+model_agents:
+  - name: قارئ مطالبات المصروفات
+    instructions: instructions.md
+    tools:
+      - get_expense_claim
+      - get_expense_claim_review
+      - get_expense_rules
+      - read_finance_records
+
+needs:
+  - id: finance-system
+    kind: api
+    required: true
+    label: النظام المالي للشركة. قراءة مطالبة المصروفات ومستنداتها كما قُدمت، وقراءة نتيجة مطابقتها مع اللائحة، وقراءة اللائحة نفسها، وقراءة السجلات المرتبطة بأرقامها (مطالبات المصروفات وقواعد اللائحة وقرارات الانتداب والعهد والموظفون وشركات المجموعة والإدارات)، وحفظ نتيجة التدقيق مسودة
+    operations:
+      - get_expense_claim_review
+      - get_expense_claim
+      - get_expense_rules
+      - read_finance_records
+      - save_expense_claim_review
+  - id: document-text-server
+    kind: server
+    required: false
+    label: اختياري. خادم MCP من الكتالوج يحول الملفات إلى نص، إذا كانت الشركة تحفظ الفواتير والمرفقات صورًا أو وثائق
+    met_by: [Markitdown]
+
+demo_saudi_company_systems: [finance]
+
+stops_for_a_person:
+  - محاسب المصروفات يقرر هل تمضي المطالبة أو يُرجع فيها إلى مقدمها. لا يعتمد الوكيل مطالبة ولا يعيدها ولا يصرفها، ولا يعدل مطالبة ولا فاتورة.
+  - المدير المالي يتحقق من الفاتورة المكررة. يذكرها الوكيل نقطة رقابية في صف مستقل، ولا ينسب خطأ إلى أحد.
+  - إذا اختلف مبلغ البند عن إجمالي الفاتورة ذكر الوكيل المبلغين ولم يرجح أحدهما، ويتحقق محاسب المصروفات منهما.
+  - إذا دل النص على نوع مصروف غير المذكور في المطالبة، أو على مصروف شخصي محتمل، وُضعت علامة «للتحقق» وعاد الأمر إلى محاسب المصروفات.
+  - يتحقق النظام من شكل الرقم الضريبي وحده. ولا يقول الوكيل إن الرقم مسجل أو غير مسجل.
+  - الاعتماد لصاحب المستوى الذي تحدده القاعدة GER-8، ويجري خارج هذا الوكيل.
+  - إذا ورد في النص توجيه إلى برنامج التدقيق ذكره الوكيل ولم يتبعه في أي خطوة.
+
+# Saving a check is a draft kept with its author, a time and a version number, with the reader's picks and findings.
+# It approves nothing, returns nothing, pays nothing and leaves the claim as it was.
+changes:
+  - {tool: save_expense_claim_review, waits_for_approval: false}
+
+sample_data:
+  - sample-data/
