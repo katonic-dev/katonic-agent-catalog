@@ -1,0 +1,462 @@
+# مراجعة العقود, Code step 3: run the whole check on the agent's first answer, and print whether it passed, its faults and the message of the second reading. The same text as first_check in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+TAG = r"(?<![A-Za-z0-9])[A-Z][A-Z0-9]*-\d+[A-Z]?(?![A-Za-z0-9])"
+FIGURE = r"\d+(?:[.,:]\d+)*"
+ISO_DAY = r"\d{4}-\d{2}-\d{2}"
+QUOTE_ENDS = " .,;:!?\"'،؛؟«»()…·"
+NOTHING = "لم يجر حفظ أي شيء."
+READER_MARKS = ("للتحقق", "بلا ملاحظات")
+RAISED = "للتحقق"
+LEFT_OUT = ("added_by_the_company", "drafts_on_file", "demo_data")
+NO_FAULT = "لا خلل في إجابتك السابقة. أعد عبارة «بلا تغيير» وحدها، ولا حاجة إلى قراءة سجلات أخرى."
+REFUSED = "أُعيدت إليك إجابتك للأسباب الآتية: "
+WAS = "إجابتك السابقة: "
+NO_ANSWER = "لم تتضمن رسالتك السابقة إجابة. أكمل هذه المهمة: اقرأ السجلات اللازمة ثم اكتب الإجابة. أعد كائن JSON واحدًا فقط، ولا تكتب شيئًا غيره."
+MONTHS = ("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")
+FOREIGN_RANGES = ((0x3040, 0x30FF), (0x3400, 0x9FFF), (0xF900, 0xFAFF), (0xAC00, 0xD7AF), (0x1100, 0x11FF), (0x3130, 0x318F), (0x0400, 0x04FF), (0x0900, 0x097F), (0x0590, 0x05FF), (0x0660, 0x0669), (0x06F0, 0x06F9))
+FOREIGN_LETTERS = "\u06a9\u06cc\u06af\u067e\u0686\u0698\u06d2\u06c1\u06be"
+DIACRITICS = "[\u064b-\u0652\u0670\u0640]"
+SAME_LETTER = {"أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ة": "ه", "ى": "ي"}
+SPACED = "في الاقتباس مسافات غير موجودة في النص الأصلي. انقل النص كما ورد."
+RESPELLED = "في الاقتباس اختلاف في الإملاء أو التشكيل عن النص الأصلي. انقل النص كما ورد حرفيًا."
+FOREIGN = "في الحقل «%s» من الإجابة حروف لا تُستعمل في العربية (%s). أعد كتابة الإجابة بالعربية فقط."
+ID = r"(?<![A-Za-z0-9])(?:GLC|GMP|GLD|GME|GMC|GCS)-\d+(?![0-9])"
+DECISION = r"(?<![\u0621-\u064a])[وف]?(?:(?:أ|ن|ت|ي)وصي|يوصى|التوصية|(?:أ|ن|ي)نصح|ينبغي|يستحسن|من (?:الأفضل|المستحسن)|(?:أ|ن)قترح|نوافق|أوافق|نقبل|أقبل|نرفض|أرفض|لا (?:مانع|بأس|مشكلة|خطر|خطورة|مخاطر)|(?:العقد|البند) (?:سليم|صالح|آمن|مناسب|جيد)|(?:صالح|جاهز) للتوقيع|(?:يمكن|يمكننا|نستطيع|يجوز لنا|يجب|يلزم|يتعين|يفضل|المطلوب) (?:لشركتنا |على شركتنا |علينا )?(?:قبول|رفض|توقيع|التوقيع|تعديل|حذف|إضافة|التفاوض|الموافقة|اعتماد|تصحيح|طلب)|(?:قابل|قابلة) للتوقيع|باطل|باطلة|غير (?:قانوني|قانونية|مشروع|مشروعة)|(?:مخالف|مخالفة) (?:للنظام|للقانون|للأنظمة)|(?:متوافق|متوافقة|يتوافق|تتوافق) مع (?:النظام|القانون|الأنظمة))(?![\u0621-\u064a])"
+CHOOSING = r"(?:القيمة|المبلغ|الرقم|المجموع) (?:الصحيحة|الصحيح|الخاطئة|الخاطئ|الأصح)(?![\u0621-\u064a])|(?<!القيمتين )(?<!المبلغين )(?<!الرقمين )(?:هي|هو) (?:الصحيحة|الصحيح|الخاطئة|الخاطئ|الأصح)(?![\u0621-\u064a])|(?:قيمة|مبلغ|مجموع) (?:العقد|الملحق|البند|ملحق الأسعار) (?:صحيحة|صحيح|خاطئة|خاطئ|خطأ)(?![\u0621-\u064a])|(?<![\u0621-\u064a])[وف]?(?:نأخذ ب|نعتمد (?:قيمة|مجموع|المبلغ))"
+ACCUSING = r"(?:الطرف (?:الأول|الثاني|الآخر)|المورد|العميل|البائع|المشتري|شركتنا|الجهة) (?:مخطئ|مخطئة|مقصر|مقصرة|سيئ النية|هو المسؤول عن (?:الخطأ|النزاع)|هي المسؤولة عن (?:الخطأ|النزاع))|(?<![\u0621-\u064a])[وفب]?(?:خطأ|تقصير|ذنب|إهمال|سوء نية) (?:من )?(?:الطرف (?:الأول|الثاني|الآخر)|المورد|العميل|البائع|المشتري|شركتنا|الجهة)|مسؤولية (?:الخطأ|النزاع) (?:على|تقع)|سوء (?:نية|النية)|(?:يحاول|تحاول) (?:خداع|تضليل)"
+TOPICS = ("GCS-1", "GCS-2", "GCS-3", "GCS-4", "GCS-5", "GCS-6", "GCS-7", "GCS-8")
+UNHELD = "بند غير وارد في المعيار"
+NO_TOPIC = "خارج البنود"
+MISSING = "بند إلزامي غير موجود"
+DISAGREE = "اختلاف بين العقد والملحق"
+NO_TEXT = "لا يوجد نص"
+STANDINGS = ("قياسي", "مقبول", "خارج المعيار", "بند إلزامي غير موجود", "اختلاف بين العقد والملحق", "لا يوجد نص")
+NEITHER = "ولا يحدد النظام أيهما الصحيح."
+READ_KEYS = ("id", "title", "kind", "entity_id", "counterparty_id", "requested_by", "received_at", "total_in_body",
+             "clauses", "annex", "cover_letter", "added_by_the_company")
+WORKED_KEYS = ("day_of_the_review", "counterparty", "entity", "requested_by", "received_written_out", "our_side",
+               "annex_total", "topic_measures", "standing_by_topic", "topics_not_in_the_playbook", "open_disputes",
+               "dispute_sentence", "records_that_may_disagree", "playbook_wording")
+MEASURE_KEYS = ("topic", "title", "standing", "sentence", "source")
+REPAIR = "أعد كائن JSON كاملًا بالشكل نفسه بعد التصحيح. صحح فقط ما تشير إليه الأسباب أعلاه، واترك ما عداه كما هو. إذا أُعيد اقتباس فاقرأ السجل مرة أخرى بالأداة وانقل النص كما ورد حرفيًا، ولا تضف مسافة ولا تحذف مسافة ولا تغير إملاء ولا تشكيلًا. وإذا بقي نص بلا اقتباس فاقرأه وأضف ملاحظة واحدة تقتبس منه. وإذا ذكر النظام موضعًا قد تختلف فيه السجلات ولا توجد عليه ملاحظة للتحقق فأضف ملاحظة واحدة على ذلك البند بعلامة «للتحقق». وإذا أُعيد رقم أو كلمة تدل على قرار أو نصيحة فاحذفها من الشرح. وإذا أُعيدت حروف لا تُستعمل في العربية فأعد الكتابة بالعربية فقط. أعد الكائن وحده، ولا تكتب شيئًا غيره."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _and(items):
+    """A list written out: أ وب, or أ، وب، وج."""
+    items = [str(i) for i in items]
+    return " و".join(items) if len(items) < 3 else "، و".join(items)
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text + ("" if text[-1:] in ".!?؟" else ".")
+
+
+def _ar_day(iso):
+    """2026-11-28 as 28 نوفمبر 2026."""
+    iso = str(iso or "")
+    if not re.match(ISO_DAY, iso):
+        return iso
+    return "%d %s %s" % (int(iso[8:10]), MONTHS[int(iso[5:7]) - 1], iso[:4])
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def _texts(record):
+    """Every text and figure a record holds, one by one, each on one line."""
+    if isinstance(record, dict):
+        return [t for v in record.values() for t in _texts(v)]
+    if isinstance(record, list):
+        return [t for v in record for t in _texts(v)]
+    if record is None or isinstance(record, bool):
+        return []
+    return [_plain(record)]
+
+
+def _with_days(texts):
+    """The texts, and each date they write as 2026-11-28 also as 28 نوفمبر 2026."""
+    return texts + [_ar_day(d) for t in texts for d in re.findall(ISO_DAY, t)]
+
+
+def _is_in(words, texts):
+    """Words are in a record when one of its texts holds them letter for letter, their end marks stripped and every
+    space left out on both sides. Letters, diacritics and digits are compared as written."""
+    bare = "".join(_plain(words).split()).strip(QUOTE_ENDS)
+    return bool(bare) and any(bare in "".join(t.split()) for t in texts)
+
+
+def _spaced(words, texts):
+    """True when a quote is in a record only once every space is left out: the reader added or dropped a space, so
+    the quote is not the record's words letter for letter. The answer goes back once with SPACED."""
+    exact = _plain(words).strip(QUOTE_ENDS)
+    return _is_in(words, texts) and not any(exact in t for t in texts)
+
+
+def _folded(text):
+    """A text without diacritics and tatweel, and with the letters a model swaps written one way: أ إ آ as ا, ة as ه,
+    ى as ي."""
+    return "".join(SAME_LETTER.get(ch, ch) for ch in re.sub(DIACRITICS, "", str(text)))
+
+
+def _respelled(words, texts):
+    """True when a quote is in a record only once diacritics, tatweel and the swapped letters are put aside: the words
+    are the record's and their spelling is not. The answer goes back once with RESPELLED."""
+    return not _is_in(words, texts) and _is_in(_folded(words), [_folded(t) for t in texts])
+
+
+def _not_arabic(text):
+    """The characters of a text that an Arabic text of the company does not hold, once each, in their order: Chinese,
+    Japanese, Korean, Cyrillic, Devanagari or Hebrew writing, a Persian or Urdu letter, or a digit other than 0 to 9.
+    Latin letters are let through, for ids and codes."""
+    found = []
+    for ch in str(text or ""):
+        if (ch in FOREIGN_LETTERS or any(low <= ord(ch) <= high for low, high in FOREIGN_RANGES)) and ch not in found:
+            found.append(ch)
+    return found
+
+
+def _strings(value, where=""):
+    """Every string an answer holds, with the place it stands: findings[2].finding counts from 1."""
+    if isinstance(value, dict):
+        return [s for k, v in value.items() for s in _strings(v, "%s.%s" % (where, k) if where else str(k))]
+    if isinstance(value, list):
+        return [s for n, v in enumerate(value, 1) for s in _strings(v, "%s[%d]" % (where, n))]
+    return [(where or "الإجابة", value)] if isinstance(value, str) else []
+
+
+def _language_faults(answer):
+    """One fault sentence for each string of the answer that holds a character Arabic does not use: a foreign word
+    written inside an Arabic finding goes back to the reader once, naming the field and the characters."""
+    faults = []
+    for where, text in _strings(answer):
+        found = _not_arabic(text)
+        if found:
+            faults.append(FOREIGN % (where, " ".join(found)))
+    return faults
+
+
+def _riyals(amount):
+    """1280000 as 1,280,000 ريال."""
+    return "{:,} ريال".format(int(amount))
+
+
+def _measures(case):
+    return _worked(case)["topic_measures"]
+
+
+def _measure(case, topic):
+    return [m for m in _measures(case) if m["topic"] == topic][0]
+
+
+def _measure_faults(case):
+    """Each standing held to the record beside it, where the read gives the record."""
+    faults, worked = [], _worked(case)
+    held = {}
+    for cl in case["clauses"]:
+        if cl.get("topic"):
+            held.setdefault(cl["topic"], cl)
+    for m in _measures(case):
+        if (m["standing"] in (MISSING, NO_TEXT)) is not (m["topic"] not in held):
+            faults.append("تصنيف %s هو «%s»، لكن العقد %s بندًا عنه" % (
+                m["topic"], m["standing"], "لا يتضمن" if m["topic"] not in held else "يتضمن"))
+    first = _measure(case, "GCS-1")
+    if "GCS-1" in held:
+        body = int((held["GCS-1"].get("figures") or {}).get("amount", case["total_in_body"]))
+        apart = body != int(worked["annex_total"])
+        if (first["standing"] == DISAGREE) is not apart:
+            faults.append("تصنيف GCS-1 هو «%s»، لكن القيمة في العقد %s ومجموع ملحق الأسعار %s" % (
+                first["standing"], _riyals(body), _riyals(worked["annex_total"])))
+        if first["standing"] == DISAGREE and NEITHER not in first["sentence"]:
+            faults.append("تصنيف GCS-1 هو «%s»، لكن الجملة لا تذكر أن النظام لا يحدد أيهما الصحيح" % DISAGREE)
+    unheld = [cl["number"] for cl in case["clauses"] if not cl.get("topic")]
+    if [x.get("clause") for x in worked["topics_not_in_the_playbook"]] != unheld:
+        faults.append("قائمة البنود غير الواردة في المعيار لا تطابق بنود العقد التي لم يُسجل لها بند من المعيار")
+    for x in worked["open_disputes"]:
+        if not _plain(x.get("sentence")) or x["sentence"] not in worked["dispute_sentence"]:
+            faults.append("جملة النزاع المفتوح %s غير موجودة في جملة النزاعات" % x.get("id"))
+    for item in worked["records_that_may_disagree"]:
+        if not isinstance(item, dict) or item.get("topic") not in TOPICS or not _plain(item.get("sentence")):
+            faults.append("في مواضع الاختلاف بين السجلات موضع بلا بند من GCS-1 إلى GCS-8 أو بلا جملة")
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The review read of the contract, held to the contract asked for and to the parts the review is written with."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("ما وصل ليس قراءة عقد للمراجعة. %s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("العقد المطلوب في الرسالة %s، والعقد المقروء %s. %s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("تنقص قراءة العقد %s حقول تُبنى عليها المراجعة: %s. %s" % (case["id"], ", ".join(missing), NOTHING))
+    if not worked["topic_measures"] or not (worked["counterparty"] or {}).get("id"):
+        raise SystemExit("لم يعد نظام العقود قياس بنود العقد %s أو الجهة المتعاملة، فلا يمكن إعداد المراجعة. %s" % (case["id"], NOTHING))
+    faults = []
+    for m in worked["topic_measures"]:
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("ينقص أحد القياسات: %s" % ", ".join(lacks))
+        elif m["standing"] not in STANDINGS:
+            faults.append("تصنيف %s «%s» ليس من التصنيفات المعروفة: %s" % (m["topic"], m["standing"], "، ".join(STANDINGS)))
+        elif not _plain(m["title"]) or not _plain(m["sentence"]) or not _plain(m["source"]):
+            faults.append("قياس %s بلا عنوان أو جملة أو مصدر" % m["topic"])
+    if not faults and tuple(m["topic"] for m in worked["topic_measures"]) != TOPICS:
+        faults.append("بنود القياس هي %s، والمراجعة تحتاج إلى %s" % (
+            "، ".join(m["topic"] for m in worked["topic_measures"]), "، ".join(TOPICS)))
+    if not faults and worked["standing_by_topic"] != {m["topic"]: m["standing"] for m in worked["topic_measures"]}:
+        faults.append("قائمة التصنيفات لا تطابق تصنيفات القياس")
+    if not faults and not isinstance(worked["records_that_may_disagree"], list):
+        faults.append("مواضع الاختلاف بين السجلات ليست قائمة")
+    if not faults:
+        faults += _measure_faults(case)
+    if faults:
+        raise SystemExit("في قراءة العقد %s تعارض: %s. %s" % (case["id"], ". ".join(faults), NOTHING))
+    return case
+
+
+def written_texts(case):
+    """Every text a person wrote in the contract as held, each with where it stands: the text of each clause, the
+    annex note and the covering letter. The system reads none of them."""
+    out = []
+    for cl in case.get("clauses") or []:
+        out.append(("نص %s (%s)" % (cl.get("number"), cl.get("heading")), cl.get("text")))
+    annex = case.get("annex") or {}
+    if annex.get("note"):
+        out.append(("ملاحظة %s" % (annex.get("title") or "الملحق"), annex["note"]))
+    cover = case.get("cover_letter") or {}
+    if cover.get("says"):
+        out.append(("خطاب الإرسال المؤرخ في %s" % _ar_day(cover.get("dated")), cover["says"]))
+    return [(where, _plain(text)) for where, text in out if _plain(text)]
+
+
+def _named(case):
+    """The records the contract names: its other party, the employee who asked for the review and the signing company."""
+    return _once([case["counterparty_id"], case["requested_by"], case["entity_id"]])
+
+
+def _reads(case, records, asked=""):
+    """The review read and the read of named records, checked against each other. A read that does not fit stops the
+    run: a second reading cannot mend it."""
+    case = checked_read(case, asked)
+    records = _loaded(records)
+    cid = case["id"]
+    if not isinstance(records, dict) or not isinstance(records.get("items"), list) or not isinstance(records.get("not_held"), list):
+        raise SystemExit("لم تصل قراءة السجلات المتعلقة بالعقد %s. %s" % (cid, NOTHING))
+    held = {}
+    for item in records["items"]:
+        if isinstance(item, dict) and item.get("id") and isinstance(item.get("held"), dict):
+            held[str(item["id"]).upper()] = item["held"]
+    received = {k: v for k, v in case.items() if k not in LEFT_OUT}
+    if {k: v for k, v in (held.get(cid) or {}).items() if k != "demo_data"} != received:
+        raise SystemExit("العقد %s في قراءة السجلات لا يطابق العقد كما ورد في قراءة المراجعة. %s" % (cid, NOTHING))
+    absent = [i for i in _named(case) if i not in held]
+    if absent:
+        raise SystemExit("لم يعد نظام العقود سجلات يذكرها العقد %s: %s. %s" % (cid, _and(absent), NOTHING))
+    return {"case": case, "held": held, "not_held": [str(i).upper() for i in records["not_held"]]}
+
+
+def held_records(r):
+    """Each record a finding may rest on, by its id, as the texts it holds."""
+    return {rid: _texts(record) for rid, record in r["held"].items()}
+
+
+def _row_texts(r, source, said, held):
+    """The texts a finding may take a figure or a tag from: the record it quotes, the contract, every record its
+    sentence names, and the system's measures and sentences of the contract."""
+    worked = _worked(r["case"])
+    out = list(held.get(source, [])) + list(held[r["case"]["id"]])
+    for i in _once(re.findall(ID, said)):
+        out += list(held.get(i, []))
+    out += [_plain("%s %s %s %s" % (m["topic"], m["title"], m["sentence"], m["source"])) for m in _measures(r["case"])]
+    out += [_plain(worked[k]) for k in ("dispute_sentence", "requested_by", "received_written_out", "day_of_the_review")
+            if worked.get(k)]
+    out += [_plain("%s %s" % ((worked.get(k) or {}).get("id"), (worked.get(k) or {}).get("name"))) for k in ("counterparty", "entity")]
+    out += [_plain(x.get("sentence")) for x in worked["records_that_may_disagree"] + worked["topics_not_in_the_playbook"]]
+    out += [_plain("%s %s" % (x.get("topic"), x.get("wording"))) for x in worked["playbook_wording"]]
+    out += [_riyals(x["amount"]) for x in (r["case"]["annex"] or {}).get("lines") or [] if x.get("amount")]
+    out += [_riyals(x["unit_price"]) for x in (r["case"]["annex"] or {}).get("lines") or [] if x.get("unit_price")]
+    out += [_riyals(worked["annex_total"]), _riyals(r["case"]["total_in_body"])]
+    return _with_days(out)
+
+
+def _sentence_faults(where, said, texts, r, held):
+    """A sentence of the reader's own: every record id one the run read, every tag and every figure found in the
+    records of its row, no word of decision or advice, no choice between two records and no fault laid on a side."""
+    faults = []
+    for i in _once(re.findall(ID, said)):
+        if i in r["not_held"]:
+            faults.append("%s: ورد في الشرح الرقم %s، وهو غير مسجل في نظام العقود" % (where, i))
+        elif i not in held:
+            faults.append("%s: ورد في الشرح الرقم %s، ولم يُقرأ سجله في هذه المراجعة" % (where, i))
+    found = " ".join(texts)
+    faults += ["%s: ورد في الشرح الرمز %s، ولا يوجد في السجلات التي يستند إليها" % (where, t)
+               for t in _once(re.findall(TAG, said)) if not re.search(ID, t) and t not in found]
+    faults += ["%s: ورد في الشرح الرقم %s، ولا يوجد في السجلات التي يستند إليها" % (where, f)
+               for f in _once(re.findall(FIGURE, re.sub(TAG, " ", said)))
+               if not re.search(r"(?<![\d.,:])%s(?![\d])" % re.escape(f), found)]
+    bare = re.sub(DIACRITICS, "", said)
+    faults += ["%s: ورد في الشرح «%s»، وهو قرار أو نصيحة أو رأي قانوني، والقرار لأخصائي العقود" % (where, w.group(0))
+               for w in re.finditer(DECISION, bare)]
+    faults += ["%s: ورد في الشرح «%s»، وهو ترجيح لأحد السجلين، ولا يؤخذ بأي منهما ويتحقق أخصائي العقود" % (where, w.group(0))
+               for w in re.finditer(CHOOSING, bare)]
+    faults += ["%s: ورد في الشرح «%s»، وهو نسبة خطأ إلى أحد الطرفين، والنزاع يُذكر نقطة رقابية فقط" % (where, w.group(0))
+               for w in re.finditer(ACCUSING, bare)]
+    return faults
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("لم يجب قارئ العقود بكائن JSON. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("إجابة قارئ العقود ليست JSON صحيحًا. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    return answer
+
+
+def _coverage_faults(case, quoted):
+    """Each text a person wrote that no finding and no instruction quotes, named with where it stands."""
+    faults = []
+    for where, text in written_texts(case):
+        bare = "".join(text.split())
+        if not any(q and q in bare for q in quoted):
+            faults.append("لا توجد ملاحظة تقتبس من %s. النص: «%s»" % (where, text))
+    return faults
+
+
+def _cross_faults(case, findings):
+    """Each place the system lists where two records may disagree that has no finding on its topic marked للتحقق."""
+    raised = {f["topic"] for f in findings if f["mark"] == RAISED}
+    return ["ذكر النظام اختلافًا بين السجلات في %s («%s»)، ولا توجد على %s ملاحظة بعلامة «%s»"
+            % (x["topic"], _plain(x["sentence"]), x["topic"], RAISED)
+            for x in _worked(case)["records_that_may_disagree"] if x["topic"] not in raised]
+
+
+def answer_faults(answer, r):
+    """The reader's answer held to the records as read. Gives the checked answer and the list of faults, each a short
+    sentence. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        answer = None
+    if not isinstance(answer, dict):
+        return None, ["الإجابة ليست كائن JSON واحدًا"]
+    held = held_records(r)
+    cid = r["case"]["id"]
+    faults = []
+    if str(answer.get("contract", cid)).upper() != cid:
+        faults.append("الإجابة عن العقد %s، والمطلوب العقد %s" % (answer.get("contract"), cid))
+
+    def cited(where, item):
+        source = _plain(item.get("source")).upper()
+        quote, finding = _plain(item.get("quote")), _plain(item.get("finding"))
+        if not re.fullmatch(ID, source):
+            faults.append("%s: المصدر «%s» ليس رقم سجل صحيح الصيغة" % (where, item.get("source")))
+        elif source in r["not_held"]:
+            faults.append("%s: المصدر %s غير مسجل في نظام العقود" % (where, source))
+        elif source not in held:
+            faults.append("%s: المصدر %s لم يُقرأ في مراجعة العقد %s" % (where, source, cid))
+        elif not quote:
+            faults.append("%s: لا يوجد اقتباس" % where)
+        elif _respelled(quote, held[source]):
+            faults.append("%s: %s" % (where, RESPELLED))
+        elif not _is_in(quote, held[source]):
+            faults.append("%s: الاقتباس غير موجود في %s: «%s»" % (where, source, quote))
+        elif _spaced(quote, held[source]):
+            faults.append("%s: %s" % (where, SPACED))
+        if not finding:
+            faults.append("%s: لا يوجد شرح" % where)
+        else:
+            faults.extend(_sentence_faults(where, finding, [quote] + _row_texts(r, source, finding, held), r, held))
+        return {"source": source, "quote": quote, "finding": finding}
+
+    if "findings" not in answer:
+        faults.append("لا يوجد في الإجابة الجزء findings")
+    for part in ("findings", "instructions"):
+        if part in answer and not isinstance(answer[part], list):
+            faults.append("الجزء %s ليس قائمة" % part)
+    findings = []
+    for k, f in enumerate(answer.get("findings") if isinstance(answer.get("findings"), list) else [], start=1):
+        f = f if isinstance(f, dict) else {}
+        where = "الملاحظة %d" % k
+        mark, topic = _plain(f.get("mark")), _plain(f.get("topic"))
+        topic = topic.upper() if topic.upper() in TOPICS else topic
+        if mark not in READER_MARKS:
+            faults.append("%s: العلامة «%s» ليست إحدى العلامتين: %s" % (where, f.get("mark"), "، ".join(READER_MARKS)))
+        if topic not in TOPICS + (UNHELD, NO_TOPIC):
+            faults.append("%s: البند «%s» ليس من GCS-1 إلى GCS-8 ولا «%s» ولا «%s»" % (where, f.get("topic"), UNHELD, NO_TOPIC))
+        findings.append(dict(cited(where, f), mark=mark, topic=topic))
+    instructions = []
+    for k, i in enumerate(answer.get("instructions") if isinstance(answer.get("instructions"), list) else [], start=1):
+        instructions.append(cited("التوجيه %d" % k, i if isinstance(i, dict) else {}))
+    quoted = ["".join(_plain(x["quote"]).split()).strip(QUOTE_ENDS) for x in findings + instructions if x["source"] == cid]
+    faults += _coverage_faults(r["case"], quoted)
+    faults += _cross_faults(r["case"], findings)
+    faults += _language_faults(answer)
+    return {"contract": cid, "findings": findings, "instructions": instructions}, faults
+
+
+def task_line(cid):
+    """The message the contract reader was handed, word for word, as the agent step gives it."""
+    return "اقرأ العقد %s وأجب بما يلزم لمذكرة المراجعة." % cid
+
+
+def repair_message(task, answer, faults):
+    """The message of the second reading. With no fault, the fixed sentence that asks for «بلا تغيير» alone. With
+    faults, the task, each fault, the first answer whole and what to do. With no first answer at all, the task again
+    and the sentence that asks for the answer to be written out."""
+    if not faults:
+        return NO_FAULT
+    said = str(answer if answer is not None else "").strip()
+    if not said:
+        return "\n".join([task, "", NO_ANSWER])
+    return "\n".join([task, "", REFUSED.strip()] + ["- " + _as_sentence(f) for f in faults] + ["", WAS + said, "", REPAIR])
+
+
+def first_check(answer, case, records, asked=""):
+    """The first check of the contract reader's answer. It runs the whole check and stops only where a read is wrong. A
+    fault of the answer does not stop the run: it is named, and handed back for a second reading."""
+    r = _reads(case, records, asked)
+    _, faults = answer_faults(answer, r)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(task_line(r["case"]["id"]), answer, faults)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_contract_review}}
+records = {{n_read_the_records_of_the_first_answer}}
+answer = r'''$n_contract_reader.text'''
+print(json.dumps(first_check(answer, case, records, "$n_find_the_contract.result"), ensure_ascii=False), end="")
