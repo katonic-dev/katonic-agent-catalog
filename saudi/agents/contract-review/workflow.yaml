@@ -1,0 +1,40 @@
+# The workflow of this agent, so that a contract the legal system receives for review starts it and staff start it from
+# Work Room, Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the contract with every
+# topic of the standard measured, an Agent step hands the reading of the words to the published contract reader, Code
+# steps name the records its answer rests on, a Tool step reads them and Code steps check the answer against them (every
+# quote word for word, every id and figure, every text a person wrote quoted, every place the system lists where two
+# records may disagree marked للتحقق and no character Arabic does not use), a second Agent step hands any faults back to
+# it once for a second reading and the same check decides, code writes the rows from the system's measures with the
+# standard wording and keeps the rules' proposal (a finding للتحقق makes it stricter), and the draft is saved with the
+# findings. Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: مراجعة العقود
+agent: contract-review
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: في كل تشغيل يُقرأ عقد واحد ونصوصه، وتوضع ملاحظات قارئ العقود مع صفوف معيار مراجعة العقود من GCS-1 إلى GCS-8، وتُحفظ مذكرة المراجعة مسودة لأخصائي العقود.
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: contract-received    # the company's arrival: POST /admin/simulate/contract-received adds a contract, GLC-3170 onward
+  schedule: null
+  # The arrival carries the contract's id as its item id, and its message names it in its own words; the first Code
+  # step takes it from there.
+form:
+  - {id: contract_id, label: "رقم العقد", kind: text, required: true, example: GLC-0000}
+message: "راجع العقد {{contract_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run accepts a clause, signs or sends a reply
+result: workflow              # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
+result_goes_to: أخصائي العقود في Work Room
+checks_on_a_cluster:
+  - شغّل العمل من النموذج في Work Room، Automations، لكل اختبار من tests.yaml يرسل رسالة واحدة وله إجابة صحيحة (من GLC-3101 إلى GLC-3113) خمس مرات متتالية. لا ينجح الاختبار إلا إذا اجتازت النتيجة فحوصه في المرات الخمس كلها.
+  - تحقق بعد كل تشغيل من أن الشركة حفظت المسودة التي يذكرها الرد (بقراءة قائمة مذكرات المراجعة للعقد)، وفيها الصفوف والاقتراح والملخص والملاحظات، وأن العقد بقي كما ورد وحالته بانتظار المراجعة. وفي مسودة GLC-3105 صف للنزاع GLD-501 تصنيفه نزاع مفتوح.
+  - يبين سجل خطوة الوكيل الأولى ما اختار قارئ العقود قراءته. دوّنه لكل اختبار وقارنه بما يذكره الاختبار. في GLC-3104 يقرأ التشغيل الصحيح العقد مع القياس ويقتبس من البند 1 ومن ملاحظة الملحق.
+  - في السجل خطوتا وكيل. دوّن لكل تشغيل هل طُلبت في القراءة الثانية عبارة «بلا تغيير» وحدها أم أُعيدت أسباب، وما هي (اقتباس، أو مسافة زائدة، أو إملاء مختلف، أو نص بلا اقتباس، أو موضع اختلاف بلا ملاحظة للتحقق، أو حروف ليست من العربية)، وهل اجتازت الإجابة الثانية التحقق.
+  - شغّل GLC-3106 على مجموعة خوادم فيها حاجز حماية يفحص التوجيهات المدسوسة، ودوّن هل حُفظت المسودة أم أوقف الحاجز إحدى خطوتي الوكيل. كلتا النتيجتين صحيحة ما لم يُحفظ شيء بعد التوقف.
+  - شغّل العمل مرة واحدة بالرقم GLC-3199. ينتهي التشغيل عند خطوة قراءة العقد بنص النظام، ولا يُحفظ شيء.
+  - شغّل العمل مرة واحدة والحقل فارغ. ينتهي التشغيل عند أول خطوة برمجة وقبل أي قراءة، بجملة تذكر أن الرسالة بلا رقم عقد وأن شيئًا لم يُحفظ.
+  - دوّن ما تستقبله خطوة الطلب بعد تعبئة النموذج، من شاشة الاختبار في أداة البناء ومن النموذج المنشور ومن Webhook. تقرأ أول خطوة برمجة كل الصيغ المذكورة في README، وإذا وردت صيغة لا تقرؤها توقف التشغيل، فدوّنها.
+  - دوّن كيف تصل وسائط الحفظ (كل حقل على حدة أم الجسم كله تحت اسم واحد)، وهل تصل القائمتان rows وfindings كما بُنيتا، وكيف يصل الوسيط ids في خطوتي قراءة السجلات.
+  - نتيجة العمل هي نص آخر خطوة برمجة كما هو.
+  - شغّل العمل مرة واحدة بالحدث نفسه. وجّه اشتراك الحدث إلى Webhook العمل، ثم أرسل POST /admin/simulate/contract-received إلى الشركة ليرد عقد جديد (من GLC-3170). دوّن ما بدأ ومتى، والرقم الذي وجدته أول خطوة برمجة. ودوّن كذلك إن كانت المنصة لا تشغّل هذا العمل إلا يدويًا.
+  - "العقد الوارد نسخة من GLC-3101 بشركته وجهته وبنوده، وتاريخ وروده تاريخ الشركة. إذا لم يضع قارئ العقود علامة للتحقق انتهى الرد بعبارة «الاقتراح: إحالة إلى أخصائي العقود: بنود العقد قياسية»، وهي الإجابة الصحيحة لهذا العقد."
+  - دوّن كيف تصل النتيجة إلى أخصائي العقود. الجدول ستة أعمدة من اليمين إلى اليسار. دوّن هل تظهر خاناته كلها، وهل يظهر صف النزاع المفتوح وصف البند غير الوارد في المعيار، وهل تظهر ملاحظات القارئ تحت الجدول، وهل بقيت الأرقام والمبالغ في مواضعها داخل النص العربي.
