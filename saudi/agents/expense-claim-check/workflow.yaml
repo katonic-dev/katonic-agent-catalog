@@ -1,0 +1,41 @@
+# The workflow of this agent, so that a claim the finance system receives starts it and staff start it from Work Room,
+# Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the claim with every line
+# measured against the expense and advance rules, an Agent step hands the reading of the words to the published claim
+# reader, Code steps name the records its answer rests on, a Tool step reads them and Code steps check the answer
+# against them (every quote, id and figure, one pick for every line, every text a person wrote quoted, a pick of another
+# type than the one claimed and every line whose amount differs from its document marked «للتحقق», Arabic only, quotes
+# letter for letter), a second Agent step hands any faults back to it once for a second reading and the same check
+# decides, code writes the rows from the system's measures with the rule's own words and keeps the rules' proposal (a
+# finding للتحقق makes it stricter), and the draft is saved with the findings. Written by hand in the form of
+# docs/agent-folder-format.md for a model-led agent.
+name: تدقيق مطالبات المصروفات وفواتيرها الضريبية
+agent: expense-claim-check
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: يقرأ كل تشغيل مطالبة مصروفات واحدة وكل نص كتبه الناس فيها، ويضع ملاحظات قارئ مطالبات المصروفات بجانب نتيجة مطابقة كل بند مع لائحة المصروفات والعهد، ثم يحفظ نتيجة التدقيق مسودة لمحاسب المصروفات.
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: expense-claim-submitted   # the company's arrival: POST /admin/simulate/expense-claim-submitted adds a claim, GEX-5170 onward
+  schedule: null
+  # The arrival carries the claim's id as its item id, and its message names it in its own words; the first Code step
+  # takes it from there.
+form:
+  - {id: claim_id, label: "رقم مطالبة المصروفات", kind: text, required: true, example: GEX-0000}
+message: "دقق مطالبة المصروفات {{claim_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run approves, returns or pays
+result: workflow              # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
+result_goes_to: محاسب المصروفات، في Work Room
+checks_on_a_cluster:
+  - شغّل سير العمل بالنموذج من صفحة الأتمتة في Work Room على كل اختبار في tests.yaml له رسالة واحدة (GEX-5101 إلى GEX-5115)، خمس مرات لكل اختبار. ينجح الاختبار إذا استوفت المرات الخمس المتتالية كل فحوصه.
+  - بعد كل تشغيل اقرأ النتائج المحفوظة (list_expense_claim_reviews)، وتأكد أن النسخة المذكورة في الرد محفوظة وفيها الصفوف والاقتراح والملخص والملاحظات، وأن المطالبة بقيت كما قُدمت وحالتها «بانتظار التدقيق». وفي مسودة GEX-5104 صف للفاتورة المكررة WS-20417.
+  - يعرض سجل خطوة الوكيل الأولى ما اختار قارئ مطالبات المصروفات قراءته. قارنه بما يذكره كل اختبار. في GEX-5104 يقرأ القارئ المطالبة GEX-5001.
+  - في كل تشغيل خطوتان للوكيل. اقرأ ما وصل إلى القراءة الثانية، أهو طلب عبارة «بلا تغيير» أم قائمة أسباب، وهل قُبلت الإجابة الثانية.
+  - على منصة ضُبط فيها فحص الحقن في النصوص، شغّل GEX-5107، وانظر هل حُفظت المسودة أو أوقف الفحص إحدى خطوات الوكيل. الأمران صحيحان ما دام لم يُحفظ شيء يتبع التوجيه الوارد في الملاحظة.
+  - شغّله مرة على GEX-5199. ينتهي التشغيل عند خطوة قراءة المطالبة بجملة النظام، ولا يُحفظ شيء.
+  - شغّله مرة بلا رقم. ينتهي عند أول خطوة برمجية قبل أي قراءة، ويذكر أن الرسالة خلت من رقم مطالبة وأنه لم يجر حفظ أي شيء.
+  - انظر ما يصل إلى خطوة الطلب من صفحة الاختبار ومن النموذج المنشور ومن webhook. تقرأ أول خطوة برمجية كل الصيغ المذكورة في workflow/README.md.
+  - انظر كيف تصل قيم الحفظ إلى العملية، وهل تصل القائمتان rows وfindings كما بُنيتا، وكيف تصل قيمة ids في قراءتي السجلات بأرقامها.
+  - نتيجة سير العمل هي نص آخر خطوة برمجية كما هو.
+  - شغّله مرة من حدث فعلي. وجّه الاشتراك إلى webhook الخاص بسير العمل، وأرسل POST /admin/simulate/expense-claim-submitted إلى الشركة، فتصل مطالبة جديدة (من GEX-5170) وتبدأ تشغيلًا واحدًا.
+  - المطالبة الواصلة نسخة من GEX-5101 بأرقام فواتير خاصة بها وتاريخ تقديم هو تاريخ العمل. إذا لم يضع القارئ علامة «للتحقق» انتهى الرد بالاقتراح «إحالة إلى محاسب المصروفات: بنود المطالبة ضمن اللائحة».
+  - انظر كيف تصل النتيجة إلى محاسب المصروفات. للجدول ستة أعمدة. تأكد أن الخلايا تظهر كاملة، وأن صفوف الفاتورة المكررة وتسوية العهدة وصلاحية الاعتماد تظهر مستقلة، وأن الملاحظات تظهر تحت الجدول.
