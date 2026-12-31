@@ -92,6 +92,11 @@ def check(running: list, key: str) -> bool:
 
 
 def main() -> None:
+    # Some company names are not in English. A Windows console, or a file the output is sent to, may not hold every
+    # letter: print what it can and never stop on a name. Output sent to a file is written as UTF-8.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace") if stream.isatty() else stream.reconfigure(encoding="utf-8", errors="replace")
     companies = json.loads((HERE / "companies.json").read_text(encoding="utf-8"))
     checking = "--check" in sys.argv[1:]
     wanted = [name for name in sys.argv[1:] if name != "--check"]
