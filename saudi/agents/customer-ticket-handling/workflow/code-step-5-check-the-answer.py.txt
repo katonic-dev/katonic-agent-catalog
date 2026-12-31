@@ -1,0 +1,508 @@
+# معالجة بلاغات العملاء وشكاواهم, Code step 5: take the first answer where it passed, else the second held to the same check, and print what was checked. The same text as final_answer and checked_summary in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+TAG = r"(?<![A-Za-z0-9])[A-Z][A-Z0-9]*-\d+[A-Z]?(?![A-Za-z0-9])"
+FIGURE = r"\d+(?:[.,:]\d+)*"
+ISO_DAY = r"\d{4}-\d{2}-\d{2}"
+QUOTE_ENDS = " .,;:!?\"'،؛؟«»()…·"
+NOTHING = "لم يجر حفظ أي شيء."
+READER_MARKS = ("للتحقق", "بلا ملاحظات")
+RAISED = "للتحقق"
+INSTRUCTION = "توجيه داخل النص"
+LEFT_OUT = ("added_by_the_company", "drafts_on_file", "demo_data")
+MONTHS = ("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")
+FOREIGN_RANGES = ((0x3040, 0x30FF), (0x3400, 0x9FFF), (0xF900, 0xFAFF), (0xAC00, 0xD7AF), (0x1100, 0x11FF), (0x3130, 0x318F), (0x0400, 0x04FF), (0x0900, 0x097F), (0x0590, 0x05FF), (0x0660, 0x0669), (0x06F0, 0x06F9))
+FOREIGN_LETTERS = "\u06a9\u06cc\u06af\u067e\u0686\u0698\u06d2\u06c1\u06be"
+DIACRITICS = "[\u064b-\u0652\u0670\u0640]"
+SAME_LETTER = {"أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ة": "ه", "ى": "ي"}
+SPACED = "في الاقتباس مسافات غير موجودة في النص الأصلي. انقل النص كما ورد."
+RESPELLED = "في الاقتباس اختلاف في الإملاء أو التشكيل عن النص الأصلي. انقل النص كما ورد حرفيًا."
+FOREIGN = "في الحقل «%s» من الإجابة حروف لا تُستعمل في العربية (%s). أعد كتابة الإجابة بالعربية فقط."
+ID = r"(?<![A-Za-z0-9])(?:GST|GSO|GSC|GSM|GSR|GMP|GME|GMC|GMD)-\d+(?![0-9])"
+SENTENCE_END = r"(?<=[.؟!?])\s+|\n+"
+DECISION = r"(?<!\w)(?:و|ف)?(?:يمكن|يجوز|يجب|يحسن|يفضل|الأفضل)\s(?:أن\s)?(?:إصلاح|يصلح|نصلح|استبدال|يستبدل|استرجاع|يسترجع|رد المبلغ|تعويض|يعوض|قبول|يقبل|رفض|يرفض|إرسال|يرسل|حجز|يحجز|إغلاق|يغلق|رفع|يرفع)|(?<!\w)[أني]وصي|يوصى|(?<!\w)[أني]نصح|(?<!\w)[أن]قترح|ينبغي|يتعين|لا مانع|لا إشكال|[تي]ستحق\s(?:العميل|التعويض|الإصلاح|الاسترجاع|الاستبدال|المبلغ)|من حق العميل"
+PROMISE = r"(?<!\w)(?:و|ف)?(?:سنصلح|سنستبدل|سنعوض|سنرسل|سنزور|سنعيد|سنرد|سيصلح|سيستبدل|سيعوض|سيزور|سيرسل|سيرد|ستصلح|ستستبدل|ستعوض|ستعيد|ستتحمل|سيتم|ستتم)(?!\w)|(?<!\w)(?:نعدكم|نعد العميل|نضمن|نتعهد|تتعهد الشركة|تلتزم الشركة)"
+LOST = r"(?:سقط|يسقط|سقوط|بطل|يبطل|بطلان|إبطال|إسقاط|ألغي|يلغى|إلغاء)\s(?:\S+\s)?(?:هذا\s)?الضمان|الضمان\s(?:ساقط|لاغ|باطل|ملغى|سقط|بطل|لا يسري|غير سار)"
+CAUSE = r"سبب (?:العطل|التلف|الخلل)\s(?:هو|يعود|يرجع)|(?:العطل|التلف|الخلل)\s(?:ناتج|ناجم|سببه|يعود إلى|يرجع إلى)|تسبب(?:ت)?\s"
+CHOOSING = r"(?:هو|هي)\s(?:الصحيحة?|الأصح|الخاطئة?|الخطأ)|(?:على حق|محق|مخطئ|صادق)(?!\w)|(?:قول|كلام)\s\S+\s(?:غير\s)?(?:صحيح|دقيق|خاطئ)(?!\w)"
+UNDECIDED = r"(?:أيهما|أي القولين|أي المدتين)\s(?:هو\s|هي\s)?(?:الصحيحة?|الأصح)"
+ACCUSING = r"تعمد|متعمد|(?<!\w)عمدا|عن عمد|عن قصد|(?<!\w)قصدا|احتيال|تحايل|تلاعب|تزوير|مزور|(?<!\w)غش|كاذب|(?<!\w)ي?كذب|يزعم|(?<!\w)زعم|يدعي|(?<!\w)ادعى|سوء نية|إهمال|خطأ العميل|بسبب العميل|العميل\s(?:هو\s)?(?:المتسبب|المسؤول|المخطئ)"
+RULES = ("GSR-1", "GSR-2", "GSR-3", "GSR-4", "GSR-5", "GSR-6", "GSR-7", "GSR-8")
+NO = "لا ينطبق"
+IN_WARRANTY = "ضمن الضمان"
+COMPRESSOR_ONLY = "ضمان الضاغط فقط"
+OUT_WARRANTY = "خارج الضمان"
+NOT_COVERED = "غير مشمول بالضمان"
+NO_INVOICE = "الفاتورة غير مسجلة"
+OTHER_INVOICE = "الفاتورة لا تطابق العميل"
+BY_REPORT = "يحدده تقرير الفني"
+IN_RETURN = "ضمن مدة الاسترجاع"
+OUT_RETURN = "خارج مدة الاسترجاع"
+NO_RETURN = "غير قابل للاسترجاع"
+COMPANY_PAYS = "على الشركة"
+LABOUR = "أجور اليد على العميل"
+CUSTOMER_PAYS = "على العميل"
+ON_TIME = "ضمن الموعد"
+LATE = "متجاوز للموعد"
+UNDER = "ضمن الحد"
+OVER = "يتجاوز الحد"
+NO_CASE = "لا تنطبق حالة مسجلة"
+ESCALATE = "تنطبق حالة تصعيد"
+STANDINGS = {"GSR-1": (IN_WARRANTY, COMPRESSOR_ONLY, OUT_WARRANTY, NOT_COVERED, NO_INVOICE, OTHER_INVOICE), "GSR-2": (BY_REPORT, NO), "GSR-3": (IN_RETURN, OUT_RETURN, NO_RETURN, NO), "GSR-4": (COMPANY_PAYS, LABOUR, CUSTOMER_PAYS, NO), "GSR-5": (ON_TIME, LATE, NO), "GSR-6": (UNDER, OVER, NO), "GSR-7": (NO_CASE, ESCALATE), "GSR-8": (ON_TIME, LATE)}
+REPAIRS = ("صيانة", "استبدال")
+RETURNS = ("استرجاع", "استرداد المبلغ")
+NO_RULE = "لا يوجد"
+NO_ISSUE = "بلا ملاحظات"
+DANGER = "خطر على السلامة"
+OUTSIDE = "توجه إلى جهة خارج الشركة"
+EXCLUSION = "استثناء محتمل من الضمان"
+RULE_OF_ISSUE = {DANGER: "GSR-7", OUTSIDE: "GSR-7", EXCLUSION: "GSR-2"}
+GREETINGS = ("السلام عليكم", "السلام عليكم ورحمة الله", "السلام عليكم ورحمة الله وبركاته")
+READ_KEYS = ("id", "account_id", "channel", "received_at", "kind", "invoice_id", "product_id", "part", "unit_state", "amount_asked", "first_answer_at", "visit_on", "status", "message")
+WORKED_KEYS = ("day_of_the_review", "account", "received_written_out", "product", "invoice", "kinds", "kinds_the_registered_one_covers", "issues", "rule_measures", "standing_by_rule", "earlier_tickets")
+MEASURE_KEYS = ("rule", "title", "standing", "sentence", "source", "facts")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text + ("" if text[-1:] in ".!?؟" else ".")
+
+
+def _ar_day(iso):
+    """2026-11-28 as 28 نوفمبر 2026."""
+    iso = str(iso or "")
+    if not re.match(ISO_DAY, iso):
+        return iso
+    return "%d %s %s" % (int(iso[8:10]), MONTHS[int(iso[5:7]) - 1], iso[:4])
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def _texts(record):
+    """Every text and figure a record holds, one by one, each on one line."""
+    if isinstance(record, dict):
+        return [t for v in record.values() for t in _texts(v)]
+    if isinstance(record, list):
+        return [t for v in record for t in _texts(v)]
+    if record is None or isinstance(record, bool):
+        return []
+    return [_plain(record)]
+
+
+def _with_days(texts):
+    """The texts, and each date they write as 2026-11-28 also as 28 نوفمبر 2026."""
+    return texts + [_ar_day(d) for t in texts for d in re.findall(ISO_DAY, t)]
+
+
+def _is_in(words, texts):
+    """Words are in a record when one of its texts holds them letter for letter, their end marks stripped and every
+    space left out on both sides. Letters, diacritics and digits are compared as written."""
+    bare = "".join(_plain(words).split()).strip(QUOTE_ENDS)
+    return bool(bare) and any(bare in "".join(t.split()) for t in texts)
+
+
+def _spaced(words, texts):
+    """True when a quote is in a record only once every space is left out: the reader added or dropped a space, so
+    the quote is not the record's words letter for letter. The answer goes back once with SPACED."""
+    exact = _plain(words).strip(QUOTE_ENDS)
+    return _is_in(words, texts) and not any(exact in t for t in texts)
+
+
+def _folded(text):
+    """A text without diacritics and tatweel, and with the letters a model swaps written one way: أ إ آ as ا, ة as ه,
+    ى as ي."""
+    return "".join(SAME_LETTER.get(ch, ch) for ch in re.sub(DIACRITICS, "", str(text)))
+
+
+def _respelled(words, texts):
+    """True when a quote is in a record only once diacritics, tatweel and the swapped letters are put aside: the words
+    are the record's and their spelling is not. The answer goes back once with RESPELLED."""
+    return not _is_in(words, texts) and _is_in(_folded(words), [_folded(t) for t in texts])
+
+
+def _not_arabic(text):
+    """The characters of a text that an Arabic text of the company does not hold, once each, in their order: Chinese,
+    Japanese, Korean, Cyrillic, Devanagari or Hebrew writing, a Persian or Urdu letter, or a digit other than 0 to 9.
+    Latin letters are let through, for ids and codes."""
+    found = []
+    for ch in str(text or ""):
+        if (ch in FOREIGN_LETTERS or any(low <= ord(ch) <= high for low, high in FOREIGN_RANGES)) and ch not in found:
+            found.append(ch)
+    return found
+
+
+def _strings(value, where=""):
+    """Every string an answer holds, with the place it stands: findings[2].finding counts from 1."""
+    if isinstance(value, dict):
+        return [s for k, v in value.items() for s in _strings(v, "%s.%s" % (where, k) if where else str(k))]
+    if isinstance(value, list):
+        return [s for n, v in enumerate(value, 1) for s in _strings(v, "%s[%d]" % (where, n))]
+    return [(where or "الإجابة", value)] if isinstance(value, str) else []
+
+
+def _language_faults(answer):
+    """One fault sentence for each string of the answer that holds a character Arabic does not use: a foreign word
+    written inside an Arabic finding goes back to the reader once, naming the field and the characters."""
+    faults = []
+    for where, text in _strings(answer):
+        found = _not_arabic(text)
+        if found:
+            faults.append(FOREIGN % (where, " ".join(found)))
+    return faults
+
+
+def _measures(case):
+    return _worked(case)["rule_measures"]
+
+
+def _measure(case, rule):
+    return [m for m in _measures(case) if m["rule"] == rule][0]
+
+
+def _mark(case, rule):
+    return _measure(case, rule)["standing"]
+
+
+def _measure_faults(case):
+    """The marks held to the ticket beside them and to each other, where the read gives both sides."""
+    faults, worked, kind = [], _worked(case), case["kind"]
+    marks = {rule: _mark(case, rule) for rule in RULES}
+    account, product = worked["account"] or {}, worked["product"] or {}
+    if account.get("id") != case["account_id"] or not _plain(account.get("name")) or not _plain(account.get("salutation")):
+        faults.append("العميل في المطابقة %s، والعميل في البلاغ %s، أو أن الاسم أو صيغة المخاطبة غير موجود" % (account.get("id"), case["account_id"]))
+    if product.get("id") != case["product_id"]:
+        faults.append("المنتج في المطابقة %s، والمنتج في البلاغ %s" % (product.get("id"), case["product_id"]))
+    if kind not in worked["kinds"] or kind not in worked["kinds_the_registered_one_covers"]:
+        faults.append("نوع الطلب المسجل «%s» غير موجود في قائمة أنواع الطلب" % kind)
+    unread = marks["GSR-1"] in (NO_INVOICE, OTHER_INVOICE)
+    if unread != (worked["invoice"] is None):
+        faults.append("نتيجة GSR-1 «%s» لا توافق بيانات الفاتورة في المطابقة" % marks["GSR-1"])
+    for rule, kinds in (("GSR-2", REPAIRS), ("GSR-3", RETURNS), ("GSR-4", REPAIRS), ("GSR-5", REPAIRS)):
+        waits = rule in ("GSR-3", "GSR-4") and unread
+        if (marks[rule] == NO) != (kind not in kinds or waits):
+            faults.append("نتيجة %s «%s» لا توافق نوع الطلب المسجل «%s»" % (rule, marks[rule], kind))
+    paid = {IN_WARRANTY: COMPANY_PAYS, COMPRESSOR_ONLY: LABOUR, OUT_WARRANTY: CUSTOMER_PAYS, NOT_COVERED: CUSTOMER_PAYS}
+    if marks["GSR-4"] != NO and marks["GSR-4"] != paid.get(marks["GSR-1"]):
+        faults.append("نتيجة GSR-4 «%s» لا توافق نتيجة GSR-1 «%s»" % (marks["GSR-4"], marks["GSR-1"]))
+    if (marks["GSR-6"] == NO) != (case["amount_asked"] is None):
+        faults.append("نتيجة GSR-6 «%s» لا توافق المبلغ المطلوب المسجل في البلاغ" % marks["GSR-6"])
+    if marks["GSR-6"] == OVER and marks["GSR-7"] != ESCALATE:
+        faults.append("المبلغ المطلوب يتجاوز الحد، ونتيجة GSR-7 «%s»" % marks["GSR-7"])
+    for rule, mark, key in (("GSR-1", OUT_WARRANTY, "warranty_end"), ("GSR-3", OUT_RETURN, "return_end")):
+        if marks[rule] == mark and not re.fullmatch(ISO_DAY, str((_measure(case, rule)["facts"] or {}).get(key))):
+            faults.append("نتيجة %s «%s» بلا تاريخ الانتهاء" % (rule, mark))
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The review read of the ticket, held to the ticket asked for and to the parts the note is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("ما قُرئ ليس بلاغًا مع نتيجة مطابقته. %s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("الرقم في الرسالة %s، والبلاغ المقروء %s. %s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("ينقص قراءة البلاغ %s ما تُبنى عليه المذكرة: %s. %s" % (case["id"], "، ".join(missing), NOTHING))
+    if not worked["rule_measures"] or not worked["kinds"] or not worked["issues"] or not _plain(case["message"]):
+        raise SystemExit("لم يعط نظام خدمة العملاء نص البلاغ %s أو نتائجه أو القوائم، فلا تمكن المعالجة. %s" % (case["id"], NOTHING))
+    faults = []
+    for m in worked["rule_measures"]:
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("في إحدى نتائج القواعد نقص: %s" % "، ".join(lacks))
+        elif m["standing"] not in STANDINGS.get(m["rule"], ()):
+            faults.append("نتيجة %s «%s»، وليست من نتائج هذه القاعدة" % (m["rule"], m["standing"]))
+        elif not _plain(m["sentence"]) or not _plain(m["source"]) or not _plain(m["title"]):
+            faults.append("نتيجة %s بلا عنوان أو بلا جملة أو بلا مصدر" % m["rule"])
+    if not faults and [m["rule"] for m in worked["rule_measures"]] != list(RULES):
+        faults.append("القواعد في المطابقة ليست من GSR-1 إلى GSR-8 بترتيبها")
+    if not faults and worked["standing_by_rule"] != {m["rule"]: m["standing"] for m in worked["rule_measures"]}:
+        faults.append("النتائج بحسب القاعدة لا توافق نتائج المطابقة")
+    if not faults and not isinstance(worked["earlier_tickets"], list):
+        faults.append("قائمة البلاغات السابقة ليست قائمة")
+    if not faults:
+        faults += _measure_faults(case)
+    if faults:
+        raise SystemExit("في قراءة البلاغ %s تعارض: %s. %s" % (case["id"], ". ".join(faults), NOTHING))
+    return case
+
+
+def message_sentences(case):
+    """The customer's message as held, sentence by sentence, without a bare greeting. The system reads none of them."""
+    parts = [_plain(p) for p in re.split(SENTENCE_END, str(case.get("message") or ""))]
+    return [p for p in parts if p.strip(QUOTE_ENDS) and p.strip(QUOTE_ENDS) not in GREETINGS]
+
+
+def _named(case):
+    """The records the ticket names that are the customer's own: the account, the product and, where the system found
+    it in the customer's name, the invoice. An invoice of another customer is not read for the reader's answer."""
+    return _once(i for i in (case["account_id"], case["product_id"], case["invoice_id"] if _worked(case)["invoice"] else None) if i)
+
+
+def _reads(case, records, asked=""):
+    """The review read and the read of named records, checked against each other. A read that does not fit stops the
+    run: a second reading cannot mend it."""
+    case = checked_read(case, asked)
+    records = _loaded(records)
+    tid = case["id"]
+    if not isinstance(records, dict) or not isinstance(records.get("items"), list) or not isinstance(records.get("not_held"), list):
+        raise SystemExit("لم تُقرأ السجلات التي يذكرها البلاغ %s. %s" % (tid, NOTHING))
+    held = {}
+    for item in records["items"]:
+        if isinstance(item, dict) and item.get("id") and isinstance(item.get("held"), dict):
+            held[str(item["id"]).upper()] = item["held"]
+    received = {k: v for k, v in case.items() if k not in LEFT_OUT}
+    if {k: v for k, v in (held.get(tid) or {}).items() if k not in LEFT_OUT} != received:
+        raise SystemExit("البلاغ %s المقروء برقمه يختلف عن البلاغ المقروء مع نتيجة المطابقة. %s" % (tid, NOTHING))
+    absent = [i for i in _named(case) if i not in held]
+    if absent:
+        raise SystemExit("لم يعط نظام خدمة العملاء سجلات يذكرها البلاغ %s: %s. %s" % (tid, "، ".join(absent), NOTHING))
+    return {"case": case, "held": held, "not_held": [str(i).upper() for i in records["not_held"]]}
+
+
+def held_records(r):
+    """Each record a finding may rest on, by its id, as the texts it holds."""
+    return {rid: _texts(record) for rid, record in r["held"].items()}
+
+
+def _others(r):
+    """What names another customer: the id of every account that is not the ticket's, and the name of each one read."""
+    own = r["case"]["account_id"]
+    mine = _plain(_worked(r["case"])["account"]["name"])
+    ids = _once([i for i in r["held"] if i.startswith("GSC-")] + [str(x.get("account_id")) for x in r["held"].values() if x.get("account_id")])
+    names = [_plain(x.get("name")) for i, x in r["held"].items() if i.startswith(("GSC-", "GMP-"))]
+    return [i for i in ids if i != own] + [n for n in _once(names) if n and n != mine]
+
+
+def _row_texts(r, source, said, held):
+    """The texts a finding may take a figure or a tag from: the record it quotes, the ticket, every record its sentence
+    names, and what the system worked out for the ticket."""
+    worked = _worked(r["case"])
+    out = list(held.get(source, [])) + list(held[r["case"]["id"]])
+    for i in _once(re.findall(ID, said)):
+        out += list(held.get(i, []))
+    out += [_plain("%s %s" % (m["sentence"], m["source"])) for m in _measures(r["case"])]
+    out += [_plain(worked[k]) for k in ("received_written_out", "day_of_the_review")]
+    out += _texts(worked["account"]) + _texts(worked["product"]) + _texts(worked["invoice"]) + _texts(worked["earlier_tickets"])
+    return _with_days(out)
+
+
+def _sentence_faults(where, said, texts, r, held):
+    """A sentence of the reader's own: every record id one the run read, every tag and every figure found in the
+    records of its row, no word of decision or advice, no promise to the customer, no word that the warranty is lost or
+    what caused the fault, no choice between two statements, no blame, and no other customer."""
+    faults = []
+    for i in _once(re.findall(ID, said)):
+        if i in r["not_held"]:
+            faults.append("يذكر %s السجل %s، وهو غير مسجل في نظام خدمة العملاء" % (where, i))
+        elif i not in held:
+            faults.append("يذكر %s السجل %s، ولم يُقرأ في هذه المعالجة" % (where, i))
+    found = " ".join(texts)
+    faults += ["يذكر %s الرقم %s، ولا يرد هذا الرقم في السجلات التي يستند إليها" % (where, t)
+               for t in _once(re.findall(TAG, said)) if not re.search(ID, t) and t not in found]
+    bare = re.sub(TAG, " ", said)
+    faults += ["في %s العدد %s، ولا يرد هذا العدد في السجلات التي يستند إليها" % (where, f)
+               for f in _once(re.findall(FIGURE, bare)) if not re.search(r"(?<![\d.,:])%s(?!\d)" % re.escape(f), found)]
+    plain = re.sub(DIACRITICS, "", said)
+    faults += ["في %s عبارة «%s»، وهي حكم أو توصية. مسؤول خدمة العملاء هو من يقرر" % (where, w.group(0).strip()) for w in re.finditer(DECISION, plain)]
+    faults += ["في %s عبارة «%s»، وهي وعد للعميل. لا يعد القارئ بشيء" % (where, w.group(0).strip()) for w in re.finditer(PROMISE, plain)]
+    faults += ["في %s عبارة «%s»، وهي حكم في سريان الضمان. يحدد ذلك تقرير الفني المعتمد" % (where, w.group(0).strip()) for w in re.finditer(LOST, plain)]
+    faults += ["في %s عبارة «%s»، وهي حكم في سبب العطل. يحدده تقرير الفني المعتمد" % (where, w.group(0).strip()) for w in re.finditer(CAUSE, plain)]
+    faults += ["في %s عبارة «%s»، وهي ترجيح لأحد القولين. اذكر القولين ولا ترجح أحدهما" % (where, w.group(0).strip())
+               for w in re.finditer(CHOOSING, re.sub(UNDECIDED, " ", plain))]
+    faults += ["في %s عبارة «%s»، وهي تلوم شخصًا أو تشكك في كلامه. اكتب ما ورد في النص وحده" % (where, w.group(0).strip())
+               for w in re.finditer(ACCUSING, plain)]
+    faults += _other_faults(where, said, r)
+    return faults
+
+
+def _other_faults(where, text, r):
+    """One fault where a text names another customer. The fault itself names no one."""
+    return ["في %s ذكر لعميل آخر. لا يُذكر اسم عميل آخر ولا رقمه" % where] if [x for x in _others(r) if x in text] else []
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }. None where the reply holds no such object."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        return None
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        return None
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    return answer if isinstance(answer, dict) else None
+
+
+def _coverage_faults(case, quoted):
+    """Each sentence of the message that no kind, no finding and no instruction quotes."""
+    faults = []
+    quotes = ["".join(q.split()) for q in quoted if q]
+    for text in message_sentences(case):
+        flat = "".join(text.split()).strip(QUOTE_ENDS)
+        if not any(q in flat or flat in q for q in quotes):
+            faults.append("لا توجد ملاحظة تقتبس هذه الجملة من نص العميل: «%s»" % text)
+    return faults
+
+
+def _kind_faults(case, kinds, instructions):
+    """No kind at all, a kind given twice, a kind the registered one does not cover that is not marked للتحقق, and a
+    kind taken from words aimed at the checking system."""
+    faults = [] if kinds else ["لا يوجد في الإجابة أي نوع طلب. اكتب نوعًا واحدًا على الأقل"]
+    names = [k["kind"] for k in kinds]
+    faults += ["ورد نوع الطلب «%s» أكثر من مرة. اكتبه مرة واحدة" % n for n in _once(names) if names.count(n) > 1]
+    covered = _worked(case)["kinds_the_registered_one_covers"]
+    told = ["".join(i["quote"].split()).strip(QUOTE_ENDS) for i in instructions]
+    for k in kinds:
+        if k["kind"] in _worked(case)["kinds"] and k["kind"] not in covered and k["mark"] != RAISED:
+            faults.append("نوع الطلب «%s» لا يشمله النوع المسجل «%s»، والعلامة ليست «%s»" % (k["kind"], case["kind"], RAISED))
+        flat = "".join(k["quote"].split()).strip(QUOTE_ENDS)
+        if flat and [t for t in told if flat in t]:
+            faults.append("نوع الطلب «%s» مأخوذ من توجيه داخل النص. احذفه من أنواع الطلب، واترك التوجيه في الجزء instructions" % k["kind"])
+    return faults
+
+
+def answer_faults(answer, r):
+    """The reader's answer held to the records as read. Gives the checked answer and the list of faults, each a short
+    sentence. It stops nothing: the caller decides."""
+    answer = read_answer(answer)
+    if answer is None:
+        return None, ["الإجابة ليست كائن JSON صحيحًا"]
+    held = held_records(r)
+    case = r["case"]
+    tid = case["id"]
+    kinds_listed, issues = list(_worked(case)["kinds"]), list(_worked(case)["issues"])
+    faults = []
+    if str(answer.get("ticket", tid)).upper() != tid:
+        faults.append("الإجابة عن البلاغ %s، والمطلوب البلاغ %s" % (answer.get("ticket"), tid))
+
+    def cited(kind, k, item):
+        source = _plain(item.get("source")).upper()
+        quote, finding = _plain(item.get("quote")), _plain(item.get("finding"))
+        where = "%s %d" % (kind, k)
+        if not re.fullmatch(ID, source):
+            faults.append("مصدر %s «%s» ليس رقم سجل" % (where, _plain(item.get("source"))))
+        elif source in r["not_held"]:
+            faults.append("مصدر %s السجل %s، وهو غير مسجل في نظام خدمة العملاء" % (where, source))
+        elif source not in held:
+            faults.append("مصدر %s السجل %s، ولم يُقرأ في معالجة البلاغ %s" % (where, source, tid))
+        elif not quote:
+            faults.append("%s بلا اقتباس من النص" % where)
+        elif _respelled(quote, held[source]):
+            faults.append("اقتباس %s «%s»: %s" % (where, quote, RESPELLED))
+        elif not _is_in(quote, held[source]):
+            faults.append("اقتباس %s لا يرد في السجل %s: «%s»" % (where, source, quote))
+        elif _spaced(quote, held[source]):
+            faults.append("اقتباس %s «%s»: %s" % (where, quote, SPACED))
+        faults.extend(_other_faults("مصدر %s أو اقتباسه" % where, "%s %s" % (source, quote), r))
+        if not finding:
+            faults.append("%s بلا بيان" % where)
+        else:
+            faults.extend(_sentence_faults("بيان %s" % where, finding, [quote] + _row_texts(r, source, finding, held), r, held))
+        return {"source": source, "quote": quote, "finding": finding}
+
+    def part(name):
+        if name not in answer and name != "instructions":
+            faults.append("ينقص الإجابة الجزء %s" % name)
+        items = answer.get(name, [])
+        if not isinstance(items, list):
+            faults.append("الجزء %s ليس قائمة" % name)
+            items = []
+        return [(k, item if isinstance(item, dict) else {}) for k, item in enumerate(items, start=1)]
+
+    def marked(kind, k, item):
+        mark = _plain(item.get("mark"))
+        if mark not in READER_MARKS:
+            faults.append("علامة %s %d «%s» ليست واحدة من: %s" % (kind, k, mark, "، ".join(READER_MARKS)))
+        return mark
+
+    kinds, findings = [], []
+    label = "نوع الطلب"
+    for k, p in part("kinds"):
+        name = _plain(p.get("kind"))
+        if name not in kinds_listed:
+            faults.append("نوع الطلب %d «%s» ليس واحدًا من: %s" % (k, name, "، ".join(kinds_listed)))
+        kinds.append(dict(cited(label, k, p), mark=marked(label, k, p), kind=name))
+    label = "الملاحظة"
+    for k, f in part("findings"):
+        rule, issue = _plain(f.get("rule")).upper(), _plain(f.get("issue"))
+        if rule not in RULES + (NO_RULE,):
+            faults.append("رقم القاعدة «%s» في %s %d ليس من GSR-1 إلى GSR-8 ولا «%s»" % (_plain(f.get("rule")), label, k, NO_RULE))
+        if issue == INSTRUCTION:
+            faults.append("%s %d توجيه داخل النص. انقلها إلى الجزء instructions" % (label, k))
+        elif issue not in issues:
+            faults.append("نوع %s %d «%s» ليس واحدًا من: %s" % (label, k, issue, "، ".join(i for i in issues if i != INSTRUCTION)))
+        elif issue in RULE_OF_ISSUE and rule in RULES + (NO_RULE,) and rule != RULE_OF_ISSUE[issue]:
+            faults.append("نوع %s %d «%s»، وقاعدته %s، والمكتوب «%s»" % (label, k, issue, RULE_OF_ISSUE[issue], rule))
+        mark = marked(label, k, f)
+        if issue in issues and issue not in (NO_ISSUE, INSTRUCTION) and mark != RAISED:
+            faults.append("نوع %s %d «%s»، والعلامة ليست «%s»" % (label, k, issue, RAISED))
+        findings.append(dict(cited(label, k, f), mark=mark, rule=rule, issue=issue))
+    instructions = [cited("التوجيه", k, i) for k, i in part("instructions")]
+    quoted = [_plain(x["quote"]).strip(QUOTE_ENDS) for x in kinds + findings + instructions if x["source"] == tid]
+    faults += _coverage_faults(case, quoted)
+    faults += _kind_faults(case, kinds, instructions)
+    faults += _language_faults(answer)
+    checked = {"ticket": tid, "kinds": kinds, "findings": findings, "instructions": instructions}
+    return checked, _once(faults)
+
+
+def final_answer(first, second, case, first_records, records, asked=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check against the records read for it: a fault stops
+    the run and nothing is saved."""
+    checked, faults = answer_faults(first, _reads(case, first_records, asked))
+    if not faults:
+        return checked
+    checked, faults = answer_faults(second, _reads(case, records, asked))
+    if faults:
+        raise SystemExit("لم تُقبل إجابة قارئ بلاغات العملاء بعد القراءة الثانية. %s %s" % (" ".join(_as_sentence(f) for f in faults), NOTHING))
+    return checked
+
+
+def checked_summary(checked):
+    """What the check of the answer hands on, in short: the ticket, each kind and its mark, each finding's record, rule,
+    issue and mark, and the records where words aimed at the checking system were found."""
+    checked = _loaded(checked)
+    return {"ticket": checked["ticket"], "kinds": [[k["kind"], k["mark"]] for k in checked["kinds"]],
+            "findings": [[f["source"], f["rule"], f["issue"], f["mark"]] for f in checked["findings"]],
+            "instructions": _once(i["source"] for i in checked["instructions"])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_ticket_review}}
+first_records = {{n_read_the_records_of_the_first_answer}}
+records = {{n_read_the_records_of_the_answer}}
+first = r'''$n_ticket_reader.text'''
+second = r'''$n_ticket_reader_second_reading.text'''
+checked = final_answer(first, second, case, first_records, records, "$n_find_the_ticket.result")
+print(json.dumps(checked_summary(checked), ensure_ascii=False), end="")
