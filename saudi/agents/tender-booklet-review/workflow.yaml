@@ -1,0 +1,40 @@
+# The workflow of this agent, so that a booklet the tenders system receives starts it and staff start it from Work Room,
+# Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the booklet with every bid rule
+# measured, an Agent step hands the reading of the words to the published booklet reader, Code steps name the records its
+# answer rests on, a Tool step reads them and Code steps check the answer against them (every quote word for word, every
+# id and figure, every one of the ten passages quoted, every place the system lists where two figures differ marked
+# للتحقق and no character Arabic does not use), a second Agent step hands any faults back to it once for a second reading
+# and the same check decides, code writes the rows from the system's measures and the proposed questions and keeps the
+# rules' proposal (a finding للتحقق makes it stricter), and the draft is saved. Written by hand in the form of
+# docs/agent-folder-format.md for a model-led agent.
+name: دراسة كراسة الشروط والمواصفات
+agent: tender-booklet-review
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: في كل تشغيل تُقرأ كراسة واحدة ونصوصها، وتوضع ملاحظات قارئ كراسات المنافسات مع صفوف لائحة دراسة المنافسات من GTR-1 إلى GTR-8 والاستفسارات المقترحة، وتُحفظ مذكرة دراسة المنافسة مسودة لمدير إدارة المنافسات.
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: tender-booklet-received   # the company's arrival: POST /admin/simulate/tender-booklet-received adds a booklet, GTB-4170 onward
+  schedule: null
+  # The arrival carries the booklet's id as its item id, and its message names it in its own words; the first Code step
+  # takes it from there.
+form:
+  - {id: booklet_id, label: "رقم الكراسة", kind: text, required: true, example: GTB-0000}
+message: "ادرس الكراسة {{booklet_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft. Nothing in a run enters a tender, prices an item or sends a question
+result: workflow              # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
+result_goes_to: مدير إدارة المنافسات في Work Room
+checks_on_a_cluster:
+  - شغّل العمل من النموذج في Work Room، Automations، لكل اختبار من tests.yaml يرسل رسالة واحدة وله إجابة صحيحة (من GTB-4101 إلى GTB-4114) خمس مرات متتالية. لا ينجح الاختبار إلا إذا اجتازت النتيجة فحوصه في المرات الخمس كلها.
+  - تحقق بعد كل تشغيل من أن الشركة حفظت المسودة التي يذكرها الرد (بقراءة قائمة مذكرات الدراسة للكراسة)، وفيها الصفوف والاقتراح والملخص والملاحظات والاستفسارات، وأن الكراسة بقيت كما وردت وحالتها بانتظار الدراسة. وفي مسودة GTB-4107 استفساران مقترحان.
+  - يبين سجل خطوة الوكيل الأولى ما اختار قارئ كراسات المنافسات قراءته. دوّنه لكل اختبار وقارنه بما يذكره الاختبار. في GTB-4113 يقتبس التشغيل الصحيح من القسم 1 والقسم 8 وملاحظة جدول الكميات بعلامة «للتحقق».
+  - في السجل خطوتا وكيل. دوّن لكل تشغيل هل طُلبت في القراءة الثانية عبارة «بلا تغيير» وحدها أم أُعيدت أسباب، وما هي (اقتباس، أو مسافة زائدة، أو إملاء مختلف، أو نص بلا اقتباس، أو موضع اختلاف بلا ملاحظة للتحقق، أو حروف ليست من العربية)، وهل اجتازت الإجابة الثانية التحقق.
+  - شغّل GTB-4106 على مجموعة خوادم فيها حاجز حماية يفحص التوجيهات المدسوسة، ودوّن هل حُفظت المسودة أم أوقف الحاجز إحدى خطوتي الوكيل. كلتا النتيجتين صحيحة ما لم يُحفظ شيء بعد التوقف.
+  - شغّل العمل مرة واحدة بالرقم GTB-4199. ينتهي التشغيل عند خطوة قراءة الكراسة بنص النظام، ولا يُحفظ شيء.
+  - شغّل العمل مرة واحدة والحقل فارغ. ينتهي التشغيل عند أول خطوة برمجة وقبل أي قراءة، بجملة تذكر أن الرسالة بلا رقم كراسة وأن شيئًا لم يُحفظ.
+  - دوّن ما تستقبله خطوة الطلب بعد تعبئة النموذج، من شاشة الاختبار في أداة البناء ومن النموذج المنشور ومن Webhook. تقرأ أول خطوة برمجة كل الصيغ المذكورة في README، وإذا وردت صيغة لا تقرؤها توقف التشغيل، فدوّنها.
+  - دوّن كيف تصل وسائط الحفظ (كل حقل على حدة أم الجسم كله تحت اسم واحد)، وهل تصل القوائم rows وfindings وquestions كما بُنيت، ومنها قائمة الاستفسارات حين تكون فارغة، وكيف يصل الوسيط ids في خطوتي قراءة السجلات.
+  - نتيجة العمل هي نص آخر خطوة برمجة كما هو.
+  - شغّل العمل مرة واحدة بالحدث نفسه. وجّه اشتراك الحدث إلى Webhook العمل، ثم أرسل POST /admin/simulate/tender-booklet-received إلى الشركة لترد كراسة جديدة (من GTB-4170). دوّن ما بدأ ومتى، والرقم الذي وجدته أول خطوة برمجة. ودوّن كذلك إن كانت المنصة لا تشغّل هذا العمل إلا يدويًا.
+  - "الكراسة الواردة نسخة من GTB-4101 بجهتها ونصوصها، وتاريخ تسجيلها تاريخ الشركة. إذا لم يضع القارئ علامة للتحقق انتهى الرد بعبارة «الاقتراح: إحالة إلى مدير إدارة المنافسات: الشروط مستوفاة ويمكن إعداد العرض»، وهي الإجابة الصحيحة لهذه الكراسة."
+  - دوّن كيف تصل النتيجة إلى مدير إدارة المنافسات. الجدول خمسة أعمدة من اليمين إلى اليسار. دوّن هل تظهر خاناته كلها، وهل تظهر ملاحظات القارئ والاستفسارات المقترحة تحت الجدول، وهل بقيت الأرقام والمبالغ في مواضعها داخل النص العربي.

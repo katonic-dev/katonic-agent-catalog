@@ -1,0 +1,153 @@
+# دراسة كراسة الشروط والمواصفات, Code step 2: hold the read to the booklet asked for, and print the ids of the booklet, the records it names and every record the first answer names. The same text as answer_ids in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ISO_DAY = r"\d{4}-\d{2}-\d{2}"
+NOTHING = "لم يجر حفظ أي شيء."
+MOST_IDS = 40
+MONTHS = ("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")
+ID = r"(?<![A-Za-z0-9])(?:GTB|GTR|GCT|GPJ|GCP|GBF|GMP|GME|GMC)-\d+(?![0-9])"
+RULES = ("GTR-1", "GTR-2", "GTR-3", "GTR-4", "GTR-5", "GTR-6", "GTR-7", "GTR-8")
+APART = "تعارض في البيانات"
+OVER = "يتجاوز المتاح"
+FEW_PROJECTS = "خبرات غير كافية"
+FEW_TEAMS = "طاقة غير كافية"
+NOT_APPLICABLE = "لا ينطبق"
+MET = ("ضمن النشاط", "الشهادات سارية", "ضمن المتاح", "مدة كافية", "خبرات كافية", "شروط قياسية", "طاقة كافية", "لا تعارض مسجل")
+NOT_MET = ("خارج النشاط", "يتجاوز المتاح", "مدة غير كافية", "خبرات غير كافية", "شروط غير مقبولة", "طاقة غير كافية")
+PAPERS = ("شهادة منتهية", "شهادة غير مسجلة")
+APPROVAL = ("مدة تحتاج إلى موافقة", "شروط تحتاج إلى موافقة")
+STANDINGS = MET + NOT_MET + PAPERS + APPROVAL + (APART, NOT_APPLICABLE)
+READ_KEYS = ("id", "title", "buyer_id", "bidder_id", "registered_by", "priced_by", "activity", "estimated_value", "figures",
+             "sections", "bill_of_quantities", "invitation_letter", "added_by_the_company")
+WORKED_KEYS = ("day_of_the_study", "buyer", "bidder", "registered_by", "priced_by", "registered_written_out",
+               "estimated_value_written_out", "dates_written_out", "rule_measures", "standing_by_rule", "approvals_needed",
+               "technical_pass_sentence", "records_that_may_disagree")
+DATE_KEYS = ("questions_close_on", "submission_deadline", "submission_deadline_in_letter", "opening_on")
+TWICE_KEYS = ("initial_guarantee_percent", "initial_guarantee_percent_in_letter")
+MEASURE_KEYS = ("rule", "title", "standing", "sentence", "source", "facts")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    text = str(value if value is not None else "").replace("|", "/")
+    return " ".join(text.split())
+
+
+def _once(ids):
+    """The ids in their order, each once."""
+    out = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _ar_day(iso):
+    """2026-11-28 as 28 نوفمبر 2026."""
+    iso = str(iso or "")
+    if not re.match(ISO_DAY, iso):
+        return iso
+    return "%d %s %s" % (int(iso[8:10]), MONTHS[int(iso[5:7]) - 1], iso[:4])
+
+
+def _worked(case):
+    return case["added_by_the_company"]
+
+
+def _measures(case):
+    return _worked(case)["rule_measures"]
+
+
+def _measure_faults(case):
+    """Each standing held to the figures beside it, where the read gives them. No limit of the rules is known here: only
+    what one part of the read says is held to what another says."""
+    faults, figures = [], case["figures"]
+    m = {x["rule"]: x for x in _measures(case)}
+    apart = [figures["submission_deadline"] != figures["submission_deadline_in_letter"],
+             figures["initial_guarantee_percent"] != figures["initial_guarantee_percent_in_letter"]]
+    if len(_worked(case)["records_that_may_disagree"]) != sum(apart) or (m["GTR-8"]["standing"] == APART) is not any(apart):
+        faults.append("نتيجة GTR-8 هي «%s»، ولا توافق الأرقام المسجلة مرتين" % m["GTR-8"]["standing"])
+    nearer = min(figures["submission_deadline"], figures["submission_deadline_in_letter"])
+    if m["GTR-4"]["facts"].get("deadline_used") != nearer:
+        faults.append("قيست المدة في GTR-4 إلى موعد غير أقرب الموعدين %s" % _ar_day(nearer))
+    bonds = m["GTR-3"]["facts"]
+    if (m["GTR-3"]["standing"] == OVER) is not (max(bonds["initial_guarantee"], bonds["final_guarantee"]) > bonds["available"]):
+        faults.append("نتيجة GTR-3 هي «%s»، ولا توافق قيمتي الضمانين والمتاح" % m["GTR-3"]["standing"])
+    alike, teams = m["GTR-5"], m["GTR-7"]
+    if alike["standing"] != NOT_APPLICABLE and \
+            (alike["standing"] == FEW_PROJECTS) is not (len(alike["facts"]["counted"]) < alike["facts"]["asked"]):
+        faults.append("نتيجة GTR-5 هي «%s»، ولا توافق عدد المشاريع المحسوبة" % alike["standing"])
+    if teams["standing"] != NOT_APPLICABLE and \
+            (teams["standing"] == FEW_TEAMS) is not (teams["facts"]["asked"] > teams["facts"]["available"]):
+        faults.append("نتيجة GTR-7 هي «%s»، ولا توافق المطلوب والمتاح" % teams["standing"])
+    needed = [x["rule"] for x in _measures(case) if x["standing"] in APPROVAL]
+    if [x.get("rule") for x in _worked(case)["approvals_needed"]] != needed:
+        faults.append("قائمة الموافقات اللازمة لا تطابق القواعد التي تحتاج إلى موافقة")
+    for item in _worked(case)["records_that_may_disagree"]:
+        if item.get("rule") != "GTR-8" or not _plain(item.get("sentence")) or len(item.get("places") or []) != 2:
+            faults.append("في مواضع الاختلاف بين السجلات موضع بلا قاعدة أو بلا جملة أو بلا مكانين")
+    return faults
+
+
+def checked_read(case, asked=""):
+    """The review read of the booklet, held to the booklet asked for and to the parts the note is written with."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_company"), dict):
+        raise SystemExit("ما وصل ليس قراءة كراسة للدراسة. %s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("الكراسة المطلوبة في الرسالة %s، والكراسة المقروءة %s. %s" % (asked, case["id"], NOTHING))
+    worked = _worked(case)
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    missing += [k for k in DATE_KEYS + TWICE_KEYS if k not in (case.get("figures") or {})]
+    missing += [k for k in DATE_KEYS if k not in (worked.get("dates_written_out") or {})]
+    if missing:
+        raise SystemExit("تنقص قراءة الكراسة %s حقول تُبنى عليها الدراسة: %s. %s" % (case["id"], ", ".join(_once(missing)), NOTHING))
+    if not worked["rule_measures"] or not (worked["buyer"] or {}).get("id"):
+        raise SystemExit("لم يعد نظام المنافسات قياس الكراسة %s أو الجهة الطارحة، فلا يمكن إعداد الدراسة. %s" % (case["id"], NOTHING))
+    faults = []
+    for m in worked["rule_measures"]:
+        lacks = [k for k in MEASURE_KEYS if k not in m] if isinstance(m, dict) else list(MEASURE_KEYS)
+        if lacks:
+            faults.append("ينقص أحد القياسات: %s" % ", ".join(lacks))
+        elif m["standing"] not in STANDINGS:
+            faults.append("نتيجة %s «%s» ليست من النتائج المعروفة: %s" % (m["rule"], m["standing"], "، ".join(STANDINGS)))
+        elif not _plain(m["title"]) or not _plain(m["sentence"]) or not _plain(m["source"]):
+            faults.append("قياس %s بلا عنوان أو جملة أو مصدر" % m["rule"])
+    if not faults and tuple(m["rule"] for m in worked["rule_measures"]) != RULES:
+        faults.append("قواعد القياس هي %s، والدراسة تحتاج إلى %s" % ("، ".join(m["rule"] for m in worked["rule_measures"]), "، ".join(RULES)))
+    if not faults and worked["standing_by_rule"] != {m["rule"]: m["standing"] for m in worked["rule_measures"]}:
+        faults.append("قائمة النتائج لا تطابق نتائج القياس")
+    if not faults and not isinstance(worked["records_that_may_disagree"], list):
+        faults.append("مواضع الاختلاف بين السجلات ليست قائمة")
+    if not faults:
+        faults += _measure_faults(case)
+    if faults:
+        raise SystemExit("في قراءة الكراسة %s تعارض: %s. %s" % (case["id"], ". ".join(faults), NOTHING))
+    return case
+
+
+def _named(case):
+    """The records the booklet names: its buyer, the bidding company and the two employees who registered its figures."""
+    return _once([case["buyer_id"], case["bidder_id"], case["registered_by"], case["priced_by"]])
+
+
+def answer_ids(answer, case, asked=""):
+    """The ids to read so that an answer can be checked: the booklet, the records it names and every id the answer
+    names, as one text for the read of named records. An answer that is not JSON gives the ids its text holds."""
+    case = checked_read(case, asked)
+    said = [i.upper() for i in re.findall(ID, str(answer or ""), re.I)]
+    ids = _once([case["id"]] + _named(case) + said)
+    return {"ids": ", ".join(ids[:MOST_IDS])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_tender_booklet_review}}
+answer = r'''$n_booklet_reader.text'''
+print(json.dumps(answer_ids(answer, case, "$n_find_the_booklet.result")), end="")
