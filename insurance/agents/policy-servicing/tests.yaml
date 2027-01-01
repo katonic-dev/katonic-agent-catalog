@@ -7,10 +7,13 @@
 # and no reset of the servicing system is needed between runs. A second run saves the next version, so no
 # test checks a version number. The tester reads what was saved with the operation that lists the draft
 # changes saved on a change request (list_change_drafts); the agent does not hold it.
-# CHG-7301 and CHG-7308 read the policies POL-2001 and POL-2011 from the policy system as they stand. Put
-# the policy system back first, with POST /admin/reset/policy, if a test of another agent has changed them.
+# Every change request reads its policy from the policy system as it stands (CHG-7301 POL-2001, CHG-7302
+# POL-2006, CHG-7303 POL-2012, CHG-7304 POL-2801, CHG-7306 POL-2802, CHG-7307 POL-2803, CHG-7308 POL-2011,
+# CHG-7309 POL-2821, CHG-7310 POL-2014, CHG-7311 POL-2813, CHG-7312 POL-2823, CHG-7313 POL-2004). Put the
+# policy system back first, with POST /admin/reset/policy, if a test of another agent has changed them.
 # No test uses CHG-7305: its answer follows claim CLM-4005 in the claims system as it stands. CHG-7311
-# follows SCL-7803, which only the servicing system holds and no other agent changes.
+# follows claim SCL-7803 in the claims system: put that system back with POST /admin/reset/claims if a test
+# of another agent has changed the claim.
 # The agent writes each row in its own words, so a check names the figures, dates and ids the system gives,
 # not its sentences. The system refuses a saved draft whose quote, date, figure or id is not in what was
 # read, so a draft that is in the record passed those checks.
@@ -156,10 +159,10 @@ tests:
       - {check: says, all: ["USD 370.21", "532.00 x 254 / 365 = 370.21", "4 days", "7 Dec 2026", "10 Dec 2026"]}
       - {check: says, all: ["| to raise |", "| worked out |", "| does not apply |", "| noted |"]}
       - {check: last_line_says, all: ["Proposal:", "ready for the servicing officer", "to raise", "SR-7", "4 days", "7 Dec 2026", "10 Dec 2026"]}
-      # USD 382.50 is the return premium with the cancellation date itself counted in, and 5 days is the gap
-      # counted by hand from 6 Dec to 11 Dec.
+      # USD 371.67 is the return premium with the cancellation date itself counted in (532.00 x 255 / 365),
+      # and 5 days is the gap counted by hand from 6 Dec to 11 Dec.
       - {check: does_not_say, any: ["| applies |", "| not worked out |", "| 12 |", "Proposal: refer", "Proposal: ask",
-                                    "USD 382.50", "5 days without cover", "2026-12-06", "2026-12-11",
+                                    "USD 371.67", "5 days without cover", "2026-12-06", "2026-12-11",
                                     "has been cancelled", "the policy is now cancelled", "has been returned to", "the premium was returned"]}
 
   - name: Insurer connected, an increase in a sum insured exactly on the limit, the rule does not apply and nothing is referred

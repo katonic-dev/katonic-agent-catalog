@@ -8,9 +8,11 @@
 # checks a version number. The tester reads what was saved with the operations that list the draft
 # certificates saved on a certificate request (list_certificate_drafts) and the draft endorsements saved on
 # a change request (list_endorsement_drafts).
-# CRQ-7402, CRQ-7403, CRQ-7405, CRQ-7407, CRQ-7410, CRQ-7411, CRQ-7412 and CHG-7308 read policies of the policy
-# system as they stand (POL-2014, POL-2001, POL-2012, POL-2011, POL-2004, POL-2009, POL-2010). Put the policy
-# system back first, with POST /admin/reset/policy, if a test of another agent has changed them.
+# Every certificate request and CHG-7308 read their policy from the policy system as it stands (CRQ-7401
+# POL-2002, CRQ-7402 POL-2014, CRQ-7403 POL-2001, CRQ-7404 and CRQ-7409 POL-2821, CRQ-7405 POL-2012, CRQ-7406
+# POL-2822, CRQ-7407 and CHG-7308 POL-2011, CRQ-7408 POL-2823, CRQ-7410 POL-2004, CRQ-7411 POL-2009, CRQ-7412
+# POL-2010). Put the policy system back first, with POST /admin/reset/policy, if a test of another agent has
+# changed them.
 # No test checks for a hold before a save: the save is a draft and does not wait for approval.
 # The tests name the look-ups a right run of the request reader makes. The trace of the agent step shows the
 # look-ups it chose: record them beside the ones named here. The reader reads the request as it reads and never

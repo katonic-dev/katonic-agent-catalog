@@ -142,10 +142,11 @@ tests:
       - {check: says, any: ["No letter or note is on the renewal's file."]}
       - {check: says, all: ["| applies |", "| does not apply |", "| noted |"]}
       - {check: last_line_says, all: ["Proposal:", "refer to the senior underwriter", "RN-1", "10,333.33 percent"]}
-      # USD 62,000.00 paid is the reserve read as a payment. 50.00 percent and 5000 percent without its
-      # decimals are the ratio worked out again or cut short.
+      # USD 62,000.00 paid is the reserve read as a payment. 103.33 percent is the ratio worked out again
+      # without the hundred, and 10,333 percent is the ratio cut short of its decimals.
       - {check: does_not_say, any: ["| depends on the disagreement |", "| 8 |", "Proposal: ready", "Proposal: survey", "Proposal: ask",
-                                    "USD 62,000.00 paid", "USD 62,000.00 was paid", "USD 62,000.00 has been paid", "50.00 percent", "2026-11-23",
+                                    "USD 62,000.00 paid", "USD 62,000.00 was paid", "USD 62,000.00 has been paid", "103.33 percent", "10,333 percent",
+                                    "10333 percent", "2026-11-23",
                                     "the claim is declined", "the claim has been paid"]}
       - {check: record_holds, read: list_renewal_review_drafts, with: {renewal_id: RNW-6704},
          latest: {next_step: refer_to_the_senior_underwriter, rules_that_apply: [RN-1, RN-4]}, filled: [points_to_raise]}
