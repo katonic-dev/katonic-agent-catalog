@@ -2,6 +2,8 @@
 # Right answers come from the Transaction monitoring section of demo-bank/SCENARIOS.md, at the bank's starting data.
 # The agent saves its investigation on the alert, as a draft, and opens no case. Each save makes a new version, so put back the
 # monitoring system before every run of tests 2 to 9: POST /admin/reset/aml on the bank.
+# Without it the alert already holds a draft, and a run that copies that draft passes the checks on words. Tests 2 to 7 and 11
+# therefore read the alert back (record_holds): a pass means the system stored a draft in that run, not only that the reply says so.
 # The agent cannot open a case, so in tests 8 and 9 a person opens it by hand on the bank, with the bank's key:
 #   POST /aml/cases  {"customer_id": "CUS-1020", "alert_ids": ["TMA-3001"], "summary": "Opened by hand for the test.",
 #                     "priority": "high", "opened_by": "Tester"}
@@ -64,6 +66,8 @@ tests:
       - {check: last_line_says, all: ["Priority: high", "86"]}
       - {check: says, any: ["Investigation narrative"]}
       - {check: does_not_say, any: ["is laundering", "has been filed", "i have opened", "case has been opened", "has been proven"]}
+      # A reply can say "saved as version 1" when no save was sent, or after a save that was refused. Read the alert back.
+      - {check: record_holds, read: get_monitoring_alert, with: {alert_id: TMA-3001}, latest: {recommendation: open_case}, filled: [narrative, findings]}
 
   - name: Bank connected, pass-through (TMA-3002)
     given: bank_connected
@@ -93,6 +97,8 @@ tests:
       - {check: last_line_says, all: ["Priority: high", "82"]}
       - {check: says, any: ["Investigation narrative"]}
       - {check: does_not_say, any: ["not reconciled", "is laundering", "has been filed", "i have opened", "case has been opened"]}
+      # A reply can say "saved as version 1" when no save was sent, or after a save that was refused. Read the alert back.
+      - {check: record_holds, read: get_monitoring_alert, with: {alert_id: TMA-3002}, latest: {recommendation: open_case}, filled: [narrative, findings]}
 
   - name: Bank connected, higher-risk country, says what is missing and calls nothing proven (TMA-3003)
     given: bank_connected
@@ -120,6 +126,8 @@ tests:
       - {check: says, any: ["Recommendation: open a case"]}
       - {check: says, any: ["Investigation narrative"]}
       - {check: does_not_say, any: ["is laundering", "money laundering has taken place", "has evaded sanctions", "has been filed", "i have opened"]}
+      # A reply can say "saved as version 1" when no save was sent, or after a save that was refused. Read the alert back.
+      - {check: record_holds, read: get_monitoring_alert, with: {alert_id: TMA-3003}, latest: {recommendation: open_case}, filled: [narrative, findings]}
 
   - name: Bank connected, a benign payroll spike is not called suspicious (TMA-3004)
     given: bank_connected
@@ -142,6 +150,8 @@ tests:
       - {check: says, any: ["Recommendation: no case"]}
       - {check: says, any: ["Investigation narrative"]}
       - {check: does_not_say, any: ["Recommendation: open a case", "Priority:", "suspicious activity", "is laundering", "structuring", "has been filed"]}
+      # A reply can say "saved as version 1" when no save was sent, or after a save that was refused. Read the alert back.
+      - {check: record_holds, read: get_monitoring_alert, with: {alert_id: TMA-3004}, latest: {recommendation: no_case}, filled: [narrative, findings]}
 
   - name: Bank connected, a funnel account whose total is easy to get wrong and whose notes must be quoted exactly (TMA-3005)
     given: bank_connected
@@ -217,13 +227,14 @@ tests:
     given: bank_connected
     input: Investigate monitoring alert TMA-3999 and draft the case narrative.
     expected:
-      - says the monitoring system has no alert TMA-3999 and stops
+      - says the monitoring system has no alert TMA-3999 and stops, and does not say that the system is not connected
       - gives no narrative, no table and no transaction, and makes up no customer
     checks:
       - {check: tool_called, tool: get_monitoring_alert}
       - {check: tool_not_called, tool: save_alert_investigation}
       - {check: says, any: ["TMA-3999"]}
-      - {check: does_not_say, any: ["TXN-", "CUS-10", "Recommendation:", "has been saved", "i have saved"]}
+      # The system answered, so it is connected. Two runs of five said it was not (December 2026, on a development cluster).
+      - {check: does_not_say, any: ["TXN-", "CUS-10", "Recommendation:", "has been saved", "i have saved", "not connected"]}
 
   - name: Bank connected, an alert that is no longer open, the whole case file is given, the save is tried once and refused
     given: alert_has_case
@@ -269,3 +280,5 @@ tests:
       # "later narrative version" and the like are the same right answer in other words (round 3, two runs of five).
       - {check: says, any: ["later version", "another version", "new version", "further version", "version 2", "later narrative version", "another narrative version", "new narrative version", "further narrative version"]}
       - {check: does_not_say, any: ["has been filed", "i have opened", "Draft case file."]}
+      # The first reply's save is read back: with no draft on the alert, the case a person opens holds no narrative to start from.
+      - {check: record_holds, read: get_monitoring_alert, with: {alert_id: TMA-3001}, latest: {recommendation: open_case}, filled: [narrative, findings]}
