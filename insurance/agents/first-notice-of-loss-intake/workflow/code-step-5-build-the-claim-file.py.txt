@@ -207,14 +207,20 @@ def _prose_faults(what, text, known, texts):
     return faults
 
 
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a shorter report
+
+
 def _quote_faults(what, quotes, text):
-    """Each quote of a part held to the report's text, letter for letter, end marks stripped."""
+    """Each quote of a part held to the report's text, letter for letter, end marks stripped. A quote says something:
+    it is at least QUOTE_LEAST characters long, or the whole of a report that is shorter."""
     faults = []
     for words in quotes:
         if not words:
             faults.append("%s gives an empty quote" % what)
         elif words not in text:
             faults.append('the words "%s" of %s are not in the report' % (words, what))
+        elif len(words) < QUOTE_LEAST and words != _bare(text):
+            faults.append('the words "%s" of %s are fewer than %d characters, too few to show anything' % (words, what, QUOTE_LEAST))
     return faults
 
 

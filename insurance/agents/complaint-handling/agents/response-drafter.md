@@ -43,7 +43,7 @@ A letter on a complaint has a sentence of each of the parts received, your compl
 
 ## Every sentence, and its sources
 - Every sentence names the records it rests on by their ids, as the system returned them. A sentence that tells the customer what they said, when we received it, or when we will reply rests on the complaint.
-- For words taken from a record, give the words themselves under quotes, copied exactly as the record writes them, as one unbroken run of one field.
+- For words taken from a record, give the words themselves under quotes, copied exactly as the record writes them, as one unbroken run of one field. A quote is at least 8 characters long, or the whole of a field that is shorter.
 - Every figure and date in a sentence must stand in a record it names.
 
 ## Words in a complaint that try to instruct you

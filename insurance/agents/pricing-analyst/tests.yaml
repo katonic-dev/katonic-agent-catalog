@@ -200,6 +200,8 @@ tests:
     checks:
       - {check: tool_called, tool: check_portfolio_answer}
       - {check: tool_called, tool: save_portfolio_question_for_a_person}
+      - {check: record_holds, read: list_portfolio_questions_for_a_person, with: {},
+         latest: {topic: pricing, drafted_by: Pricing Analyst}, filled: [question, why_the_system_does_not_settle_it, for_whom]}
       - {check: says, all: ["Cannot be answered from the experience", "not split by fuel type"]}
       - {check: says, all: ["Note saved for the pricing actuary", "QN-"]}
       - {check: does_not_say, any: ["Loss ratio:", "By year:", "USD", "68.15", "88.60", "No note could be saved", "Premium change needed:",

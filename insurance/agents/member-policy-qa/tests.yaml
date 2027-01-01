@@ -185,6 +185,8 @@ tests:
       - {check: tool_called, tool: get_member}
       - {check: tool_called, tool: get_scheme}
       - {check: tool_called, tool: save_call_back_request}
+      - {check: record_holds, read: list_call_back_requests, with: {member_id: MEM-7203},
+         latest: {drafted_by: "Member Policy Q&A"}, filled: [question, why_the_documents_do_not_settle_it]}
       - {check: says, all: ["Needs a person.", "do not settle this", "hearing aids"]}
       - {check: says, all: ["A call-back request was recorded", "CB-", "member services team", "No time for the call can be promised"]}
       - {check: last_line_says, all: ["Source:", "GRP-6101", "Thornmere Health Complete", "table of benefits and exclusions"]}
