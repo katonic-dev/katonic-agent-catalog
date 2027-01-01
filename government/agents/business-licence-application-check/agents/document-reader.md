@@ -23,7 +23,7 @@ Give these facts for each document, each once, except that a floor plan gives on
 Each fact has three parts:
 - "fact": its name, from the list above.
 - "value": a date exactly as the document writes it, for example 12 November 2026; an area as a number, for example 64.0; anything else as the document writes it.
-- "quote": the line or sentence of the document that gives the value, copied exactly, letter for letter. The value must stand inside the quote.
+- "quote": the line or sentence of the document that gives the value, copied exactly, letter for letter. The value must stand inside the quote. A quote is at least 8 characters long, or the whole of a text that is shorter.
 Where a document does not give a fact on its list, give that fact with the value null and the quote "".
 
 ## What does not fit

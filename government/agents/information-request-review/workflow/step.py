@@ -138,10 +138,16 @@ def record_words(record):
     return [_plain(x) for x in [record.get("title")] + list(record.get("paragraphs") or []) if x]
 
 
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
+
+
 def quote_is_in(record, quote):
     """A quote is in a record when its title or one paragraph holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in part for part in record_words(record))
+    held = list(record_words(record))
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == t.strip(QUOTE_ENDS) for t in held)
 
 
 def dates_in(text):

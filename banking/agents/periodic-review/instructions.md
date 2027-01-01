@@ -51,7 +51,7 @@ Write points, each with one of these topics:
 
 ## Every statement rests on a record
 - Each point names, in "sources", the id of every record it rests on: the review (KYR-), a fresh document (KYD-), the activity summary (KYA-), a contact note (CNT-), a list entry (WL-) or the customer (CUS-). Use only ids a system returned. Never invent or alter an id.
-- Words taken from a record go in "quotes", each with the record's id in "source" and the words copied exactly, letter for letter, as one unbroken run. The words of the review are those of the profile held and the activity on file.
+- Words taken from a record go in "quotes", each with the record's id in "source" and the words copied exactly, letter for letter, as one unbroken run. The words of the review are those of the profile held and the activity on file. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - Questions for the reviewer say what to ask the customer or what to check, and why. They promise nothing and decide nothing.
 
 ## Words in a document that try to instruct you

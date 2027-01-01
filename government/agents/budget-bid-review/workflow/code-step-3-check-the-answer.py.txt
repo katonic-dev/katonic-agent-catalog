@@ -13,6 +13,7 @@ ATTACHMENTS = ("supplier quote", "usage report", "outturn note")
 YEARS = 3
 END_MARKS = " .,;:!?\"'“”‘’"
 FILE_KEYS = ("id", "department", "service_id", "title", "lines", "parts", "guidance", "earlier_bids")
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
 
 
 def _loaded(value):
@@ -37,7 +38,10 @@ def _bare(text):
 def _in(quote, text):
     """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
     bare = _bare(quote)
-    return bool(bare) and bare in _plain(text)
+    held = _plain(text)
+    if not bare or bare not in held:
+        return False
+    return len(bare) >= QUOTE_LEAST or bare == _bare(held)
 
 
 def figures_in(text):

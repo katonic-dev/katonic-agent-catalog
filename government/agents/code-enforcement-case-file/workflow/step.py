@@ -145,10 +145,16 @@ def words_of(item, part=""):
     return [_plain(x) for x in [item.get("title")] + list(item.get("paragraphs") or []) if x]
 
 
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
+
+
 def quote_in(item, quote, part=""):
     """A quote is in a record when one of its fields holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in field for field in words_of(item, part))
+    held = list(words_of(item, part))
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == t.strip(QUOTE_ENDS) for t in held)
 
 
 def _figures_found_nowhere(said, where):

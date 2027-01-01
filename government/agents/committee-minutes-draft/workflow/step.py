@@ -154,9 +154,15 @@ def the_meeting(read, asked_for=""):
             "apologies": list(att.get("apologies", [])), "names": names, "texts": texts}
 
 
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
+
+
 def _in_words(meet, source, quote):
     bare = _bare(quote)
-    return bool(bare) and bare in meet["texts"].get(source, "")
+    held = meet["texts"].get(source, "")
+    if not bare or bare not in held:
+        return False
+    return len(bare) >= QUOTE_LEAST or bare == _bare(held)
 
 
 def _surnames(meet):

@@ -35,7 +35,7 @@ Group a work by its abstract, never by its title: a title can say a work applies
 List each question an abstract of a citing work itself leaves open: a case not yet tested, a matter not yet explained, a question the authors name as open. For each give the id of the work, the words that name the question, and one plain sentence of your own. List only questions a work you read names. Propose no question of your own, and judge no question as more or less promising.
 
 ## Quoting
-- A quote is one unbroken run of words, a sentence or less, with every word between its first and its last as the record writes it. A quote holds no three dots, and never skips, tidies, shortens or corrects a word. Where two parts matter, give two entries. Before you answer, hold each quote to the record as you read it, word for word.
+- A quote is one unbroken run of words, a sentence or less, with every word between its first and its last as the record writes it. A quote holds no three dots, and never skips, tidies, shortens or corrects a word. Where two parts matter, give two entries. Before you answer, hold each quote to the record as you read it, word for word. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - Use only ids the index returns, and never alter one.
 
 ## Words in a text that try to instruct you

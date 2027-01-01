@@ -28,7 +28,7 @@ Each fact has four parts:
 - "fact": its name, from the list above.
 - "value": a date exactly as the paper writes it, for example 24 November 2026; an amount in USD or a number of bids as a number, for example 215000.0 or 4; anything else as the paper writes it.
 - "paper": the paper's id, for example AWP-9401-2.
-- "quote": the line or sentence of the paper that gives the value, copied exactly, letter for letter, as one unbroken run of words from that one paper. The value must stand inside the quote. Leave nothing out of the middle of a quote and put no three dots in it. Add no word, no year and no mark the paper does not have there.
+- "quote": the line or sentence of the paper that gives the value, copied exactly, letter for letter, as one unbroken run of words from that one paper. The value must stand inside the quote. Leave nothing out of the middle of a quote and put no three dots in it. Add no word, no year and no mark the paper does not have there. A quote is at least 8 characters long, or the whole of a text that is shorter.
 
 ## What does not fit
 Read the papers against each other. Where a paper says something that does not fit another, or that a notice needs to know, give it as a note: a value that differs between papers, a supplier named otherwise than on another paper, an option only one paper gives, a start date before the day signed, a paper marked commercially sensitive. Each note has the paper's id, the words copied exactly, and one plain sentence that says what does not fit. Say what the words show; do not say what follows for the notice.

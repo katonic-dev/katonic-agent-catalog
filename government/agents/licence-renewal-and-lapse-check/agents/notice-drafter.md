@@ -41,7 +41,7 @@ Every notice has at least one sentence of each of these parts: reference, what i
 
 ## Every sentence and its sources
 - Every sentence names what it rests on by id: the licence's id for the system's figures, a part of the renewal file, the business, a renewal rule or a notice standard. Use only ids the message or the system gave.
-- For words taken from a rule or a part, give the words themselves under quotes, copied exactly, as one unbroken run.
+- For words taken from a rule or a part, give the words themselves under quotes, copied exactly, as one unbroken run. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - Every date and figure in a sentence must stand in what the sentence names. Write every date as day, short month and year, for example 4 Jan 2027, and every sum in US dollars as USD followed by the figure, for example USD 260.
 
 ## Your answer

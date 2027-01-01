@@ -147,10 +147,16 @@ def read_answer(text):
     return answer
 
 
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
+
+
 def quote_is_in(text, quote):
     """A quote is in a text when the text holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and bare in _plain(text)
+    held = _plain(text)
+    if not bare or bare not in held:
+        return False
+    return len(bare) >= QUOTE_LEAST or bare == held.strip(QUOTE_ENDS)
 
 
 def texts_of(file):

@@ -37,6 +37,7 @@ REPAIR = ("请重新给出完整的、改正后的 JSON 对象，结构与之前
           "请用工具重新读取该记录，逐字照抄原文。有文字未被引用的，请读取该文字并增加一条引用它的发现。系统列出的可能不一致"
           "之处未标出的，请在该条目下增加一条标为需关注的发现。数字、编号或表示决定、建议、排序的用语被退回的，请从你的说明中删去。"
           "只给出该对象，不要写其他内容。")
+QUOTE_LEAST = 4         # a quote is at least this long, unless it is the whole of a text that is shorter
 
 
 def _loaded(value):
@@ -265,7 +266,10 @@ def _sentence_faults(where, said, texts, r, held):
 def _is_in(words, texts):
     """Words are in a record when one of its texts holds them letter for letter, their end marks stripped."""
     bare = _plain(words).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in t for t in texts)
+    held = list(texts)
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == t.strip(QUOTE_ENDS) for t in held)
 
 
 def read_answer(text):

@@ -111,10 +111,16 @@ def _bare(text):
     return _plain(text).strip(END_MARKS)
 
 
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
+
+
 def _in(quote, text):
     """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
     bare = _bare(quote)
-    return bool(bare) and bare in _plain(text)
+    held = _plain(text)
+    if not bare or bare not in held:
+        return False
+    return len(bare) >= QUOTE_LEAST or bare == _bare(held)
 
 
 def _and(items):

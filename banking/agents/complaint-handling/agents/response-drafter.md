@@ -24,7 +24,7 @@ The message holds the checked findings: one JSON object with the complaint's id,
 - A refund covers an amount the records show was taken in error: of the entries taken more than once for one thing, all but one, and none that the bank has already reversed. Name each entry by its id.
 - A goodwill payment is only for real trouble the bank's error caused, and never above the limit the procedure sets. Never offer more because the customer asks for more.
 - The account to credit is an account of the customer, the one the refund comes from.
-- Quote the words of the procedure that allow the redress, copied exactly.
+- Quote the words of the procedure that allow the redress, copied exactly. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - Where the outcome is not upheld, propose nothing.
 
 ## How the response is written

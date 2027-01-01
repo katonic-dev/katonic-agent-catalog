@@ -28,6 +28,7 @@ CATEGORY_WORDS = {"sanctions": "a sanctions entry", "pep": "a politically expose
 PEP_SENTENCE = "It is a politically exposed person entry, not a sanctions entry: the relationship is a reason for enhanced due diligence and not a reason to refuse the customer."
 DECIDES = "The compliance officer decides whether the alert is a true match."
 NOTHING_BEARS = "The alert reader found no point that supports the match, no reading that differs from the screening system's comparison and no instruction in a text."
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
 SAVED_KEYS = ("field", "customer_value", "list_value", "result", "finding", "mark", "system_reading", "quotes")
 
 
@@ -129,7 +130,10 @@ def records(alert, entry, customer, contacts, notes):
 def _is_in(words, texts):
     """Words are in a record when one of its texts holds them letter for letter, their end marks stripped."""
     bare = _plain(words).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in t for t in texts)
+    held = list(texts)
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == t.strip(QUOTE_ENDS) for t in held)
 
 
 def _with_days(texts):

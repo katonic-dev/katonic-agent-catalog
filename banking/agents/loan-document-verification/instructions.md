@@ -27,7 +27,7 @@ Give one entry for each clause that states a term. A term stated in two document
 - "term": the term's name, from the list above.
 - "document": the id of the document the clause is in.
 - "clause": the clause's number as the document writes it, "3" for the clause that starts "3.", and "6(a)" for the part (a) of clause 6. For the lines before the first numbered clause, such as the parties, write "opening"; for unnumbered lines after the last, write "closing".
-- "quote": the words of that clause that state the term, copied exactly, letter for letter, as one unbroken run.
+- "quote": the words of that clause that state the term, copied exactly, letter for letter, as one unbroken run. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - "value": the part of the quote that gives the term's value, copied exactly from the quote: for a figure, the one figure with its words, for example "3.75 percent" or "USD 250,000"; for a name or a date, the name or the date.
 - "status": "matches" when the clause states the term as approved, "differs" when it states it otherwise, "silent" when no document states the term.
 - "note": one or two plain sentences. For an entry that differs, say what differs: both values, and where the words go further or less far than the approval. For an entry that matches, the note may be empty.

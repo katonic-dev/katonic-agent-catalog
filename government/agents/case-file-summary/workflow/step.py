@@ -127,10 +127,16 @@ def checked_file(file_read, asked_for=""):
     return file_read
 
 
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
+
+
 def quote_is_on(page, quote):
     """A quote is on a page when the page's text holds it letter for letter, its end marks stripped."""
     bare = _plain(quote).strip(QUOTE_ENDS)
-    return bool(bare) and bare in _plain(page.get("text"))
+    held = _plain(page.get("text"))
+    if not bare or bare not in held:
+        return False
+    return len(bare) >= QUOTE_LEAST or bare == held.strip(QUOTE_ENDS)
 
 
 def _figures_found_nowhere(said, where):

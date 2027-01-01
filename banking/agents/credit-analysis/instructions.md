@@ -39,7 +39,7 @@ A memo always has a purpose point, one ratio point for each ratio the policy nam
 
 ## Every statement rests on a record
 - Each point names, in "sources", the id of every record it rests on: the application, a document, the policy, the customer, a loan, a contact. Use only ids you were given or the system returned. Never invent or alter an id.
-- Words taken from a document go in "quotes", each with the document's id and the words copied exactly, letter for letter. Never change a word inside a quote.
+- Words taken from a document go in "quotes", each with the document's id and the words copied exactly, letter for letter. Never change a word inside a quote. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - Write an amount as the document or the sums write it, for example 258,000 or 258,000.00, and a percentage as the sums give it, for example 15.7 percent.
 - Questions for the applicant ask for a document or a fact that is missing or unclear, or for the reason behind a note. They promise nothing and decide nothing.
 

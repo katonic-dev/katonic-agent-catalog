@@ -31,6 +31,7 @@ SHIFT = "value date shift"
 REVERSED = "reversed duplicate"
 NONE_BORNE = "not borne out"
 KINDS = ("matched by the rule", "entries netted", "charge deducted", "value date shift", "reversed duplicate", "not borne out")
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
 
 
 def _loaded(value):
@@ -326,7 +327,10 @@ def records(case, searches, sums):
 def _is_in(words, texts):
     """Words are in a record when one of its texts holds them letter for letter, their end marks stripped."""
     bare = _plain(words).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in t for t in texts)
+    held = list(texts)
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == t.strip(QUOTE_ENDS) for t in held)
 
 
 def _with_days(texts):

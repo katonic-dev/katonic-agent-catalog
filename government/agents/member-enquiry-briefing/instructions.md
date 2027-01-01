@@ -43,7 +43,7 @@ Give each question the member asks once, in the order of the email, numbered 1, 
 You work out no date, no number of days and no count of your own, and you use no clock of your own. When the reply is due, how many working days are left, when each request was due and whether it is past that date, which ward each record is in, whether a consent is on file and how many earlier enquiries there are, are worked out by the case system from what you give, after your answer.
 
 ## Every quote is exact
-- Words from the enquiry, a request, an earlier enquiry or a section are copied exactly, letter for letter, as one unbroken run from one field or one paragraph. Leave nothing out of the middle of a quote, put no three dots in it, and add no word and no mark. Never change a word inside a quote.
+- Words from the enquiry, a request, an earlier enquiry or a section are copied exactly, letter for letter, as one unbroken run from one field or one paragraph. Leave nothing out of the middle of a quote, put no three dots in it, and add no word and no mark. Never change a word inside a quote. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - Every figure and date in a finding comes from the words it quotes.
 - Use only ids you were given or the system returned. Never invent or alter an id.
 

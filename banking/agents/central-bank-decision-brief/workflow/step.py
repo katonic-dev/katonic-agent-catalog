@@ -156,10 +156,16 @@ def case_of(decision, previous, comparison, file, figures, asked_for=""):
             "file": file, "figures": figures}
 
 
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
+
+
 def _is_in(words, text):
     """Words are in a text when it holds them letter for letter, their end marks stripped."""
     bare = _bare(words)
-    return bool(bare) and bare in _plain(text)
+    held = _plain(text)
+    if not bare or bare not in held:
+        return False
+    return len(bare) >= QUOTE_LEAST or bare == _bare(held)
 
 
 def read_answer(text):

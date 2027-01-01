@@ -365,10 +365,16 @@ def _sentence_faults(where, said, texts, r, held):
     return faults
 
 
+QUOTE_LEAST = 4         # a quote is at least this long, unless it is the whole of a text that is shorter
+
+
 def _is_in(words, texts):
     """Words are in a record when one of its texts holds them letter for letter, their end marks stripped."""
     bare = _plain(words).strip(QUOTE_ENDS)
-    return bool(bare) and any(bare in t for t in texts)
+    held = list(texts)
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == t.strip(QUOTE_ENDS) for t in held)
 
 
 def read_answer(text):

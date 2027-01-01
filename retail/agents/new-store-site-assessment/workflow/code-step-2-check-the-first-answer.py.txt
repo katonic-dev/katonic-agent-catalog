@@ -19,6 +19,7 @@ WAS = "Your answer was:"
 REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
           "name, and keep every other part as it was. Where a quote was refused, read the document again with your tools "
           "and copy the words exactly as it gives them. Give the object and nothing else.")
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
 
 
 def _loaded(value):
@@ -90,7 +91,10 @@ def _texts(doc):
 def _is_in(words, texts):
     """Words are in a document when one of its texts holds them letter for letter, their end marks stripped."""
     bare = _bare(words)
-    return bool(bare) and any(bare in t for t in texts)
+    held = list(texts)
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == _bare(t) for t in held)
 
 
 def read_answer(text):

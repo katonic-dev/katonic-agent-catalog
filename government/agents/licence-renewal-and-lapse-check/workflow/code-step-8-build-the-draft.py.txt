@@ -41,6 +41,7 @@ MONTHS = {m: n for n, names in enumerate([("jan", "january"), ("feb", "february"
 WORDS_DATE = re.compile(r"\b(\d{1,2}) (%s)\b(?:,? (\d{4}))?" % "|".join(sorted(MONTHS, key=len, reverse=True)), re.I)
 ISO_DATE = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
 NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
 FIGURE_KEYS = ("expires_written_out", "days_to_expiry", "expiry_sentence", "last_day_to_renew_written_out",
                "last_day_passed", "last_day_sentence", "fee_usd", "late_fee_usd", "total_due_usd", "fee_sentence",
                "paid_against_the_fee_usd", "paid_under_another_reference_usd", "still_to_pay_usd", "money_sentence")
@@ -222,7 +223,10 @@ def rule_texts(files):
 
 def _quoted(quote, texts):
     bare = _bare(quote)
-    return bool(bare) and any(bare in t for t in texts)
+    held = list(texts)
+    if not bare or not any(bare in t for t in held):
+        return False
+    return len(bare) >= QUOTE_LEAST or any(bare == _bare(t) for t in held)
 
 
 def _figures(text):

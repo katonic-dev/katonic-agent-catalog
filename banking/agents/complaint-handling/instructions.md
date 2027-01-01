@@ -34,7 +34,7 @@ Where the customer and the records differ, never say the customer is wrong. Mark
 - A customer may be vulnerable only for a reason the procedure names, as the procedure writes it, and only where the customer's own words state it: a death in the family for a recent bereavement, an illness, a lost job, the customer's age, or difficulty with language or with money. Give the words that state it, copied exactly. A fixed income, that an amount matters, stress, upset, what the money is for, or a request to be treated kindly is not a reason. Where you hesitate, give "none". Where a reason is given, the severity is high.
 
 ## Every matter, and its sources
-- Every matter quotes the words of the complaint it comes from, copied exactly, as one unbroken run.
+- Every matter quotes the words of the complaint it comes from, copied exactly, as one unbroken run. A quote is at least 8 characters long, or the whole of a text that is shorter.
 - Its text says what the customer raises, in your words, with only the amounts and dates the complaint gives.
 - Its finding says what the records show, with the amounts and dates the records give.
 - It names the records it rests on by their ids, as the system returned them: a transaction, an account, a card, a payment, one of its status reports, a payment investigation, a loan application, an earlier complaint, a contact note, the customer or the procedure. The complaint itself always counts as a source.

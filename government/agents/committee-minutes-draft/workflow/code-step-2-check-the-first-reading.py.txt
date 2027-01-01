@@ -14,6 +14,7 @@ REFUSED = "Your first answer to this task was refused for these faults:"
 REPAIR = ("Do the task again from the start: read again with your tools, and answer with the whole JSON object, "
           "this time without those faults. Copy each quote exactly as it is written. Give the object and nothing "
           "else.")
+QUOTE_LEAST = 8         # a quote is at least this long, unless it is the whole of a text that is shorter
 
 
 def _loaded(value):
@@ -93,7 +94,10 @@ def the_meeting(read, asked_for=""):
 
 def _in_words(meet, source, quote):
     bare = _bare(quote)
-    return bool(bare) and bare in meet["texts"].get(source, "")
+    held = meet["texts"].get(source, "")
+    if not bare or bare not in held:
+        return False
+    return len(bare) >= QUOTE_LEAST or bare == _bare(held)
 
 
 def _surnames(meet):
