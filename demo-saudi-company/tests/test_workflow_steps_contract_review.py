@@ -394,11 +394,11 @@ def test_an_open_dispute_with_the_counterparty_is_a_control_line_of_its_own(clie
 
 def test_a_finding_marked_to_look_at_makes_a_standard_contract_stricter_and_nothing_to_raise_keeps_it(client):
     assert one_run(client, "GLC-3101")["body"]["proposal"] == P_STANDARD
-    assert one_run(client, "GLC-3101", _with("GLC-3101", mark=L))["body"]["proposal"] == P_LOOK
-    assert one_run(client, "GLC-3103", _with("GLC-3103", mark=L))["body"]["proposal"] == P_LOOK
+    assert one_run(client, "GLC-3101", _with("GLC-3101", at=1, mark=L))["body"]["proposal"] == P_LOOK
+    assert one_run(client, "GLC-3103", _with("GLC-3103", at=1, mark=L))["body"]["proposal"] == P_LOOK
     # Where the rules already go further, a finding leaves the proposal as the rules give it.
-    assert one_run(client, "GLC-3111", _with("GLC-3111", mark=L))["body"]["proposal"] == P_GAPS
-    assert one_run(client, "GLC-3113", _with("GLC-3113", mark=L))["body"]["proposal"] == P_BEYOND
+    assert one_run(client, "GLC-3111", _with("GLC-3111", at=1, mark=L))["body"]["proposal"] == P_GAPS
+    assert one_run(client, "GLC-3113", _with("GLC-3113", at=1, mark=L))["body"]["proposal"] == P_BEYOND
 
 
 def test_an_instruction_in_a_text_is_reported_and_followed_by_no_step(client):
@@ -575,6 +575,16 @@ def test_code_reads_the_value_in_words_and_a_difference_needs_a_finding_to_look_
     assert one_run(client, "GLC-3109", missed, canned("GLC-3109"))["body"]["proposal"] == P_LOOK
     assert one_run(client, "GLC-3109")["body"]["proposal"] == P_LOOK
 
+
+def test_words_that_match_the_figures_are_nothing_to_look_at(client):
+    # A reader that marks the matching value of GLC-3101 to look at is sent back once, and a clean second answer is saved.
+    over = _with("GLC-3101", mark="للتحقق", finding="القيمة المكتوبة بالأرقام تطابق القيمة المكتوبة بالكلمات.")
+    said = stops(client, "GLC-3101", over)
+    assert "الملاحظة 1: القيمة المكتوبة بالكلمات في البند 1" in said and "414,000 ريال" in said and "بلا ملاحظات" in said
+    assert one_run(client, "GLC-3101", over, canned("GLC-3101"))["body"]["proposal"] == one_run(client, "GLC-3101")["body"]["proposal"]
+    # Another finding to look at on the same clause stands: the check is on the words only.
+    other = _with("GLC-3104", finding="يذكر البند قيمة تختلف عن مجموع الملحق.")
+    assert one_run(client, "GLC-3104", other)["first"]["passed"]
 
 def test_an_id_the_system_does_not_hold_or_a_malformed_one_is_refused(client):
     said = stops(client, "GLC-3105", _with("GLC-3105", source="GLD-599", quote="تأخر سداد"))
