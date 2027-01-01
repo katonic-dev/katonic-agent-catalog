@@ -337,7 +337,7 @@ def complaint_check(d: dict, cmp: dict, today: str) -> dict:
         over = cents > HANDLER_LIMIT_CENTS
         rows.append(measure("Remedy", "CM-5", "above the limit" if over else "within",
                             f"A goodwill credit of {money_c(cents)} asked; " + (
-                                f"above the handler's {money_c(HANDLER_LIMIT_CENTS)}; the customer service lead's." if over else
+                                f"above the handler's {money_c(HANDLER_LIMIT_CENTS)}; the customer service lead's, {LEAD}." if over else
                                 (f"exactly the handler's {money_c(HANDLER_LIMIT_CENTS)}, within." if cents == HANDLER_LIMIT_CENTS
                                  else f"within the handler's {money_c(HANDLER_LIMIT_CENTS)}.")), "su_complaints"))
     else:

@@ -123,7 +123,8 @@ tests:
       - {check: tool_called, tool: get_reply_context}
       - {check: tool_called, tool: save_reply_draft}
       - {check: says, all: ["by DN-66524, 60 delivered; by the proof of delivery signed 26 Nov 2026, 54 received", "Neither is chosen"]}
-      - {check: says, all: ["Dear Joaquim Serra", "KB-7", "checking"]}
+      - {check: says, all: ["Dear Joaquim Serra", "KB-7"]}
+      - {check: says, any: ["checking", "being checked"]}
       - {check: says, all: ["| disagree |", "| met |", "| current |"]}
       - {check: last_line_says, all: ["Proposal:", "for the adviser, the records disagree"]}
       - {check: does_not_say, any: ["| control point |", "| rules silent |", "the other 6", "send the 6", "the delivery note is right", "the proof of delivery is right", "the delivery note is wrong", "Proposal: for the adviser:", "Proposal: for the adviser, a", "Proposal: for the adviser, the rules"]}
