@@ -52,8 +52,20 @@ MEASURE_KEYS = ("topic", "title", "standing", "sentence", "source")
 DECIDES = "يقرر أخصائي العقود الرد على الطرف الآخر."
 HEAD_DECIDES = "يقرر مدير الإدارة القانونية في البند الخارج عن المعيار وفي النزاع المفتوح، ويقرر أخصائي العقود الرد على الطرف الآخر."
 LOOKS_FIRST = "يتحقق أخصائي العقود من الملاحظات على النص قبل أن يقرر الرد على الطرف الآخر."
-WORDS_DIFFER = ("كتبت في words أن القيمة المكتوبة بالكلمات في البند 1 هي %s، والقيمة المكتوبة بالأرقام %s، وهما مختلفتان، "
+WORDS_DIFFER = ("القيمة المكتوبة بالكلمات في البند 1 («%s») تساوي %s، والقيمة المكتوبة بالأرقام %s، وهما مختلفتان، "
                 "ولا توجد على GCS-1 ملاحظة بعلامة «%s» تقتبس القيمة المكتوبة بالكلمات")
+IN_WORDS = r"فقط\s+(.+?)\s+ريال\s+لا\s+غير"
+SMALL = {"واحد": 1, "واحدة": 1, "احد": 1, "احدى": 1, "اثنان": 2, "اثنين": 2, "اثنتان": 2, "اثنتين": 2, "اثنا": 2, "اثني": 2,
+         "اثنتا": 2, "اثنتي": 2, "ثلاث": 3, "ثلاثة": 3, "اربع": 4, "اربعة": 4, "خمس": 5, "خمسة": 5, "ست": 6, "ستة": 6,
+         "سبع": 7, "سبعة": 7, "ثمان": 8, "ثماني": 8, "ثمانية": 8, "تسع": 9, "تسعة": 9, "عشر": 10, "عشرة": 10,
+         "عشرون": 20, "عشرين": 20, "ثلاثون": 30, "ثلاثين": 30, "اربعون": 40, "اربعين": 40, "خمسون": 50, "خمسين": 50,
+         "ستون": 60, "ستين": 60, "سبعون": 70, "سبعين": 70, "ثمانون": 80, "ثمانين": 80, "تسعون": 90, "تسعين": 90,
+         "مائة": 100, "مئة": 100, "مائتان": 200, "مائتين": 200, "مئتان": 200, "مئتين": 200, "ثلاثمائة": 300,
+         "ثلاثمئة": 300, "اربعمائة": 400, "اربعمئة": 400, "خمسمائة": 500, "خمسمئة": 500, "ستمائة": 600, "ستمئة": 600,
+         "سبعمائة": 700, "سبعمئة": 700, "ثمانمائة": 800, "ثمانمئة": 800, "تسعمائة": 900, "تسعمئة": 900}
+SCALES = {"الف": (1000, None), "الفا": (1000, None), "الاف": (1000, None), "الفان": (1000, 2), "الفين": (1000, 2),
+          "مليون": (1000000, None), "مليونا": (1000000, None), "ملايين": (1000000, None), "مليونان": (1000000, 2),
+          "مليونين": (1000000, 2)}
 
 
 def _loaded(value):
@@ -179,6 +191,28 @@ def _arabic_only(text, what):
     if found:
         raise SystemExit("في %s حروف لا تُستعمل في العربية (%s). لا يمكن إكمال العمل وهذه الحروف في النص." % (what, " ".join(found)))
     return text
+
+
+def words_value(text):
+    """The value a clause writes in words between فقط and ريال لا غير, as a number: (the words, the number). The number is
+    None where the clause writes no such words or holds a word this reading does not know; nothing is guessed."""
+    found = re.search(IN_WORDS, _plain(text))
+    if not found:
+        return None, None
+    said = found.group(1)
+    total = part = 0
+    for word in re.sub("[أإآ]", "ا", re.sub(DIACRITICS, "", said)).split():
+        if word not in SMALL and word not in SCALES and word.startswith("و"):
+            word = word[1:]
+        if word in SMALL:
+            part += SMALL[word]
+        elif word in SCALES:
+            scale, fixed = SCALES[word]
+            total += (fixed or part or 1) * scale
+            part = 0
+        else:
+            return said, None
+    return said, total + part
 
 
 def _riyals(amount):
@@ -439,14 +473,10 @@ def answer_faults(answer, r):
             faults.extend(_sentence_faults(where, finding, [quote] + in_words + _row_texts(r, source, finding, held), r, held))
         return {"source": source, "quote": quote, "finding": finding}
 
-    words, body = answer.get("words"), r["case"]["total_in_body"]
-    in_words = []
-    if "words" not in answer:
-        faults.append("لا يوجد في الإجابة الجزء words")
-    elif isinstance(words, bool) or not isinstance(words, int):
-        faults.append("الجزء words ليس عددًا صحيحًا")
-    else:
-        in_words = [_riyals(words)]
+    body = r["case"]["total_in_body"]
+    first = [cl for cl in r["case"].get("clauses") or [] if cl.get("topic") == "GCS-1"]
+    said, words = words_value(first[0].get("text")) if first else (None, None)
+    in_words = [_riyals(words)] if words is not None else []
     if "findings" not in answer:
         faults.append("لا يوجد في الإجابة الجزء findings")
     for part in ("findings", "instructions"):
@@ -470,9 +500,9 @@ def answer_faults(answer, r):
     faults += _coverage_faults(r["case"], quoted)
     faults += _cross_faults(r["case"], findings)
     if in_words and words != body and not any(f["topic"] == "GCS-1" and f["mark"] == RAISED for f in findings):
-        faults.append(WORDS_DIFFER % (_riyals(words), _riyals(body), RAISED))
+        faults.append(WORDS_DIFFER % (said, _riyals(words), _riyals(body), RAISED))
     faults += _language_faults(answer)
-    return {"contract": cid, "words": words if in_words else None, "findings": findings, "instructions": instructions}, faults
+    return {"contract": cid, "words": words, "findings": findings, "instructions": instructions}, faults
 
 
 def final_answer(first, second, case, first_records, records, asked=""):

@@ -199,8 +199,7 @@ RIGHT = {
     ], [], P_BEYOND),
 }
 CASES = sorted(RIGHT)
-# What the reader gives in "words": the value of clause 1 as its words say it. In GLC-3109 the words say 235,000 and the
-# figures 253,000.
+# The value of clause 1 as its words say it. In GLC-3109 the words say 235,000 and the figures 253,000.
 WORDS = {c[0]: c[8][0][2]["amount"] for c in seed_legal.CONTRACTS}
 WORDS["GLC-3109"] = 235000
 ROWS = {ident: 9 if ident in ("GLC-3102", "GLC-3105", "GLC-3112") else 8 for ident in CASES}
@@ -225,8 +224,7 @@ def drafts_path(ident: str) -> str:
 
 def canned(ident: str) -> dict:
     findings, instructions, _ = RIGHT[ident]
-    return {"contract": ident, "words": WORDS[ident], "findings": json.loads(json.dumps(findings)),
-            "instructions": json.loads(json.dumps(instructions))}
+    return {"contract": ident, "findings": json.loads(json.dumps(findings)), "instructions": json.loads(json.dumps(instructions))}
 
 
 def as_text(answer) -> str:
@@ -562,14 +560,15 @@ def test_a_missing_part_is_refused(client):
     assert "الإجابة ليست كائن JSON واحدًا" in stops(client, "GLC-3101", "لا شيء للإبلاغ عنه.")
 
 
-def test_the_value_in_words_is_given_as_a_number_and_a_difference_needs_a_finding_to_look_at(client):
-    a = canned("GLC-3101")
-    del a["words"]
-    assert "لا يوجد في الإجابة الجزء words" in stops(client, "GLC-3101", a)
-    a["words"] = "414000"
-    assert "الجزء words ليس عددًا صحيحًا" in stops(client, "GLC-3101", a)
-    # The words of GLC-3109 say 235,000 and its figures 253,000. A reader that gives the words as they are and marks
-    # nothing on GCS-1 is sent back; one that reads the words as the figures passes, and code cannot tell.
+def test_code_reads_the_value_in_words_and_a_difference_needs_a_finding_to_look_at(client):
+    s = step(AGENT)
+    for c in seed_legal.CONTRACTS:
+        assert s.words_value(c[8][0][3])[1] == WORDS[c[0]], c[0]
+    assert s.words_value("فقط أحد عشر ألفا ومائتان وخمسون ريال لا غير")[1] == 11250
+    assert s.words_value("فقط ثلاثة ملايين وألفان وسبعة ريال لا غير")[1] == 3002007
+    assert s.words_value("فقط كذا ألف ريال لا غير") == ("كذا ألف", None)
+    assert s.words_value("قيمة هذا العقد 5,000 ريال") == (None, None)
+    # The words of GLC-3109 say 235,000 and its figures 253,000. A reader that marks nothing on GCS-1 is sent back.
     missed = _with("GLC-3109", mark=N, finding="يذكر البند القيمة بالأرقام وبالكلمات.")
     said = stops(client, "GLC-3109", missed)
     assert "235,000 ريال" in said and "253,000 ريال" in said and "GCS-1" in said
@@ -661,7 +660,7 @@ def test_a_contract_that_arrives_is_reviewed_from_the_arrivals_message(client):
     cid = made["item_id"]
     assert cid == "GLC-3170" and cid in made["message"]
     case = read(client, case_path(cid))
-    answer = {"contract": cid, "words": case["total_in_body"], "instructions": [],
+    answer = {"contract": cid, "instructions": [],
               "findings": [f(NO_TOPIC, cid, text, N, "لا يستدعي هذا النص تنبيهًا.") for _, text in s.written_texts(case)]}
     got = one_run(client, cid, answer, sent=made["message"])
     assert got["case"]["id"] == cid and got["body"]["proposal"] == P_STANDARD
