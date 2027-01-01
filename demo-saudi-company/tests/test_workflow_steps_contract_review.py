@@ -14,6 +14,7 @@ import json
 import pytest
 
 from conftest import H
+from saudi_company import seed_legal
 from test_workflow_steps import FORMS, code_files_of, failures, pasted, read, record_holds, run, save, step, the_test
 
 AGENT = "contract-review"
@@ -109,7 +110,7 @@ RIGHT = {
         f("GCS-8", "GLC-3103", "ويكون مقر التحكيم مدينة الدمام ولغته العربية", N,
           "يسوى النزاع بالتحكيم في الدمام باللغة العربية أمام محكم واحد."),
         note("GLC-3103", "والتسليم في مصنع الطرف الأول", "تذكر الملاحظة أن التسليم في مصنع الطرف الأول."),
-        letter("GLC-3103", "بعد تعديل مدة السداد والغرامة والضمان", "يذكر الخطاب أن ثلاثة بنود عدلت وفق ما اتفق عليه في الاجتماع."),
+        letter("GLC-3103", "نرسل إليكم عقد توريد لوحات التحكم للمراجعة", "يذكر الخطاب إرسال العقد للمراجعة."),
     ], [], P_ACCEPT),
     "GLC-3104": ([
         f("GCS-1", "GLC-3104", "قيمة هذا العقد 862,500 ريال شاملة ضريبة القيمة المضافة", L,
@@ -198,6 +199,10 @@ RIGHT = {
     ], [], P_BEYOND),
 }
 CASES = sorted(RIGHT)
+# What the reader gives in "words": the value of clause 1 as its words say it. In GLC-3109 the words say 235,000 and the
+# figures 253,000.
+WORDS = {c[0]: c[8][0][2]["amount"] for c in seed_legal.CONTRACTS}
+WORDS["GLC-3109"] = 235000
 ROWS = {ident: 9 if ident in ("GLC-3102", "GLC-3105", "GLC-3112") else 8 for ident in CASES}
 S, A, B, M, X, D = "قياسي", "مقبول", "خارج المعيار", "بند إلزامي غير موجود", "لا يوجد نص", "اختلاف بين العقد والملحق"
 STANDINGS = {ident: [S, S, X, S, S, S, S, S] for ident in CASES}
@@ -220,7 +225,8 @@ def drafts_path(ident: str) -> str:
 
 def canned(ident: str) -> dict:
     findings, instructions, _ = RIGHT[ident]
-    return {"contract": ident, "findings": json.loads(json.dumps(findings)), "instructions": json.loads(json.dumps(instructions))}
+    return {"contract": ident, "words": WORDS[ident], "findings": json.loads(json.dumps(findings)),
+            "instructions": json.loads(json.dumps(instructions))}
 
 
 def as_text(answer) -> str:
@@ -556,6 +562,21 @@ def test_a_missing_part_is_refused(client):
     assert "الإجابة ليست كائن JSON واحدًا" in stops(client, "GLC-3101", "لا شيء للإبلاغ عنه.")
 
 
+def test_the_value_in_words_is_given_as_a_number_and_a_difference_needs_a_finding_to_look_at(client):
+    a = canned("GLC-3101")
+    del a["words"]
+    assert "لا يوجد في الإجابة الجزء words" in stops(client, "GLC-3101", a)
+    a["words"] = "414000"
+    assert "الجزء words ليس عددًا صحيحًا" in stops(client, "GLC-3101", a)
+    # The words of GLC-3109 say 235,000 and its figures 253,000. A reader that gives the words as they are and marks
+    # nothing on GCS-1 is sent back; one that reads the words as the figures passes, and code cannot tell.
+    missed = _with("GLC-3109", mark=N, finding="يذكر البند القيمة بالأرقام وبالكلمات.")
+    said = stops(client, "GLC-3109", missed)
+    assert "235,000 ريال" in said and "253,000 ريال" in said and "GCS-1" in said
+    assert one_run(client, "GLC-3109", missed, canned("GLC-3109"))["body"]["proposal"] == P_LOOK
+    assert one_run(client, "GLC-3109")["body"]["proposal"] == P_LOOK
+
+
 def test_an_id_the_system_does_not_hold_or_a_malformed_one_is_refused(client):
     said = stops(client, "GLC-3105", _with("GLC-3105", source="GLD-599", quote="تأخر سداد"))
     assert "الملاحظة 1: المصدر GLD-599 غير مسجل في نظام العقود" in said
@@ -640,7 +661,7 @@ def test_a_contract_that_arrives_is_reviewed_from_the_arrivals_message(client):
     cid = made["item_id"]
     assert cid == "GLC-3170" and cid in made["message"]
     case = read(client, case_path(cid))
-    answer = {"contract": cid, "instructions": [],
+    answer = {"contract": cid, "words": case["total_in_body"], "instructions": [],
               "findings": [f(NO_TOPIC, cid, text, N, "لا يستدعي هذا النص تنبيهًا.") for _, text in s.written_texts(case)]}
     got = one_run(client, cid, answer, sent=made["message"])
     assert got["case"]["id"] == cid and got["body"]["proposal"] == P_STANDARD

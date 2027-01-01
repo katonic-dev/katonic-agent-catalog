@@ -52,6 +52,8 @@ MEASURE_KEYS = ("topic", "title", "standing", "sentence", "source")
 DECIDES = "يقرر أخصائي العقود الرد على الطرف الآخر."
 HEAD_DECIDES = "يقرر مدير الإدارة القانونية في البند الخارج عن المعيار وفي النزاع المفتوح، ويقرر أخصائي العقود الرد على الطرف الآخر."
 LOOKS_FIRST = "يتحقق أخصائي العقود من الملاحظات على النص قبل أن يقرر الرد على الطرف الآخر."
+WORDS_DIFFER = ("كتبت في words أن القيمة المكتوبة بالكلمات في البند 1 هي %s، والقيمة المكتوبة بالأرقام %s، وهما مختلفتان، "
+                "ولا توجد على GCS-1 ملاحظة بعلامة «%s» تقتبس القيمة المكتوبة بالكلمات")
 
 
 def _loaded(value):
@@ -434,9 +436,17 @@ def answer_faults(answer, r):
         if not finding:
             faults.append("%s: لا يوجد شرح" % where)
         else:
-            faults.extend(_sentence_faults(where, finding, [quote] + _row_texts(r, source, finding, held), r, held))
+            faults.extend(_sentence_faults(where, finding, [quote] + in_words + _row_texts(r, source, finding, held), r, held))
         return {"source": source, "quote": quote, "finding": finding}
 
+    words, body = answer.get("words"), r["case"]["total_in_body"]
+    in_words = []
+    if "words" not in answer:
+        faults.append("لا يوجد في الإجابة الجزء words")
+    elif isinstance(words, bool) or not isinstance(words, int):
+        faults.append("الجزء words ليس عددًا صحيحًا")
+    else:
+        in_words = [_riyals(words)]
     if "findings" not in answer:
         faults.append("لا يوجد في الإجابة الجزء findings")
     for part in ("findings", "instructions"):
@@ -459,8 +469,10 @@ def answer_faults(answer, r):
     quoted = ["".join(_plain(x["quote"]).split()).strip(QUOTE_ENDS) for x in findings + instructions if x["source"] == cid]
     faults += _coverage_faults(r["case"], quoted)
     faults += _cross_faults(r["case"], findings)
+    if in_words and words != body and not any(f["topic"] == "GCS-1" and f["mark"] == RAISED for f in findings):
+        faults.append(WORDS_DIFFER % (_riyals(words), _riyals(body), RAISED))
     faults += _language_faults(answer)
-    return {"contract": cid, "findings": findings, "instructions": instructions}, faults
+    return {"contract": cid, "words": words if in_words else None, "findings": findings, "instructions": instructions}, faults
 
 
 def final_answer(first, second, case, first_records, records, asked=""):
