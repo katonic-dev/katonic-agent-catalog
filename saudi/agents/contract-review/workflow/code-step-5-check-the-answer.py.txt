@@ -39,6 +39,8 @@ WORKED_KEYS = ("day_of_the_review", "counterparty", "entity", "requested_by", "r
 MEASURE_KEYS = ("topic", "title", "standing", "sentence", "source")
 WORDS_DIFFER = ("القيمة المكتوبة بالكلمات في البند 1 («%s») تساوي %s، والقيمة المكتوبة بالأرقام %s، وهما مختلفتان، "
                 "ولا توجد على GCS-1 ملاحظة بعلامة «%s» تقتبس القيمة المكتوبة بالكلمات")
+WORDS_MATCH = ("%s: القيمة المكتوبة بالكلمات في البند 1 («%s») تساوي %s، وهي القيمة المكتوبة بالأرقام نفسها، "
+               "فلا خلاف بينهما يستلزم التحقق. اجعل علامة هذه الملاحظة «%s» أو احذفها")
 IN_WORDS = r"فقط\s+(.+?)\s+ريال\s+لا\s+غير"
 SMALL = {"واحد": 1, "واحدة": 1, "احد": 1, "احدى": 1, "اثنان": 2, "اثنين": 2, "اثنتان": 2, "اثنتين": 2, "اثنا": 2, "اثني": 2,
          "اثنتا": 2, "اثنتي": 2, "ثلاث": 3, "ثلاثة": 3, "اربع": 4, "اربعة": 4, "خمس": 5, "خمسة": 5, "ست": 6, "ستة": 6,
@@ -462,6 +464,9 @@ def answer_faults(answer, r):
     faults += _cross_faults(r["case"], findings)
     if in_words and words != body and not any(f["topic"] == "GCS-1" and f["mark"] == RAISED for f in findings):
         faults.append(WORDS_DIFFER % (said, _riyals(words), _riyals(body), RAISED))
+    if in_words and words == body:
+        faults += [WORDS_MATCH % ("الملاحظة %d" % (n + 1), said, _riyals(words), READER_MARKS[1]) for n, f in enumerate(findings)
+                   if f["topic"] == "GCS-1" and f["mark"] == RAISED and "بالكلمات" in f["finding"] and "ملحق" not in f["finding"]]
     faults += _language_faults(answer)
     return {"contract": cid, "words": words, "findings": findings, "instructions": instructions}, faults
 
