@@ -55,6 +55,9 @@ class WriteNotes:
 
     That is what lets one system be put back without the others (POST /admin/reset/{system}).
     Requests that may write go through one at a time, so a change is never put down to the wrong system.
+    A request takes its turn only once its whole body has arrived, so a caller who never finishes sending
+    holds up nobody. Its answer is sent only once the turn is given back, so a caller who does not read
+    holds up nobody either.
     """
 
     def __init__(self, app, store: Store, owner_of):
@@ -65,15 +68,51 @@ class WriteNotes:
         if scope["type"] != "http" or scope.get("method", "GET") in ("GET", "HEAD", "OPTIONS"):
             await self.app(scope, receive, send)
             return
+        body = await whole_body(receive)
+        if body is None:  # the caller went away before the body was complete: there is nobody left to answer
+            return
+        answer = []  # what the route sends is kept here, and sent on only once the turn is given back
+
+        async def keep(message):
+            answer.append(message)
+
         while not self.gate.acquire(blocking=False):
             await asyncio.sleep(0.005)
         try:
-            await self.app(scope, receive, send)
+            await self.app(scope, body_then(body, receive), keep)
         finally:
             try:
                 self.store.note_writes(self.owner_of(scope.get("path", "")))
             finally:
                 self.gate.release()
+        for message in answer:
+            await send(message)
+
+
+async def whole_body(receive) -> bytes | None:
+    """The body of a request, read to its end. None when the caller went away before the end."""
+    pieces = []
+    while True:
+        message = await receive()
+        if message["type"] == "http.disconnect":
+            return None
+        pieces.append(message.get("body", b""))
+        if not message.get("more_body", False):
+            return b"".join(pieces)
+
+
+def body_then(body: bytes, receive):
+    """What a route reads from: first the body already read, whole and once, and after that the caller itself."""
+    handed_over = False
+
+    async def read():
+        nonlocal handed_over
+        if handed_over:
+            return await receive()
+        handed_over = True
+        return {"type": "http.request", "body": body, "more_body": False}
+
+    return read
 
 
 class SubscriptionBody(BaseModel):
