@@ -213,8 +213,12 @@ class Store:
                     if sets & group:
                         sets |= group
                 for name in sets:
-                    self.data[name] = fresh[name]
-                    self._marks[name] = digest(fresh[name])
+                    if name in fresh:
+                        self.data[name] = fresh[name]
+                        self._marks[name] = digest(fresh[name])
+                    else:  # a set made later, by a first save: the starting data has none, so it goes
+                        self.data.pop(name, None)
+                        self._marks.pop(name, None)
             for key in mine["counters"]:
                 self.counters.pop(key, None)
                 self._counter_marks.pop(key, None)

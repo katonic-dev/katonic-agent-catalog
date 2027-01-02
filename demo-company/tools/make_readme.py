@@ -2,7 +2,8 @@
 
 Each note holds one table row for the system (a line starting with "| <system> |" or "| <system> ("), the things to know
 as bullets after a line holding "Things to know", and the departures from the area file after a line starting
-"Where" (not copied here). Run from the demo-company folder:  python tools/make_readme.py
+"Where" (not copied here). The table of named doors is read from the doors the service serves (company_demo/named).
+Run from the demo-company folder:  python tools/make_readme.py
 """
 from __future__ import annotations
 
@@ -38,6 +39,19 @@ def note(name: str) -> tuple[list[str], list[str]]:
     return rows[:1], things
 
 
+def door_rows() -> list[str]:
+    """One table row for each named door, read from the doors the service serves."""
+    from company_demo.named import doors
+    rows = []
+    for door in doors():
+        reads = sum(1 for name in door.tools if door.effect(name) == "read")
+        addresses = "<br>".join(f"`/{door.system}/{door.key}/{server.path}`" for server in door.servers.values())
+        rows.append(f"| {door.product} | `/{door.system}` | `/{door.system}/{door.key}/mcp` | {addresses} | {len(door.tools)} | "
+                    f"{reads} | {len(door.tools) - reads} | [what it holds](company_demo/named/{door.key}/README.md) | "
+                    f"{len(door.api.get('routes') or {})} |")
+    return rows
+
+
 def main() -> str:
     parts = [(n, title) for n, title in PARTS if (ROOT / "scenarios" / f"{n}-readme.md").exists()]
     rows, blocks = [], []
@@ -63,7 +77,7 @@ def main() -> str:
               for kind, (system, _) in sorted(event_makers().items())]
     text = (ROOT / "tools" / "README.template.md").read_text(encoding="utf-8")
     return (text.replace("{status}", STATUS).replace("{rows}", "\n".join(rows)).replace("{things}", "\n".join(blocks))
-            .replace("{events}", "\n".join(events)))
+            .replace("{events}", "\n".join(events)).replace("{doors}", "\n".join(door_rows())))
 
 
 if __name__ == "__main__":

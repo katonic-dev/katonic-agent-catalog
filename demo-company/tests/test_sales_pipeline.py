@@ -127,6 +127,30 @@ def test_a_list_and_a_forecast_are_saved_under_their_own_ids(client, store):
     assert "STL-EMP-3041-2026-11-30" in store.data["sl_stalled_lists"] and "FCS-EMP-3040-2026-Q4" in store.data["sl_forecasts"]
 
 
+def test_putting_sales_back_takes_a_saved_list_and_a_saved_forecast_away(client, store):
+    """A save makes a record set the starting data does not have. Putting the system back must take it away."""
+    for read_path, save in (("/owners/EMP-3041/stalled-deals", "/owners/EMP-3041/stalled-deal-lists"),
+                            ("/forecasts/FCS-EMP-3040-2026-Q4/preparation",
+                             "/forecasts/FCS-EMP-3040-2026-Q4/preparations")):
+        a = get(client, read_path)["added_by_the_company"]
+        name = "opportunity" if "stalled" in read_path else "figure_or_check"
+        body = {"rows": [{name: m["item"], "what_the_records_show": m["sentence"], "rule": m["rule"],
+                          "mark": m["standing"]} for m in a["rule_measures"]],
+                "proposal": a["proposal_the_rules_give"]}
+        assert client.post(P + save, headers=H, json=body).status_code == 200
+        assert sum(get(client, read_path)["drafts_on_file"].values()) == 1
+    assert {"sl_stalled_lists", "sl_forecasts"} <= set(store.data)
+    r = client.post("/admin/reset/sales", headers=H)
+    assert r.status_code == 200, r.text
+    assert {"sl_stalled_lists", "sl_forecasts"} <= set(r.json()["put_back"])
+    assert not {"sl_stalled_lists", "sl_forecasts"} & set(store.data)
+    for read_path in ("/owners/EMP-3041/stalled-deals", "/forecasts/FCS-EMP-3040-2026-Q4/preparation"):
+        assert sum(get(client, read_path)["drafts_on_file"].values()) == 0
+    again = client.post("/admin/reset/sales", headers=H)
+    assert again.status_code == 200 and again.json()["put_back"] == []
+    assert client.get("/admin/state", headers=H).json()["changed_by"].get("sales") is None
+
+
 def test_another_company_date_gives_the_same_answers_a_year_on():
     """52 weeks on, the weekdays, the quarter and every day count fall the same way."""
     later = TestClient(create_app(make_env(COMPANY_TODAY="2027-11-29")))

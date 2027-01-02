@@ -1,0 +1,1216 @@
+{
+  "door": "intercom",
+  "product": "Intercom",
+  "vendor": "Intercom, Inc.",
+  "system": "support",
+  "follows": "Intercom's hosted MCP server (the Intercom MCP Server at mcp.intercom.com/mcp): its 19 documented tools, the five Fin Operator tools and the two reporting tools its Fin Operator page names.",
+  "checked_on": "2026-12-28",
+  "sources": [
+    "https://developers.intercom.com/docs/guides/mcp",
+    "https://developers.intercom.com/docs/guides/fin-operator-mcp",
+    "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/conversations/conversation",
+    "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/conversations/searchconversations",
+    "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/conversations/retrieveconversation",
+    "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/conversations/manageconversation",
+    "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/contacts/contact",
+    "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/contacts/searchcontacts",
+    "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/companies/listallcompanies",
+    "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/articles/article",
+    "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/articles/listarticles",
+    "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/articles/searcharticles",
+    "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/articles/createarticle",
+    "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/admins/admin",
+    "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/teams/team",
+    "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/tickets/ticket"
+  ],
+  "default_server": "intercom",
+  "servers": [
+    {
+      "id": "intercom",
+      "name": "Intercom MCP Server",
+      "real_address": "https://mcp.intercom.com/mcp",
+      "path": "mcp",
+      "server_info": {
+        "name": "intercom-simulated",
+        "version": "2026-12-28"
+      },
+      "server_info_published": false,
+      "tools": [
+        "search",
+        "fetch",
+        "search_conversations",
+        "get_conversation",
+        "search_contacts",
+        "get_contact",
+        "list_companies",
+        "get_company",
+        "list_articles",
+        "search_articles",
+        "get_article",
+        "create_article",
+        "update_article",
+        "list_audiences",
+        "list_admins",
+        "list_teams",
+        "add_internal_note",
+        "update_conversation",
+        "submit_mcp_feedback",
+        "send_operator_message",
+        "get_operator_response",
+        "get_proposal_details",
+        "apply_proposals",
+        "reject_proposals",
+        "query_reporting_metric",
+        "render_dashboard"
+      ]
+    }
+  ],
+  "tools": {
+    "search": {
+      "effect": "read",
+      "title": null,
+      "description": "Find conversations or contacts with one line of query text. The text must say which: object_type:conversations or object_type:contacts. Add field:value pairs (state:open, source_type:email, email_domain:\"example.com\"), or field:operator:value with eq, neq, gt, lt, gte, lte, contains, starts_with or ends_with (source_body:contains:\"refund\"). q:\"words\" looks in the text. limit:20 sets the page size (5 when left out, 150 at most) and starting_after:<cursor> gives the next page. The answer holds short summaries; each id starts with conversation_ or contact_ and can be given to fetch.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "The query text. The vendor's guide gives its form and prints no name for this argument; query is the name on an older page of the vendor."
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "described"
+      },
+      "result_follows": "The field names the guide gives (total_in_page, results, pages, _note). A summary inside results is ours: the main fields of the record, as the vendor's REST API names them.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/mcp"
+      ]
+    },
+    "fetch": {
+      "effect": "read",
+      "title": null,
+      "description": "Give the whole of one record. Takes an id as search gives it: conversation_<number>, contact_<id> or company_<id>. A conversation comes with every part of it, a contact and a company with their attributes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The id with its prefix: conversation_, contact_ or company_. The vendor's guide prints no name for this argument; id is the name on an older page of the vendor."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "described"
+      },
+      "result_follows": "The record as the vendor's REST API lays it out (conversation, contact, company).",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/mcp"
+      ]
+    },
+    "search_conversations": {
+      "effect": "read",
+      "title": null,
+      "description": "List conversations that fit every filter given. Tickets are conversations too and are found the same way. Without a filter it lists all, newest change first. Five come back unless per_page says otherwise. When more exist, the answer has pages.next.starting_after: ask again with the same filters and that value.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "integer"
+              ]
+            },
+            "description": "Only these conversations, by id."
+          },
+          "source_type": {
+            "type": "string",
+            "description": "How the conversation began, in the product's words: conversation (a chat), email, phone_call, facebook, instagram, phone_switch, push, sms, twitter or whatsapp. chat is read as conversation. This company's records hold conversation, email and phone_call: the other words find nothing."
+          },
+          "source_author_name": {
+            "type": "string",
+            "description": "The name of the person who began it."
+          },
+          "source_author_email": {
+            "type": "string",
+            "description": "The email address of the person who began it."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed",
+              "snoozed"
+            ],
+            "description": "open, closed or snoozed."
+          },
+          "team_assignee_id": {
+            "type": "string",
+            "description": "The id of the team it is assigned to, from list_teams."
+          },
+          "admin_assignee_id": {
+            "type": "number",
+            "description": "The id of the teammate it is assigned to, from list_admins."
+          },
+          "statistics_time_to_assignment": {
+            "type": [
+              "string",
+              "number",
+              "object"
+            ],
+            "description": "Seconds from the start to the first assignment. The vendor names the operators <, >, =, !=, <= and >= and does not show how they are written. Here: a number (equal to), a text such as \"<=3600\", or an object {\"operator\": \"<=\", \"value\": 3600}."
+          },
+          "statistics_time_to_admin_reply": {
+            "type": [
+              "string",
+              "number",
+              "object"
+            ],
+            "description": "Seconds from the start to the first reply of a teammate. Written as statistics_time_to_assignment."
+          },
+          "statistics_time_to_first_close": {
+            "type": [
+              "string",
+              "number",
+              "object"
+            ],
+            "description": "Seconds from the start to the first close. Written as statistics_time_to_assignment."
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 150,
+            "description": "How many to give: 5 when left out, 150 at most."
+          },
+          "starting_after": {
+            "type": "string",
+            "description": "The cursor of the page before, from pages.next.starting_after."
+          }
+        },
+        "additionalProperties": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "described"
+      },
+      "result_follows": "The field names the guide gives (total_in_page, conversations, pages, _note). Each conversation as the vendor's REST API lays out a conversation in a list.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/mcp",
+        "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/conversations/searchconversations"
+      ]
+    },
+    "get_conversation": {
+      "effect": "read",
+      "title": null,
+      "description": "Give one conversation with every part of it: the messages, the notes, the assignments and the changes of state. A ticket is a conversation and is read the same way; it comes with its ticket details.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "The number of the conversation, the form conversation_<number>, or an inbox address that ends in the number."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "described"
+      },
+      "result_follows": "The vendor's REST API layout of a conversation, with the ticket object where the conversation is a ticket.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/mcp",
+        "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/conversations/retrieveconversation"
+      ]
+    },
+    "search_contacts": {
+      "effect": "read",
+      "title": null,
+      "description": "List the people who write to the company, by any of: ids, name, email, phone, email domain or a custom attribute. Text is matched without regard to case; a name or an email matches on a part of it. Five come back unless per_page says otherwise; pages.next.starting_after gives the next page.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only these contacts, by id. Ours: the vendor says contacts can be found by ids and prints no argument name."
+          },
+          "name": {
+            "type": "string",
+            "description": "A name, or a part of one. Ours: the vendor prints no argument name."
+          },
+          "email": {
+            "type": "string",
+            "description": "An email address, or a part of one. Ours: the vendor prints no argument name."
+          },
+          "phone": {
+            "type": "string",
+            "description": "A telephone number, or its ending. Ours: the vendor prints no argument name."
+          },
+          "email_domain": {
+            "type": "string",
+            "description": "The part of the email address after the @. Ours: the vendor prints no argument name."
+          },
+          "custom_attributes": {
+            "type": "object",
+            "description": "Attribute name and the value it must have. Ours: the vendor prints no argument name."
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 150,
+            "description": "How many to give: 5 when left out, 150 at most."
+          },
+          "starting_after": {
+            "type": "string",
+            "description": "The cursor of the page before, from pages.next.starting_after."
+          }
+        },
+        "additionalProperties": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "described"
+      },
+      "result_follows": "The field names the guide gives (total_in_page, data, pages, _note). Each contact as the vendor's REST API lays out a contact.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/mcp",
+        "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/contacts/searchcontacts"
+      ]
+    },
+    "get_contact": {
+      "effect": "read",
+      "title": null,
+      "description": "Give one contact whole: name, email, the companies the person belongs to, custom attributes and the times of their last contact.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The contact's id, with or without the prefix contact_. The vendor's guide prints no name for this argument; id is the name on an older page of the vendor."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "described"
+      },
+      "result_follows": "The vendor's REST API layout of a contact.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/mcp",
+        "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/contacts/contact"
+      ]
+    },
+    "list_companies": {
+      "effect": "read",
+      "title": null,
+      "description": "List the customer companies, 15 to a page. name or company_id finds one company: name by its exact name, company_id by the key the company itself gives its customer (CUS-601). tag_id and segment_id are the product's filters by tag and by segment. This workspace has no tags and no segments, so a call with either is refused.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The exact name of one company."
+          },
+          "company_id": {
+            "type": "string",
+            "description": "The outside id of one company: the key the company gives its customer."
+          },
+          "tag_id": {
+            "type": "string",
+            "description": "Only companies with this tag. This workspace has none: any value is refused."
+          },
+          "segment_id": {
+            "type": "string",
+            "description": "Only companies in this segment. This workspace has none: any value is refused."
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "How many to a page: 15 when left out, 60 at most."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Which page: 1 when left out."
+          }
+        },
+        "additionalProperties": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "described"
+      },
+      "result_follows": "The vendor's REST API layout of a list of companies (type, data, pages with total_pages, total_count).",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/mcp",
+        "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/companies/listallcompanies"
+      ]
+    },
+    "get_company": {
+      "effect": "read",
+      "title": null,
+      "description": "Give one customer company whole: its name, its outside id, custom attributes, segments and tags.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The company's id, with or without the prefix company_. Ours: the vendor prints no argument for this tool."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "published": {
+        "arguments": "none",
+        "result": "described"
+      },
+      "result_follows": "The vendor's REST API layout of a company.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/mcp",
+        "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/companies/listallcompanies"
+      ]
+    },
+    "list_articles": {
+      "effect": "read",
+      "title": null,
+      "description": "List the articles of the help centre, published and draft, 25 to a page.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Which page: 1 when left out."
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 150,
+            "description": "How many to a page: 25 when left out, 150 at most."
+          }
+        },
+        "additionalProperties": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "described"
+      },
+      "result_follows": "The vendor's REST API layout of a list of articles (type, pages with total_pages, total_count, data).",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/mcp",
+        "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/articles/listarticles"
+      ]
+    },
+    "search_articles": {
+      "effect": "read",
+      "title": null,
+      "description": "Find articles of the help centre. Give at least one of: phrase (words looked for in the title and the body), state (published or draft), help_center_id. Without a state only published articles are looked at. highlight true also gives the matching pieces with the found words marked.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "phrase": {
+            "type": "string",
+            "description": "Words to look for in the title and the body."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "published",
+              "draft"
+            ],
+            "description": "published or draft."
+          },
+          "help_center_id": {
+            "type": "integer",
+            "description": "The number of the help centre."
+          },
+          "highlight": {
+            "type": "boolean",
+            "description": "true: also give the matching pieces, with the found words marked."
+          }
+        },
+        "additionalProperties": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "none"
+      },
+      "result_follows": "The vendor's REST API layout of an article search (type, total_count, data with articles and highlights, pages).",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/mcp",
+        "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/articles/searcharticles"
+      ]
+    },
+    "get_article": {
+      "effect": "read",
+      "title": null,
+      "description": "Give one article whole: title, body as HTML, state, the collections it sits in, and the languages it is written in (available_locales). locale asks for one of those languages; an unknown one is refused with the list.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "The number of the article."
+          },
+          "locale": {
+            "type": "string",
+            "description": "The language to give, for example en. Left out: the article's default language."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "described"
+      },
+      "result_follows": "The vendor's REST API layout of an article, with available_locales as the guide names it.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/mcp",
+        "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/articles/article"
+      ]
+    },
+    "create_article": {
+      "effect": "change",
+      "title": null,
+      "description": "Write a new article into the help centre. It is a draft unless state says published. The teammate this connection acts as is its author. Nothing is sent to a customer.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "The title."
+          },
+          "description": {
+            "type": "string",
+            "description": "A short summary."
+          },
+          "body": {
+            "type": "string",
+            "description": "The text, as HTML. Plain text is taken as well."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "published",
+              "draft"
+            ],
+            "description": "published or draft. Left out: draft."
+          },
+          "parent_id": {
+            "type": "integer",
+            "description": "The number of the collection to put the article in."
+          },
+          "parent_type": {
+            "type": "string",
+            "enum": [
+              "collection",
+              "section"
+            ],
+            "description": "collection or section. The product places the article by parent_id alone, and so does this door."
+          },
+          "ai_chatbot_availability": {
+            "type": "boolean",
+            "description": "Whether the vendor's AI agent for customers may use the article."
+          },
+          "ai_copilot_availability": {
+            "type": "boolean",
+            "description": "Whether the vendor's assistant for teammates may use the article."
+          },
+          "ai_sales_agent_availability": {
+            "type": "boolean",
+            "description": "Whether the vendor's AI sales agent may use the article."
+          },
+          "audience_ids": {
+            "type": "array",
+            "items": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "description": "Ids of audiences from list_audiences. An unknown id is refused and nothing is saved."
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "none"
+      },
+      "result_follows": "The vendor's REST API layout of an article.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/mcp",
+        "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/articles/createarticle"
+      ]
+    },
+    "update_article": {
+      "effect": "change",
+      "title": null,
+      "description": "Change an article of the help centre. Give its id and at least one field to change. A field left out stays as it is. The teammate this connection acts as becomes the author of what is written.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "The number of the article."
+          },
+          "locale": {
+            "type": "string",
+            "description": "Write this language only, for example en. Left out: the article's default language."
+          },
+          "title": {
+            "type": "string",
+            "description": "The new title."
+          },
+          "description": {
+            "type": "string",
+            "description": "The new short summary."
+          },
+          "body": {
+            "type": "string",
+            "description": "The new text, as HTML."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "published",
+              "draft"
+            ],
+            "description": "published or draft. Left out: the state stays."
+          },
+          "parent_id": {
+            "type": "integer",
+            "description": "The number of the collection to move the article to."
+          },
+          "parent_type": {
+            "type": "string",
+            "enum": [
+              "collection",
+              "section"
+            ],
+            "description": "collection or section. The product places the article by parent_id alone, and so does this door."
+          },
+          "ai_chatbot_availability": {
+            "type": "boolean",
+            "description": "Whether the vendor's AI agent for customers may use the article."
+          },
+          "ai_copilot_availability": {
+            "type": "boolean",
+            "description": "Whether the vendor's assistant for teammates may use the article."
+          },
+          "ai_sales_agent_availability": {
+            "type": "boolean",
+            "description": "Whether the vendor's AI sales agent may use the article."
+          },
+          "audience_ids": {
+            "type": "array",
+            "items": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "description": "Ids of audiences from list_audiences. An empty list clears the targeting. An unknown id is refused and nothing is saved."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "none"
+      },
+      "result_follows": "The vendor's REST API layout of an article.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/mcp",
+        "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/articles/createarticle"
+      ]
+    },
+    "list_audiences": {
+      "effect": "read",
+      "title": null,
+      "description": "List the audiences the vendor's AI agent can aim content at. An audience's id goes into audience_ids of create_article and update_article. These are not help centre audiences and not segments.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Which page: 1 when left out."
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "How many to a page: 50 when left out, 50 at most."
+          }
+        },
+        "additionalProperties": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "described"
+      },
+      "result_follows": "The field names the guide gives (total_count, page, per_page, total_pages; for an audience id, name, predicates, role_predicates).",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/mcp"
+      ]
+    },
+    "list_admins": {
+      "effect": "read",
+      "title": null,
+      "description": "List the teammates: the people of the company who answer customers. Use it to turn a name into the id that update_conversation takes, or to put a name to an id seen in a conversation. The company holds no email address of a teammate, so an address finds nobody: look by name.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Text looked for in each teammate's name, without regard to case. The product also looks in the email address; this company holds none for a teammate."
+          }
+        },
+        "additionalProperties": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "schema"
+      },
+      "result_follows": "The field names the guide gives: for a teammate id, name, email, job_title, away_mode_enabled, has_inbox_seat, team_ids; and total_count.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/mcp",
+        "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/admins/admin"
+      ]
+    },
+    "list_teams": {
+      "effect": "read",
+      "title": null,
+      "description": "List the teams conversations can be assigned to, each with the ids of its teammates. Takes no argument.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "published": {
+        "arguments": "full",
+        "result": "schema"
+      },
+      "result_follows": "The field names the guide gives: for a team id, name, admin_ids; and total_count.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/mcp",
+        "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/teams/team"
+      ]
+    },
+    "add_internal_note": {
+      "effect": "change",
+      "title": null,
+      "description": "Add a note to a conversation or a ticket. Only teammates see a note: nothing is sent to the customer, and this tool cannot reply to one. The note is written by the teammate this connection acts as. A note never changes who the conversation is assigned to. A note on a snoozed conversation that is assigned to someone else opens it again.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "conversation_id": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "The number of the conversation or ticket, the form conversation_<number>, or an inbox address that ends in the number."
+          },
+          "body": {
+            "type": "string",
+            "description": "The note, as HTML or plain text."
+          }
+        },
+        "required": [
+          "conversation_id",
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "described"
+      },
+      "result_follows": "The field names the guide gives: the conversation id and the new part (id, part_type, created_at, author).",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/mcp"
+      ]
+    },
+    "update_conversation": {
+      "effect": "change",
+      "title": null,
+      "description": "Close, snooze, open again or assign a conversation, as the teammate this connection acts as. Nothing is sent to the customer. snooze needs snoozed_until. assign needs assignee_id: a teammate or a team; 0 takes both away. Assigning a team clears the teammate, assigning a teammate keeps the team, and assigning a closed conversation opens it again. A ticket can be closed only once it is resolved.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "conversation_id": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "The number of the conversation or ticket, the form conversation_<number>, or an inbox address that ends in the number."
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "close",
+              "snooze",
+              "open",
+              "assign"
+            ],
+            "description": "close, snooze, open or assign."
+          },
+          "snoozed_until": {
+            "type": "integer",
+            "description": "For snooze: when it opens again, as Unix seconds. It must be in the future."
+          },
+          "assignee_id": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "For assign: the id of a teammate (list_admins) or of a team (list_teams). 0 unassigns both."
+          }
+        },
+        "required": [
+          "conversation_id",
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "described"
+      },
+      "result_follows": "The field names the guide gives: the conversation id, the action, and the resulting state, snoozed_until, admin_assignee_id and team_assignee_id.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/mcp",
+        "https://developers.intercom.com/docs/references/rest-api/api.intercom.io/conversations/manageconversation"
+      ]
+    },
+    "submit_mcp_feedback": {
+      "effect": "change",
+      "title": null,
+      "description": "Leave feedback about this MCP server itself: a tool that is missing, an answer that is wrong or hard to read, a task that takes too many calls. In the product it goes to the vendor. Here it goes to no one: only the call itself stands in the simulated company's list of calls, without its text, and nothing in the company's records changes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 150,
+            "description": "One plain sentence, 15 to 150 characters. No web address, markup, UUID, snake_case name or run of seven digits."
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "missing_capability",
+              "bug",
+              "workflow_friction",
+              "other"
+            ],
+            "description": "What kind of feedback it is."
+          },
+          "feedback": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 4000,
+            "description": "The detail: what was missing, what went wrong, or what was harder than it should be."
+          },
+          "task_context": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "The wider task that was being done."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "user",
+              "agent"
+            ],
+            "description": "user when a person asked for the feedback to be sent, agent when the AI client noticed the matter itself."
+          },
+          "tool_name": {
+            "type": "string",
+            "description": "The tool the feedback is about. It must be a tool of this server."
+          },
+          "requested_capability": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The operation that was missing."
+          }
+        },
+        "required": [
+          "summary",
+          "category",
+          "feedback",
+          "task_context",
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "described"
+      },
+      "result_follows": "The field names the guide gives: status, id and note.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/mcp"
+      ]
+    },
+    "send_operator_message": {
+      "effect": "change",
+      "title": null,
+      "description": "Send a message to Operator, the vendor's own assistant for setting up a workspace. The simulated workspace does not have that add-on, so this tool answers as the product does there: with a short message on how to get it. Nothing is started and nothing changes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "The message. Give exactly one of message, answers and approval."
+          },
+          "answers": {
+            "type": "object",
+            "description": "Answers to the assistant's questions: the number of each question and the text chosen. Needs chat_id."
+          },
+          "approval": {
+            "type": "object",
+            "properties": {
+              "approval_id": {
+                "type": "string"
+              },
+              "decision": {
+                "type": "string",
+                "enum": [
+                  "approve",
+                  "deny"
+                ]
+              }
+            },
+            "required": [
+              "approval_id",
+              "decision"
+            ],
+            "description": "The answer to one waiting approval. Needs chat_id."
+          },
+          "chat_id": {
+            "type": "string",
+            "description": "The chat to go on with. Left out: a new chat."
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "described"
+      },
+      "result_follows": "What the vendor says a workspace without the add-on gets: a short message on how to get access.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/fin-operator-mcp"
+      ]
+    },
+    "get_operator_response": {
+      "effect": "read",
+      "title": null,
+      "description": "Read the latest answer of an Operator chat. The simulated workspace does not have that add-on, so this tool says that Operator is not available.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "chat_id": {
+            "type": "string",
+            "description": "The chat to read."
+          }
+        },
+        "required": [
+          "chat_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "described"
+      },
+      "result_follows": "What the vendor says a workspace without the add-on gets: word that Operator is not available yet.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/fin-operator-mcp"
+      ]
+    },
+    "get_proposal_details": {
+      "effect": "read",
+      "title": null,
+      "description": "Show what each waiting proposal of an Operator chat would change. The simulated workspace does not have that add-on, so this tool says that Operator is not available.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "chat_id": {
+            "type": "string",
+            "description": "The chat whose proposals to show."
+          },
+          "proposal_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only these proposals. Left out: every waiting one."
+          }
+        },
+        "required": [
+          "chat_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "described"
+      },
+      "result_follows": "What the vendor says a workspace without the add-on gets: word that Operator is not available yet.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/fin-operator-mcp"
+      ]
+    },
+    "apply_proposals": {
+      "effect": "change",
+      "title": null,
+      "description": "Apply proposals of an Operator chat to the workspace's setup. The simulated workspace does not have that add-on, so this tool says that Operator is not available. Nothing changes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "chat_id": {
+            "type": "string",
+            "description": "The chat whose proposals to apply."
+          },
+          "proposals": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "properties": {
+                "proposal_id": {
+                  "type": "string"
+                },
+                "apply_mode": {
+                  "type": "string",
+                  "enum": [
+                    "apply",
+                    "draft",
+                    "release",
+                    "publish",
+                    "destroy"
+                  ]
+                }
+              },
+              "required": [
+                "proposal_id"
+              ]
+            },
+            "description": "Up to five proposals, each with its proposal_id and, when a person chose one, an apply_mode."
+          }
+        },
+        "required": [
+          "chat_id",
+          "proposals"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "none"
+      },
+      "result_follows": "What the vendor says a workspace without the add-on gets: word that Operator is not available yet.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/fin-operator-mcp"
+      ]
+    },
+    "reject_proposals": {
+      "effect": "change",
+      "title": null,
+      "description": "Discard proposals of an Operator chat. The simulated workspace does not have that add-on, so this tool says that Operator is not available. Nothing changes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "chat_id": {
+            "type": "string",
+            "description": "The chat whose proposals to discard."
+          },
+          "proposal_ids": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 20 proposals."
+          }
+        },
+        "required": [
+          "chat_id",
+          "proposal_ids"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "none"
+      },
+      "result_follows": "What the vendor says a workspace without the add-on gets: word that Operator is not available yet.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/fin-operator-mcp"
+      ]
+    },
+    "query_reporting_metric": {
+      "effect": "read",
+      "title": null,
+      "description": "Ask the product's reports for one figure over a span of days. NOT PLAYED HERE: the vendor prints only the two dates of this tool, not how a figure is named and not what comes back, so this door cannot answer it honestly. It refuses and says so. Count from search_conversations instead.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "start_date": {
+            "type": "string",
+            "description": "The first day, as YYYY-MM-DD."
+          },
+          "end_date": {
+            "type": "string",
+            "description": "The day after the last day, as YYYY-MM-DD."
+          }
+        },
+        "additionalProperties": true
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "none"
+      },
+      "result_follows": "Not played: a plain refusal.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/fin-operator-mcp"
+      ]
+    },
+    "render_dashboard": {
+      "effect": "read",
+      "title": null,
+      "description": "Draw one dashboard from earlier answers of query_reporting_metric. NOT PLAYED HERE, because query_reporting_metric is not: there is no earlier answer to draw. It refuses and says so.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "A title for the dashboard."
+          },
+          "layout": {
+            "type": "object",
+            "description": "A tree of nodes, each with a type (Text, MetricCard, Chart, Grid, Stack) and its props; Grid and Stack also have children."
+          }
+        },
+        "additionalProperties": true
+      },
+      "published": {
+        "arguments": "partial",
+        "result": "none"
+      },
+      "result_follows": "Not played: a plain refusal.",
+      "sources": [
+        "https://developers.intercom.com/docs/guides/fin-operator-mcp"
+      ]
+    }
+  },
+  "not_published": [
+    "The name and version the server gives of itself, and the protocol version it speaks.",
+    "A JSON schema of any tool: types are set here from the vendor's words and from its public REST API.",
+    "The name of the argument of search, fetch and get_contact (query and id are on an older page of the vendor), and any argument of get_company.",
+    "The names of the filters of search_contacts.",
+    "The fields and operators of the query text of search beyond the examples.",
+    "How an operator is written in the three statistics filters of search_conversations.",
+    "The layout of an answer beyond the field names the guide gives: the records follow the vendor's public REST API, version 2.19.",
+    "What create_article and update_article answer.",
+    "The arguments of query_reporting_metric beyond its two dates, and what it answers.",
+    "Annotations of the tools, but for the five Fin Operator tools.",
+    "Whether a real connection lists more tools: the vendor speaks of other reporting tools and names none.",
+    "The names of the two outer fields of the answer of add_internal_note: conversation_id and conversation_part are ours.",
+    "The part type of a plain note and of a plain assignment: the pages read print none, and the door gives note and assignment.",
+    "What the product does when a closed conversation is closed, an open one is opened, a closed one is snoozed, or a teammate without an inbox seat is assigned.",
+    "The names of the lists in the answers of list_audiences, list_admins and list_teams: data, admins and teams are used here, after the vendor's public REST API.",
+    "The name of the field in which fetch gives the link to the record in the product's app: it is url here, and always null.",
+    "The layout of a short result of search beyond its prefixed id.",
+    "Whether search_articles leaves drafts out when no state is given, and whether it gives more than a first page of hits: here drafts are left out, as in the vendor's public REST API, and every hit comes on one page.",
+    "How the found words are cut into pieces when highlight is true: here the whole title, and every sentence of the text that holds a word.",
+    "What list_companies answers for a name or a company_id that fits no company: here an empty list for a name and a refusal for a company_id.",
+    "What the tools answer to a filter that is empty: here it is refused.",
+    "The words the five Fin Operator tools answer with in a workspace without the add-on: the sentences here are ours.",
+    "The exact test for a web address, markup and a snake_case name in the summary of submit_mcp_feedback.",
+    "What the product does with a snooze time too large to be a date: the door refuses it.",
+    "Which error code each refusal of the four changing tools carries: the codes are taken from the vendor's public REST API."
+  ],
+  "not_served": [
+    "A second server of the vendor, in beta, that lets an outside agent talk to the vendor's AI agent (five tools at api.intercom.io/fin/mcp). It reads and changes no record of a workspace, so there is nothing of the company to play.",
+    "Fin Operator itself: the simulated workspace does not have that add-on. Its five tools are listed and answer as the product does without it.",
+    "The two reporting tools are listed and refuse: the vendor does not publish what they take or give."
+  ]
+}
